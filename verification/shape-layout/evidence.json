@@ -1,0 +1,129 @@
+{
+  "date": "2026-10-18",
+  "release": "1.0.0-alpha.20",
+  "checks": {
+    "typecheck": true,
+    "unitTestsPassed": 86,
+    "build": true,
+    "outlineClipIdsUnique": true,
+    "capHeightsPercent": [
+      36,
+      38,
+      32
+    ],
+    "sourcePreserved": true,
+    "onlyFixtureShapesChanged": true,
+    "graphRoundTrip": true,
+    "resourceHashesMatch": true
+  },
+  "layouts": {
+    "diamond": {
+      "cap": 0.36,
+      "title": {
+        "x": 0.34,
+        "y": 0.2,
+        "width": 0.32,
+        "height": 0.14
+      },
+      "body": {
+        "x": 0.27,
+        "y": 0.41,
+        "width": 0.46,
+        "height": 0.3
+      },
+      "button": {
+        "x": 0.79,
+        "y": 0.38
+      },
+      "centered": true
+    },
+    "circle": {
+      "cap": 0.38,
+      "title": {
+        "x": 0.18,
+        "y": 0.18,
+        "width": 0.64,
+        "height": 0.2,
+        "insetLeft": 16,
+        "insetRight": 16
+      },
+      "body": {
+        "x": 0.15,
+        "y": 0.43,
+        "width": 0.7,
+        "height": 0.35,
+        "insetLeft": 16,
+        "insetRight": 16
+      },
+      "button": {
+        "x": 0.84,
+        "y": 0.28
+      },
+      "centered": true
+    },
+    "parallelogram": {
+      "cap": 0.32,
+      "title": {
+        "x": 0.21,
+        "y": 0.06,
+        "width": 0.56,
+        "height": 0.2,
+        "insetLeft": 16
+      },
+      "body": {
+        "x": 0.12,
+        "y": 0.36,
+        "width": 0.71,
+        "height": 0.54,
+        "insetLeft": 16,
+        "insetRight": 16
+      },
+      "button": {
+        "x": 0.87,
+        "y": 0.16
+      },
+      "centered": false
+    }
+  },
+  "shapeChanges": {
+    "theme-default": "diamond",
+    "theme-grassland": "parallelogram",
+    "theme-ocean": "circle"
+  },
+  "localFile": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-形状排版.html",
+  "runtime": {
+    "release": "1.0.0-alpha.20",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 874985,
+        "sha256": "6a449fc45a4142f49e986b0900ec4418864860e96445dbac4d93c145c9b32e05"
+      },
+      "app.css": {
+        "bytes": 1466254,
+        "sha256": "768d338ac69e7166e5c8319e8cf4d3fcda048424e3700d1dadd3a1a57cbee354"
+      }
+    }
+  },
+  "implementation": [
+    "Shape-specific title, body and expand-button geometry",
+    "Clipped title color caps with independent contour strokes",
+    "Diamond cap reduced from the proposal 42% to 36%",
+    "Separate title and body scrolling, shared by editing and preview",
+    "All expanded shapes retain the existing 4:3 floating reading layout"
+  ],
+  "manualVerification": {
+    "status": "pending",
+    "host": "Codex in-app browser, local file URL",
+    "case": "Review default diamond, grassland parallelogram and ocean circle; edit title/body and expand/collapse each, checking scroll and button placement"
+  },
+  "limitations": [
+    "Geometry checks and server-rendered clip masks do not prove native HTML text layout. Native visual and editing/expansion verification is pending."
+  ],
+  "codexOpen": {
+    "status": "queued",
+    "requestedTitle": "主题方案（形状排版）",
+    "tabMetadataConfirmed": false
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "date": "2026-10-19",
+  "release": "1.0.0-alpha.28",
+  "source": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-边文本常驻.html",
+  "output": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-轻量边文本.html",
+  "change": "Unfocused edge labels render centered text with transparent border and background, no shadow; object-focused labels retain their editing frame.",
+  "checks": {
+    "typecheck": "passed",
+    "tests": {
+      "passed": 120,
+      "failed": 0
+    },
+    "build": "passed",
+    "builtStyles": "passed",
+    "sourceRoundtrip": "passed",
+    "graphContentUnchanged": true,
+    "sourceFileUnchanged": true,
+    "runtimeHashes": "passed",
+    "diffCheck": "passed"
+  },
+  "sourceHashes": {
+    "source": "d8e025de5fdc97a01c958e9210ad2f81b2d654d469c3f684a7333a290a1ba944",
+    "output": "9b9d3b6c2dbf011147a41e805da4862d973a1ef5933eff716154f3e09a7e3c19"
+  },
+  "manifest": {
+    "release": "1.0.0-alpha.28",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 897976,
+        "sha256": "5c70cc6030db6f91367c92848f81b41d3f31f4c2ce262e24bc8e3410f130ae38"
+      },
+      "app.css": {
+        "bytes": 1468744,
+        "sha256": "d0a64b2600c0dacfc86c17249973c45e51e2ef4ac40800b8568bc0b17e9b60e2"
+      }
+    }
+  },
+  "browser": {
+    "status": "pending-user-visual-check",
+    "reason": "file:// UI observation blocked by browser URL policy; no workaround used"
+  },
+  "previousVersionFeedback": {
+    "release": "1.0.0-alpha.27",
+    "confirmed": "User screenshot shows persistent labels on all four edges; one edge has object focus.",
+    "scope": "Visibility only, not comprehensive interaction acceptance."
+  },
+  "codexOpen": {
+    "status": "queued",
+    "threadId": "01a13ead-8a35-7f00-8b43-68dd39298a07"
+  },
+  "blackTextRevision": {
+    "date": "2026-10-19",
+    "release": "1.0.0-alpha.29",
+    "source": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-轻量边文本.html",
+    "output": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-黑色边文本.html",
+    "checks": {
+      "build": "passed",
+      "builtBlackTextStyles": "passed",
+      "sourceRoundtrip": "passed",
+      "graphContentUnchanged": true,
+      "runtimeHashes": "passed"
+    },
+    "manifest": {
+      "release": "1.0.0-alpha.29",
+      "format": "mindmap/1",
+      "transport": "local relative classic script",
+      "files": {
+        "app.js": {
+          "bytes": 897976,
+          "sha256": "66acdd2f435879e99d5757210988d84cb7ee4c8610ee78a5c1d49cd1cf26b04d"
+        },
+        "app.css": {
+          "bytes": 1468738,
+          "sha256": "7875f7eeb7461b2519bb6a3dcae7fccf66698d02c7448cfdcf797f6a5c57d861"
+        }
+      }
+    },
+    "nativeVisualCheck": "pending"
+  }
+}

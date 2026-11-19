@@ -1,0 +1,60 @@
+{
+  "date": "2026-10-18",
+  "release": "1.0.0-alpha.22",
+  "scope": "Six object context-menu functions and one application default theme",
+  "checks": {
+    "typecheck": true,
+    "unitTestsPassed": 101,
+    "addedUnitTests": 9,
+    "build": true,
+    "browserChecksPassed": 15,
+    "originalFileUnchanged": true,
+    "fixtureGraphPreserved": true,
+    "desktopRuntimeMatches": true,
+    "servedRuntimeMatches": true,
+    "previewAvailable": true,
+    "documentationLinks": true
+  },
+  "originalFile": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-形状排版.html",
+  "originalSha256": "323c5c9b18dd4b8c24440aa4267ac99fc3412a60e3ca323b5ff9b08817014b06",
+  "localFile": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-右键菜单.html",
+  "preview": "http://127.0.0.1:51822/maps/context-menu.html",
+  "functions": [
+    "delete node",
+    "delete edge",
+    "copy node with incident edges",
+    "expand/collapse node",
+    "change node shape",
+    "change edge line kind"
+  ],
+  "runtime": {
+    "release": "1.0.0-alpha.22",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 889477,
+        "sha256": "bd6f293f1e589edb8df0ef6601eb4e4ef675832d7555c79f6c9ed2a3031a44d4"
+      },
+      "app.css": {
+        "bytes": 1467748,
+        "sha256": "53f3985fc9b858e5ab9ed380472205d78cb1d96a64ef47c3534271bfe7f5e209"
+      }
+    }
+  },
+  "browserEvidence": "browser-checks.json",
+  "screenshots": [
+    "menu-preview.jpg",
+    "deleted-node.jpg"
+  ],
+  "codexTab": {
+    "title": "主题方案（右键菜单）",
+    "url": "http://127.0.0.1:51822/maps/context-menu.html",
+    "status": "open and marked deliverable"
+  },
+  "limitations": [
+    "Browser tooling blocked file:// navigation; interactive verification used the generated page and actual bundled runtime via read-only local HTTP.",
+    "File authorization/save and Safari/Windows Edge compatibility were not re-verified in this release.",
+    "Existing incomplete batch selection, edge label editing and endpoint reconnection remain outside this six-command change."
+  ]
+}

@@ -1,0 +1,206 @@
+{
+  "host": "Codex in-app browser",
+  "url": "http://127.0.0.1:51822/maps/context-menu-create.html",
+  "checks": [
+    {
+      "case": "five-shape submenu retains old focus until choosing; clamped popup creates independent round rectangle centered on original right click; title selected for editing",
+      "passed": true,
+      "click": {
+        "x": 1100,
+        "y": 480
+      },
+      "menuBounds": [
+        {
+          "bottom": 568.796875,
+          "left": 1028,
+          "right": 1272,
+          "top": 480
+        },
+        {
+          "bottom": 712,
+          "left": 803,
+          "right": 1023,
+          "top": 495
+        }
+      ],
+      "created": {
+        "focused": true,
+        "height": 83.30575561523438,
+        "id": "node-5048278a-3cb5-4cfe-9f7e-f6d4ec735876",
+        "left": 1044.4627685546875,
+        "shape": "round-rect",
+        "title": "新节点",
+        "top": 438.3445129394531,
+        "width": 111.0743408203125,
+        "x": 1256,
+        "y": 550.2857142857143
+      },
+      "error": {
+        "x": 0.00006103515625,
+        "y": 0.0026092529296875
+      }
+    },
+    {
+      "case": "create 直角矩形 at captured pointer with old node focus, then one-step undo",
+      "passed": true,
+      "shape": "rect",
+      "centerError": 0.002609966693538686
+    },
+    {
+      "case": "create 菱形 at captured pointer with old node focus, then one-step undo",
+      "passed": true,
+      "shape": "diamond",
+      "centerError": 0.002594712101928708
+    },
+    {
+      "case": "create 平行四边形 at captured pointer with old node focus, then one-step undo",
+      "passed": true,
+      "shape": "parallelogram",
+      "centerError": 0.002593994140625
+    },
+    {
+      "case": "create 圆形 at captured pointer with old node focus, then one-step undo",
+      "passed": true,
+      "shape": "circle",
+      "centerError": 0.0025787353515625
+    },
+    {
+      "case": "canvas creation shares toolbar labels/order and supports ArrowRight/ArrowDown/Enter with title focus",
+      "passed": true,
+      "shapeOptions": [
+        "圆角矩形",
+        "直角矩形",
+        "菱形",
+        "平行四边形",
+        "圆形"
+      ]
+    },
+    {
+      "case": "nearby blank point whose new footprint overlaps a card is moved to a free position; undo restores original layout",
+      "passed": true,
+      "click": {
+        "x": 450,
+        "y": 300
+      },
+      "created": {
+        "focused": true,
+        "height": 83.30580139160156,
+        "id": "node-5dc49937-b1da-40c6-aa6a-033c68547632",
+        "left": 394.45892333984375,
+        "shape": "round-rect",
+        "title": "新节点",
+        "top": 226.44627380371097,
+        "width": 111.07437133789062,
+        "x": 132.42857142857144,
+        "y": 184
+      },
+      "screenDisplacement": 31.900825737783276
+    },
+    {
+      "case": "cancel preserves an empty old draft; only choosing a shape finalizes it, and undoing creation cannot revive automatic deletion",
+      "passed": true
+    },
+    {
+      "case": "empty graph creates its first node at the right-click point with title focus; one undo returns to empty",
+      "passed": true,
+      "created": {
+        "focused": true,
+        "height": 144,
+        "id": "node-edf4fb41-d061-4645-a99b-9a54f50cda5a",
+        "left": 544,
+        "shape": "round-rect",
+        "title": "新节点",
+        "top": 288,
+        "width": 192,
+        "x": -96,
+        "y": -72
+      }
+    },
+    {
+      "case": "existing pinned toolbar shape submenu remains open when it creates a node; its undo still works",
+      "passed": true
+    }
+  ],
+  "finalState": {
+    "active": null,
+    "drafts": [],
+    "edges": [
+      "plan-current",
+      "plan-grassland",
+      "plan-ocean",
+      "rename-modern"
+    ],
+    "menuItems": [
+      "新建节点›",
+      "圆角矩形",
+      "直角矩形",
+      "菱形",
+      "平行四边形",
+      "圆形"
+    ],
+    "nodes": [
+      {
+        "focused": false,
+        "height": 83.3057861328125,
+        "id": "theme-plan",
+        "left": 317.8512268066406,
+        "shape": "round-rect",
+        "title": "主题调整",
+        "top": 316.6942138671875,
+        "width": 111.07437133789062,
+        "x": 0,
+        "y": 340
+      },
+      {
+        "focused": false,
+        "height": 138.84295654296875,
+        "id": "theme-default",
+        "left": 618.6776733398438,
+        "shape": "diamond",
+        "title": "默认",
+        "top": 120,
+        "width": 185.12396240234375,
+        "x": 520,
+        "y": 0
+      },
+      {
+        "focused": false,
+        "height": 91.98345947265624,
+        "id": "theme-modern",
+        "left": 919.504150390625,
+        "shape": "round-rect",
+        "title": "现代",
+        "top": 120,
+        "width": 122.64453125,
+        "x": 1040,
+        "y": 0
+      },
+      {
+        "focused": false,
+        "height": 124.95867919921876,
+        "id": "theme-grassland",
+        "left": 618.6776733398438,
+        "shape": "parallelogram",
+        "title": "草原",
+        "top": 316.6942138671875,
+        "width": 166.61151123046875,
+        "x": 520,
+        "y": 340
+      },
+      {
+        "focused": false,
+        "height": 166.611572265625,
+        "id": "theme-ocean",
+        "left": 618.6776733398438,
+        "shape": "circle",
+        "title": "海洋",
+        "top": 513.388427734375,
+        "width": 166.61151123046875,
+        "x": 520,
+        "y": 680
+      }
+    ],
+    "view": "transform: translate(317.851px, 120px) scale(0.578512); visibility: visible;"
+  },
+  "errors": []
+}

@@ -1,6 +1,6 @@
 {
   "name": "mindmap",
-  "version": "1.0.0-alpha.2",
+  "version": "1.0.0-alpha.30",
   "private": true,
   "description": "Offline HTML graph editing with manual save and disk-change refresh.",
   "type": "module",

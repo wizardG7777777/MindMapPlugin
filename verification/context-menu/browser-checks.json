@@ -1,0 +1,120 @@
+{
+  "host": "Codex in-app browser",
+  "transport": "HTTP over 127.0.0.1",
+  "url": "http://127.0.0.1:51822/maps/context-menu.html",
+  "checks": [
+    {
+      "case": "right-click target independent from focused node and unsaved draft",
+      "passed": true
+    },
+    {
+      "case": "one Cmd+Z restores target node and both incoming/outgoing edges without overwriting focused A draft",
+      "passed": true,
+      "afterDelete": {
+        "nodes": 4,
+        "edges": 2
+      },
+      "afterUndo": {
+        "nodes": 5,
+        "edges": 4
+      }
+    },
+    {
+      "case": "copy only right-clicked B with its incoming/outgoing edges; preserve A focus; one undo removes copy and edges",
+      "passed": true,
+      "copyNodes": 6,
+      "copyEdges": 6
+    },
+    {
+      "case": "context expand/collapse B preserves A editing and world transform",
+      "passed": true
+    },
+    {
+      "case": "all five shape choices change only B; same shape creates no undo item; undo restores prior shape without stealing A focus",
+      "passed": true
+    },
+    {
+      "case": "line-kind change and single-edge deletion undo preserve both endpoint nodes and current A editing",
+      "passed": true
+    },
+    {
+      "case": "menu preserves blank draft; invalid copy disabled; active deletion restores node, edges and draft without acquiring focus",
+      "passed": true
+    },
+    {
+      "case": "automatic empty-title deletion remains non-undoable after actual left-click focus transition",
+      "passed": true
+    },
+    {
+      "case": "Delete does not leak to background editor; keyboard submenu traversal and Esc restore prior input selection",
+      "passed": true,
+      "selectionBefore": {
+        "end": 1,
+        "start": 0
+      },
+      "selectionAfter": {
+        "end": 1,
+        "start": 0
+      }
+    },
+    {
+      "case": "editable text right-click does not open application menu",
+      "passed": true
+    },
+    {
+      "case": "bottom-edge popup clamped and right-edge submenu flips left; fixed menu dimensions independent from zoomed graph",
+      "passed": true,
+      "boundsBottom": {
+        "bottom": 712,
+        "height": 221.796875,
+        "left": 702,
+        "right": 946,
+        "top": 490.203125,
+        "viewportHeight": 720,
+        "viewportWidth": 1280,
+        "width": 244
+      },
+      "cornerBoxes": [
+        {
+          "bottom": 356.796875,
+          "h": 720,
+          "left": 981,
+          "right": 1225,
+          "top": 135,
+          "w": 1280
+        },
+        {
+          "bottom": 466.296875,
+          "h": 720,
+          "left": 756,
+          "right": 976,
+          "top": 249.296875,
+          "w": 1280
+        }
+      ]
+    },
+    {
+      "case": "blank right-click closes existing menu without showing excluded canvas commands or changing graph focus",
+      "passed": true
+    },
+    {
+      "case": "final build: toolbar popup dismissed by context menu; node deletion + single native Cmd+Z exactly restores rendered nodes, edges, positions and focused draft",
+      "passed": true
+    },
+    {
+      "case": "final build: change line to straight and back to Bezier through actual submenu",
+      "passed": true
+    },
+    {
+      "case": "opening object menu cancels pending two-stage connection without creating an edge or switching editing focus",
+      "passed": true
+    }
+  ],
+  "finalMenuItems": [
+    "复制节点",
+    "展开节点",
+    "修改节点形状›",
+    "删除节点"
+  ],
+  "errors": []
+}

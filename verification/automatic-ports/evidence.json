@@ -1,0 +1,110 @@
+{
+  "date": "2026-10-17",
+  "release": "1.0.0-alpha.18",
+  "checks": {
+    "typecheck": true,
+    "unitTestsPassed": 84,
+    "build": true,
+    "originalGraphUnchanged": true,
+    "resourceHashesMatch": true
+  },
+  "rules": [
+    "Compare all 16 cardinal outline port pairs in graph coordinates",
+    "Keep an existing minimum on distance ties",
+    "Freeze both choices during active dragging while the path follows node coordinates",
+    "Reselect only after gesture completion and collision-resolved measurement",
+    "Cancel and move undo restore positions and port snapshots",
+    "Self loops retain explicit ports; all other line kinds, parallel and incoming edges use automatic pairs",
+    "Persist collapsed base-layout ports, not floating reading geometry"
+  ],
+  "probe": {
+    "before": {
+      "start": [
+        1,
+        0.5
+      ],
+      "end": [
+        0,
+        0.5
+      ]
+    },
+    "dragging": {
+      "start": [
+        1,
+        0.5
+      ],
+      "end": [
+        0,
+        0.5
+      ]
+    },
+    "released": {
+      "start": [
+        0.5,
+        1
+      ],
+      "end": [
+        0.5,
+        0
+      ]
+    },
+    "savedPorts": {
+      "start": [
+        0.5,
+        1
+      ],
+      "end": [
+        0.5,
+        0
+      ]
+    }
+  },
+  "localFile": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-自动连接点.html",
+  "runtime": {
+    "release": "1.0.0-alpha.18",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 873421,
+        "sha256": "c916d2fa8f8a690b351c043414d10c08e221ec8d953e0e9e6eb317114d9536e2"
+      },
+      "app.css": {
+        "bytes": 1465193,
+        "sha256": "d5fd32bc4e154caf2403108b39e7beea6a41f390aceba1cfd428519eaaa523d8"
+      }
+    }
+  },
+  "manualVerification": {
+    "status": "passed",
+    "host": "Codex in-app browser, local file URL",
+    "case": "Move ocean below theme-plan; ports stay fixed while holding, switch to bottom/top on release, and Cmd+Z restores prior placement and ports",
+    "date": "2026-10-17",
+    "verifiedBy": "user",
+    "userAnswer": "保持、换点和撤销都正常",
+    "cases": [
+      {
+        "interaction": "Keep both port choices while dragging ocean",
+        "result": "passed"
+      },
+      {
+        "interaction": "Release below theme-plan and switch to bottom/top ports",
+        "result": "passed"
+      },
+      {
+        "interaction": "Cmd+Z restores prior placement and ports",
+        "result": "passed"
+      }
+    ]
+  },
+  "limitations": [
+    "Unit checks exercise geometry, gesture callbacks and serialization. The user confirmed native local-file dragging keeps ports fixed, release switches to bottom/top, and Cmd+Z restores placement and ports; cancellation, floating-card and save scenarios have not received native verification for alpha.18.",
+    "Full unrelated-node avoidance and endpoint reconnect gestures remain outside this change."
+  ],
+  "codexOpen": {
+    "status": "confirmed_by_user",
+    "requestedTitle": "主题方案（自动连接点）",
+    "tabMetadataConfirmed": false,
+    "confirmedBy": "manual test feedback"
+  }
+}

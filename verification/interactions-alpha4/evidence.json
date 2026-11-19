@@ -1,0 +1,95 @@
+{
+  "date": "2026-10-16",
+  "release": "1.0.0-alpha.4",
+  "automated": {
+    "typecheck": true,
+    "testsPassed": 40,
+    "build": true,
+    "diffCheck": true
+  },
+  "canvasPan": {
+    "release": "1.0.0-alpha.3",
+    "method": "user native input",
+    "spaceLeftDrag": true,
+    "undo": true,
+    "middleButton": "automated checks only; user has no middle button"
+  },
+  "nodeDrag": {
+    "host": "Codex in-app browser",
+    "url": "http://127.0.0.1:8768/主题方案.html",
+    "initialUserReports": [
+      "无法拖动或拖动中断",
+      "满 1 秒后也没有任何变化"
+    ],
+    "finalUserReport": "可以拖动了",
+    "waitingAt": "2026-10-16T08:27:54.076Z",
+    "activatedAt": "2026-10-16T08:27:55.079Z",
+    "activationDelayMs": 1003,
+    "movementObserved": true,
+    "longPressDidNotExpand": true,
+    "expandCollapseButtonChecked": true,
+    "initialFailureCause": "Not fully isolated; native text/image drag cancellation was corrected during investigation, without claiming it explains both initial reports.",
+    "screenshot": "node-moved.jpg",
+    "domEvidence": {
+      "before": {
+        "x": "520px",
+        "y": "680px"
+      },
+      "afterMove": {
+        "dragging": false,
+        "expanded": false,
+        "x": "989.152px",
+        "y": "781.086px"
+      },
+      "afterUndo": {
+        "expanded": false,
+        "x": "520px",
+        "y": "680px"
+      },
+      "edgesBefore": [
+        "M360,490 C440,490 440,150 520,150",
+        "M360,490 C440,490 440,490 520,490",
+        "M360,490 C440,490 440,830 520,830",
+        "M880,150 C960,150 960,150 1040,150"
+      ],
+      "edgesAfterMove": [
+        "M360,490 C440,490 440,150 520,150",
+        "M360,490 C440,490 440,490 520,490",
+        "M360,490 C440,490 909.1515899122807,931.0855263157895 989.1515899122807,931.0855263157895",
+        "M880,150 C960,150 960,150 1040,150"
+      ],
+      "edgesAfterUndo": [
+        "M360,490 C440,490 440,150 520,150",
+        "M360,490 C440,490 440,490 520,490",
+        "M360,490 C440,490 440,830 520,830",
+        "M880,150 C960,150 960,150 1040,150"
+      ],
+      "undoRestoredNode": true,
+      "undoRestoredEdges": true
+    }
+  },
+  "persistence": {
+    "graphFileContentAndCoordinatesUnchanged": true,
+    "onlyRuntimeReferencesUpgraded": true,
+    "newNativeSaveFlowNotRetested": true
+  },
+  "runtime": {
+    "release": "1.0.0-alpha.4",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 846749,
+        "sha256": "3ef9b6617bc03b2e75c057726415ea1eff2dc04d169f0835cce74b0ac1c5a530"
+      },
+      "app.css": {
+        "bytes": 1461147,
+        "sha256": "b2961126c8a181895f6dae9a0ecc405e2a8f41db71c0703f96022e4dd567d458"
+      }
+    }
+  },
+  "limits": [
+    "Native node-drag operation was performed by the user; Agent verified DOM positions and edge paths and triggered undo through the UI.",
+    "Full graph editing, edge routing around unrelated nodes, batch movement and full L4 geometry are outside this change."
+  ]
+}

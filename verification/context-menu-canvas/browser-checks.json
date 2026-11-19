@@ -1,0 +1,82 @@
+{
+  "host": "Codex in-app browser",
+  "url": "http://127.0.0.1:51822/maps/context-menu-canvas.html",
+  "checks": [
+    {
+      "case": "blank canvas opens custom default-theme empty menu, retains focused node and draft, blocks Delete and allows Esc input restoration",
+      "passed": true,
+      "bounds": {
+        "bottom": 712,
+        "h": 720,
+        "left": 1028,
+        "right": 1272,
+        "top": 595.2109375,
+        "w": 1280
+      }
+    },
+    {
+      "case": "node menu can switch to canvas and back; target node deletion and one Cmd+Z still restore incoming/outgoing edges without touching current editor",
+      "passed": true
+    },
+    {
+      "case": "text input retains existing behavior and does not receive custom object/canvas menu",
+      "passed": true
+    }
+  ],
+  "finalState": {
+    "active": "画布右键菜单",
+    "commands": [],
+    "drafts": [
+      {
+        "label": "theme-plan title",
+        "value": "主题调整"
+      },
+      {
+        "label": "theme-plan card",
+        "value": "调整后的主题：\n\n**现代 · 草原 · 海洋**"
+      }
+    ],
+    "edges": [
+      "plan-current",
+      "plan-grassland",
+      "plan-ocean",
+      "rename-modern"
+    ],
+    "menus": [
+      "画布右键菜单"
+    ],
+    "nodes": [
+      {
+        "focused": true,
+        "id": "theme-plan",
+        "x": "0",
+        "y": "340"
+      },
+      {
+        "focused": false,
+        "id": "theme-default",
+        "x": "520",
+        "y": "0"
+      },
+      {
+        "focused": false,
+        "id": "theme-modern",
+        "x": "1040",
+        "y": "0"
+      },
+      {
+        "focused": false,
+        "id": "theme-grassland",
+        "x": "520",
+        "y": "340"
+      },
+      {
+        "focused": false,
+        "id": "theme-ocean",
+        "x": "520",
+        "y": "680"
+      }
+    ]
+  },
+  "errors": []
+}

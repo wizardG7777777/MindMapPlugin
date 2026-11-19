@@ -1,0 +1,152 @@
+{
+  "date": "2026-10-17",
+  "release": "1.0.0-alpha.16",
+  "issue": "Fixed outward stubs followed by an averaged bend retraced the same segment when top ports had different heights.",
+  "checks": {
+    "typecheck": true,
+    "unitTestsPassed": 75,
+    "build": true,
+    "disjointDirectionalConfigurations": 1152,
+    "variableSizeConfigurations": 500,
+    "floatingOverlapConfigurations": 144,
+    "originalGraphUnchanged": true,
+    "resourceHashesMatch": true
+  },
+  "implementation": [
+    "Direction-aware orthogonal routing around endpoint cards",
+    "No 180-degree reversals; redundant collinear vertices removed",
+    "Exit clearance adapts to narrow gaps; aligned facing ports use one segment"
+  ],
+  "regression": [
+    {
+      "modernY": 126,
+      "oldVertices": [
+        {
+          "x": 680,
+          "y": 126
+        },
+        {
+          "x": 680,
+          "y": 6
+        },
+        {
+          "x": 680,
+          "y": 90
+        },
+        {
+          "x": 117.5,
+          "y": 90
+        },
+        {
+          "x": 117.5,
+          "y": 174
+        },
+        {
+          "x": 117.5,
+          "y": 294
+        }
+      ],
+      "oldReversals": 1,
+      "newPath": "M680,126 L680,94 L117.5,94 L117.5,294"
+    },
+    {
+      "modernY": 294,
+      "oldVertices": [
+        {
+          "x": 680,
+          "y": 294
+        },
+        {
+          "x": 680,
+          "y": 174
+        },
+        {
+          "x": 680,
+          "y": 174
+        },
+        {
+          "x": 117.5,
+          "y": 174
+        },
+        {
+          "x": 117.5,
+          "y": 174
+        },
+        {
+          "x": 117.5,
+          "y": 294
+        }
+      ],
+      "oldReversals": 0,
+      "newPath": "M680,294 L680,262 L117.5,262 L117.5,294"
+    },
+    {
+      "modernY": 512,
+      "oldVertices": [
+        {
+          "x": 680,
+          "y": 512
+        },
+        {
+          "x": 680,
+          "y": 392
+        },
+        {
+          "x": 680,
+          "y": 283
+        },
+        {
+          "x": 117.5,
+          "y": 283
+        },
+        {
+          "x": 117.5,
+          "y": 174
+        },
+        {
+          "x": 117.5,
+          "y": 294
+        }
+      ],
+      "oldReversals": 1,
+      "newPath": "M680,512 L680,262 L117.5,262 L117.5,294"
+    }
+  ],
+  "runtime": {
+    "release": "1.0.0-alpha.16",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 871166,
+        "sha256": "8fc32507aaa33fe404c66cf58139906da81d323e55c63faa7131d313c714817d"
+      },
+      "app.css": {
+        "bytes": 1465193,
+        "sha256": "d5fd32bc4e154caf2403108b39e7beea6a41f390aceba1cfd428519eaaa523d8"
+      }
+    }
+  },
+  "localFile": "/Users/yanchenyu/Desktop/MindMap主题测试/折线回折修复测试.html",
+  "updatedThemeFile": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-折线修复.html",
+  "originalFileHash": "cf85156344ec39d2dcfac80c392ba87f1ae9840c7123eb39ec7899eb595b1c3d",
+  "manualVerification": {
+    "status": "passed",
+    "host": "Codex in-app browser, local file URL",
+    "case": "Move modern above and below default; confirm continuous top-to-top routing without protrusions",
+    "date": "2026-10-17",
+    "verifiedBy": "user",
+    "userAnswer": "上下移动都正常，没有突起"
+  },
+  "limitations": [
+    "Automated checks cover derived geometry and source preservation. The user confirmed native local-file dragging of modern above and below default without top-line protrusions; other routing cases have not received native manual verification.",
+    "Only endpoint cards participate in orthogonal routing; unrelated-node avoidance remains pending.",
+    "Temporary floating-card overlap can cover route segments.",
+    "Existing self-loop routing and Bezier routing are unchanged."
+  ],
+  "codexTab": {
+    "title": "折线回折修复测试",
+    "protocol": "file:",
+    "confirmedByTabMetadata": true
+  }
+}

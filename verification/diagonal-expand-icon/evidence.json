@@ -1,0 +1,26 @@
+{
+  "date": "2026-10-16",
+  "release": "1.0.0-alpha.9",
+  "change": "Diagonal southwest-to-northeast double arrow in the existing circular expand/collapse button.",
+  "typecheckPassed": true,
+  "buildPassed": true,
+  "browserExpandPassed": true,
+  "browserCollapsePassed": true,
+  "screenshot": "preview.jpg",
+  "priorTabsAndDraftsPreserved": true,
+  "runtimeManifest": {
+    "release": "1.0.0-alpha.9",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 848861,
+        "sha256": "0184c8c19489e20a398b11c34942d8da4a604664ac4335328e538b2e9f7b22c8"
+      },
+      "app.css": {
+        "bytes": 1461689,
+        "sha256": "288fa25eb265f9ac28cc45ab26ad5566d0c8a52e7b0160a81f55e4c82a2d982d"
+      }
+    }
+  }
+}

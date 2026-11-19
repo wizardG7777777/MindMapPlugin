@@ -1,0 +1,63 @@
+{
+  "date": "2026-10-17",
+  "release": "1.0.0-alpha.14",
+  "checks": {
+    "typecheck": true,
+    "unitTestsPassed": 61,
+    "build": true,
+    "originalGraphUnchanged": true,
+    "resourceHashesMatch": true
+  },
+  "implemented": [
+    "Left toolbar with icon and visible text labels",
+    "Hover-open menu with pointer bridge between trigger and panel",
+    "Click-pinned menu; pointer leave retains it; outside pointerdown dismisses",
+    "Five node shapes: selected-node conversion or independent node creation",
+    "Create and shape undo hooks, source shape round trip",
+    "Horizontal content regions and shape-aware side endpoints",
+    "Arrow key, Escape and focus handling"
+  ],
+  "runtime": {
+    "release": "1.0.0-alpha.14",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 861611,
+        "sha256": "dcbe172cb78c82396c3a178a77c31ad14abfbc0e48572661224ed0289cd1bfb6"
+      },
+      "app.css": {
+        "bytes": 1464793,
+        "sha256": "81c6ab20dd74d49b4495e9bd373536d3d39178af5a481b050428ed98b19b557d"
+      }
+    }
+  },
+  "localFile": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-节点菜单.html",
+  "codexTab": {
+    "title": "主题方案（节点菜单）",
+    "protocol": "file:",
+    "confirmedByTabMetadata": true
+  },
+  "manualVerification": {
+    "status": "passed",
+    "date": "2026-10-17",
+    "verifiedBy": "user",
+    "host": "Codex in-app browser, local file URL",
+    "userAnswer": "两种方式都正常",
+    "cases": [
+      {
+        "interaction": "Hover trigger, move into submenu, then leave the combined region",
+        "result": "passed"
+      },
+      {
+        "interaction": "Click trigger, move pointer away, then click outside the menu",
+        "result": "passed"
+      }
+    ]
+  },
+  "limitations": [
+    "Browser automation cannot inspect file URLs. Menu mouse behavior was confirmed by the user; five-shape visuals and keyboard behavior remain unverified in the native page.",
+    "Source tests cover node actions and state transitions; they do not replace full rendered geometry verification.",
+    "Native file save and reload were not retested for alpha.14."
+  ]
+}

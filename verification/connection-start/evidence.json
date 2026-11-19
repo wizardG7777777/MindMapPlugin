@@ -1,0 +1,51 @@
+{
+  "date": "2026-10-18",
+  "release": "1.0.0-alpha.19",
+  "scope": "Persistent blue bold outline on the chosen source node while waiting for the destination",
+  "checks": {
+    "typecheck": true,
+    "existingTestsPassed": 84,
+    "build": true,
+    "originalGraphUnchanged": true,
+    "resourceHashesMatch": true,
+    "markerNotSerialized": true
+  },
+  "implementation": [
+    "Derive marker from the current connection draft without adding a separate selection state",
+    "Reuse existing focus outline for rectangular and expanded cards and SVG contour stroke for shaped cards",
+    "Completing or cancelling creation clears the marker with the draft",
+    "Source marker does not enable text editing or change layout dimensions"
+  ],
+  "localFile": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-连线起点提示.html",
+  "runtime": {
+    "release": "1.0.0-alpha.19",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 873545,
+        "sha256": "e2f2a30e843048c06ea9f886a51a521df9866f969f78d9d694ca8d56b637d0a2"
+      },
+      "app.css": {
+        "bytes": 1465339,
+        "sha256": "4cf00c80f0a0fed9586c49085aedc4fca62b59512fa21e4c12201bfaf1022a21"
+      }
+    }
+  },
+  "manualVerification": {
+    "status": "passed",
+    "host": "Codex in-app browser, local file URL",
+    "case": "Choose a line preset and click the source; confirm a clear blue bold outline that clears after choosing the destination or pressing Esc",
+    "date": "2026-10-18",
+    "verifiedBy": "user",
+    "userAnswer": "粗框显示和清除都正常"
+  },
+  "limitations": [
+    "The user confirmed source highlighting and clearing on completion or Esc in the local theme page; all shapes, expanded cards and other cancellation paths were not individually confirmed."
+  ],
+  "codexTab": {
+    "title": "主题方案（连线起点提示）",
+    "protocol": "file:",
+    "confirmedByTabMetadata": true
+  }
+}

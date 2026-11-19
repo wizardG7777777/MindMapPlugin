@@ -1,0 +1,76 @@
+{
+  "date": "2026-10-18",
+  "release": "1.0.0-alpha.21",
+  "checks": {
+    "typecheck": true,
+    "unitTestsPassed": 92,
+    "build": true,
+    "originalFileUnchanged": true,
+    "existingGraphDataPreserved": true,
+    "graphRoundTrip": true,
+    "resourceHashesMatch": true
+  },
+  "implemented": [
+    "Reciprocal Bezier edges bow on opposite spatial sides",
+    "Same-direction parallel Beziers fan out with stable ID ordering",
+    "Endpoint positions and arrow tangents retained; middle join remains smooth",
+    "Each edge keeps its own visible path, hit path, selection, kind and undo behavior",
+    "Single edges, self loops, straight and orthogonal paths retain existing behavior"
+  ],
+  "localFile": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-双向环.html",
+  "fixtureAddedReturnEdge": "default-plan-return",
+  "lanes": {
+    "default-plan-return": 1,
+    "plan-current": 1,
+    "plan-grassland": 0,
+    "plan-ocean": 0,
+    "rename-modern": 0
+  },
+  "runtime": {
+    "release": "1.0.0-alpha.21",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 876011,
+        "sha256": "9ed57bd0ce1e5d4428e7146552629f21be8d9683f214a4911af4747b8bdb207d"
+      },
+      "app.css": {
+        "bytes": 1466254,
+        "sha256": "768d338ac69e7166e5c8319e8cf4d3fcda048424e3700d1dadd3a1a57cbee354"
+      }
+    }
+  },
+  "visualEvidence": {
+    "file": "preview.png",
+    "description": "Geometry illustration rendered from the actual edgePath output; not a native browser screenshot"
+  },
+  "manualVerification": {
+    "status": "passed",
+    "host": "Codex in-app browser, local file URL",
+    "case": "Confirm theme-plan and default form a clearly visible two-arc loop, both directions have arrows and each arc can be selected independently",
+    "date": "2026-10-18",
+    "verifiedBy": "user",
+    "userAnswer": "环清楚，两条边都能分别选中",
+    "cases": [
+      {
+        "interaction": "View the reciprocal Bezier edges between theme-plan and default",
+        "result": "Clear two-arc loop"
+      },
+      {
+        "interaction": "Click each arc separately",
+        "result": "Both edges can be selected independently"
+      }
+    ]
+  },
+  "limitations": [
+    "The user confirmed a clear reciprocal loop and independent selection in the native local-file page. Dragging, multiple same-direction curves, line-kind changes and undo have not received native verification for alpha.21.",
+    "Full node-obstacle avoidance and separating overlapping non-Bezier lines are not implemented."
+  ],
+  "codexOpen": {
+    "status": "confirmed_by_user",
+    "requestedTitle": "主题方案（双向环）",
+    "tabMetadataConfirmed": false,
+    "confirmedBy": "manual test feedback"
+  }
+}

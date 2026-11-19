@@ -1,0 +1,68 @@
+{
+  "date": "2026-10-17",
+  "release": "1.0.0-alpha.15",
+  "checks": {
+    "typecheck": true,
+    "unitTestsPassed": 68,
+    "build": true,
+    "originalGraphUnchanged": true,
+    "resourceHashesMatch": true
+  },
+  "implemented": [
+    "Shared hover/pinned submenu component for node and line tools",
+    "Bezier, orthogonal and straight presets",
+    "Two clicks create a directed edge, with per-click outline projection and normalized ports",
+    "Click existing edge then use toolbar to change its kind without replacing its identity or content",
+    "Create/kind undo hooks; Esc, blank canvas, tool/file switch cancel unfinished creation",
+    "Node editing and hold-drag excluded while connecting; existing pan click suppression retained",
+    "Self loops routed outside their own card; parallel and cyclic relations preserved"
+  ],
+  "runtime": {
+    "release": "1.0.0-alpha.15",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 869286,
+        "sha256": "c439699f7d16c405ae0a3d1b89f391b9d9257b0d04f53b35a4c7752346356d8a"
+      },
+      "app.css": {
+        "bytes": 1465193,
+        "sha256": "d5fd32bc4e154caf2403108b39e7beea6a41f390aceba1cfd428519eaaa523d8"
+      }
+    }
+  },
+  "localFile": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-连线菜单.html",
+  "manualVerification": {
+    "status": "passed",
+    "date": "2026-10-17",
+    "verifiedBy": "user",
+    "host": "Codex in-app browser, local file URL",
+    "userAnswer": "创建、改型和撤销都正常",
+    "cases": [
+      {
+        "interaction": "Choose orthogonal and click two nodes to create",
+        "result": "passed"
+      },
+      {
+        "interaction": "Select the edge and change to straight via toolbar",
+        "result": "passed"
+      },
+      {
+        "interaction": "Cmd+Z restores orthogonal appearance",
+        "result": "passed"
+      }
+    ]
+  },
+  "limitations": [
+    "Browser automation cannot inspect file URLs. The user confirmed local-file orthogonal creation, selection, toolbar conversion to straight, and undo back to orthogonal; other path and gesture cases have not received native manual verification.",
+    "Full unrelated-node path avoidance, overlap disambiguation, edge label editing and endpoint reconnect dragging are not implemented.",
+    "Straight self loops use external segmented routing so they remain visible.",
+    "Native save-refresh was not repeated for alpha.15."
+  ],
+  "codexTab": {
+    "title": "主题方案（连线菜单）",
+    "protocol": "file:",
+    "confirmedByTabMetadata": true
+  }
+}

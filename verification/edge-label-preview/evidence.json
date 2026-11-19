@@ -1,0 +1,65 @@
+{
+  "date": "2026-10-19",
+  "release": "1.0.0-alpha.27",
+  "source": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-边文本.html",
+  "output": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-边文本常驻.html",
+  "nodes": 5,
+  "labels": [
+    {
+      "id": "plan-current",
+      "text": "现有主题"
+    },
+    {
+      "id": "plan-grassland",
+      "text": "新增"
+    },
+    {
+      "id": "plan-ocean",
+      "text": "新增"
+    },
+    {
+      "id": "rename-modern",
+      "text": "将默认主题更名为现代"
+    }
+  ],
+  "checks": {
+    "typecheck": "passed",
+    "tests": {
+      "passed": 120,
+      "failed": 0
+    },
+    "build": "passed",
+    "sourceRoundtrip": "passed",
+    "graphContentUnchanged": true,
+    "sourceFileUnchanged": true,
+    "runtimeHashes": "passed",
+    "diffCheck": "passed"
+  },
+  "sourceHashes": {
+    "source": "aeadd119e89069cdbf5483df51d9b5ef65a4dd0afda2565fadf13e8f3ad65268",
+    "output": "d8e025de5fdc97a01c958e9210ad2f81b2d654d469c3f684a7333a290a1ba944"
+  },
+  "manifest": {
+    "release": "1.0.0-alpha.27",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 897976,
+        "sha256": "5e344f74e0dca417b47b6dd822316505642b1d60674092ea29fdd9258e2003ae"
+      },
+      "app.css": {
+        "bytes": 1468613,
+        "sha256": "fbd53ac7dcdbaa3dbfac8a530e75ca37dd0c7ca07dea770f6e6d3f813178dd2d"
+      }
+    }
+  },
+  "browser": {
+    "status": "pending-user-verification",
+    "reason": "file:// UI observation blocked by browser URL policy; no workaround used"
+  },
+  "limitations": [
+    "Full browser visual and input validation remains pending.",
+    "If a path has no free placement for the whole label, existing routing limits still apply."
+  ]
+}

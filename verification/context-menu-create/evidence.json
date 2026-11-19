@@ -1,0 +1,46 @@
+{
+  "date": "2026-10-18",
+  "release": "1.0.0-alpha.24",
+  "checks": {
+    "typecheck": true,
+    "unitTestsPassed": 104,
+    "addedUnitTests": 3,
+    "build": true,
+    "browserScenarioGroupsPassed": 10,
+    "originalFileUnchanged": true,
+    "fixtureGraphPreserved": true,
+    "desktopAndServedRuntimeMatches": true
+  },
+  "preview": "http://127.0.0.1:51822/maps/context-menu-create.html",
+  "localFile": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-右键新建节点.html",
+  "behavior": {
+    "submenu": "Same five shape options and icons as toolbar",
+    "placement": "Captured graph-coordinate center at original right click; local avoidance if needed",
+    "connection": "Independent node with no automatic edge from old focus",
+    "focus": "Opening/cancelling preserves old editor; selecting a shape focuses and selects new title",
+    "undo": "Creation and associated layout form one user operation"
+  },
+  "runtime": {
+    "release": "1.0.0-alpha.24",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 891320,
+        "sha256": "cb70381d5eea68312a472a498b3af01f666cfe50cf252a51c3ee25fd1f19cfe3"
+      },
+      "app.css": {
+        "bytes": 1467854,
+        "sha256": "a3fade6ee70f6c101d968bc9db2c2535047302980b7b9ae05f5d7d740f0cc70a"
+      }
+    }
+  },
+  "browserEvidence": "browser-checks.json",
+  "screenshots": [
+    "menu-preview.jpg",
+    "created-node.jpg"
+  ],
+  "limitations": [
+    "Browser interaction verified in Codex HTTP preview; local-file permissions/save and Safari/Windows Edge not re-verified."
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "date": "2026-10-18",
+  "release": "1.0.0-alpha.25",
+  "checks": {
+    "typecheck": true,
+    "unitTestsPassed": 108,
+    "addedUnitTests": 4,
+    "build": true,
+    "browserScenarioGroupsPassed": 5,
+    "originalSourceUnchanged": true,
+    "fixtureGraphPreserved": true,
+    "desktopAndServedRuntimeMatches": true,
+    "stagedSnapshotUnchanged": true,
+    "headUnchanged": true,
+    "dragImplementationUnchanged": true,
+    "observedShortHoldsMs": [
+      270,
+      270,
+      364
+    ]
+  },
+  "rootCause": "Editable controls were rejected before resolving graph-object ownership after short press switched preview to textarea.",
+  "before": "before.json",
+  "browserEvidence": "browser-checks.json",
+  "preview": "http://127.0.0.1:51822/maps/context-menu-editing.html",
+  "screenshot": "preview.jpg",
+  "runtime": {
+    "release": "1.0.0-alpha.25",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 891325,
+        "sha256": "65025693f244ab56a2a79971eb8488d7bb8523b2bfcabefb55449bab3edf50b5"
+      },
+      "app.css": {
+        "bytes": 1467854,
+        "sha256": "a3fade6ee70f6c101d968bc9db2c2535047302980b7b9ae05f5d7d740f0cc70a"
+      }
+    }
+  }
+}

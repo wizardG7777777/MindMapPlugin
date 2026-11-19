@@ -1,0 +1,92 @@
+{
+  "date": "2026-10-17",
+  "release": "1.0.0-alpha.13",
+  "checks": {
+    "typecheck": true,
+    "existingTestsPassed": 56,
+    "build": true,
+    "sourceGraphUnchanged": true,
+    "localResourceHashesMatch": true,
+    "compiledTypographyRules": true
+  },
+  "typography": {
+    "collapsed": {
+      "title": 20,
+      "card": 16
+    },
+    "expanded": {
+      "title": 26,
+      "card": 18,
+      "notes": 18
+    },
+    "lineHeight": {
+      "title": 1.4,
+      "card": 1.7,
+      "notes": 1.7
+    }
+  },
+  "calculatedScaling": [
+    {
+      "scale": 0.25,
+      "titleCss": 104,
+      "textCss": 72,
+      "resultingTitle": 26,
+      "resultingText": 18
+    },
+    {
+      "scale": 0.5,
+      "titleCss": 52,
+      "textCss": 36,
+      "resultingTitle": 26,
+      "resultingText": 18
+    },
+    {
+      "scale": 0.67409,
+      "titleCss": 38.57051728997612,
+      "textCss": 26.702665816137312,
+      "resultingTitle": 26,
+      "resultingText": 18
+    },
+    {
+      "scale": 1,
+      "titleCss": 26,
+      "textCss": 18,
+      "resultingTitle": 26,
+      "resultingText": 18
+    },
+    {
+      "scale": 2,
+      "titleCss": 13,
+      "textCss": 9,
+      "resultingTitle": 26,
+      "resultingText": 18
+    }
+  ],
+  "runtime": {
+    "release": "1.0.0-alpha.13",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 854786,
+        "sha256": "50da2c091462388d73ae61d35c645b11b4c649bced583dd2a32f2f704c49a34d"
+      },
+      "app.css": {
+        "bytes": 1462284,
+        "sha256": "b7b79d287c50f833034476448bec3b352cd28c6cab921bf3db413dd6514666ae"
+      }
+    }
+  },
+  "localHtml": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-阅读字号.html",
+  "codexOpen": {
+    "requested": true,
+    "tabMetadataConfirmed": true,
+    "title": "主题方案（阅读字号）",
+    "protocol": "file:"
+  },
+  "limitations": [
+    "Font-size results above are calculated from the implementation, not live browser measurements.",
+    "Browser automation cannot inspect file URLs; local visual verification remains for the user.",
+    "Existing 56 tests passed; no dedicated visual typography test was added."
+  ]
+}

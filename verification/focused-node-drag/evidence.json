@@ -1,0 +1,122 @@
+{
+  "date": "2026-10-16",
+  "release": "1.0.0-alpha.8",
+  "holdThresholdMs": 500,
+  "progressRingSizePx": 28,
+  "automated": {
+    "typecheck": true,
+    "testsPassed": 45,
+    "build": true
+  },
+  "runtimeManifest": {
+    "release": "1.0.0-alpha.8",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 848633,
+        "sha256": "ecd190b46c46dea415631271b499c64784950c82b0cd4ecb63abb6528c377008"
+      },
+      "app.css": {
+        "bytes": 1461592,
+        "sha256": "be43611ceda18dac5251bf7ed6e88b6ac8dc914441226ccd202ab5a13e4a67e8"
+      }
+    }
+  },
+  "graphSourceContentPreserved": true,
+  "priorTabsAndFilesPreserved": true,
+  "screenshot": "progress-in-editor.jpg",
+  "limits": [
+    "Native browser checks cover focused-editor activation, selection and draft retention. Continuous physical dragging and a native disk-save round trip were not repeated for this change; the existing movement path is unchanged and its event lifecycle is covered by tests."
+  ],
+  "browser": {
+    "host": "Codex in-app browser",
+    "initialNode": {
+      "focused": true,
+      "height": 171.42855834960938,
+      "width": 205.71429443359375,
+      "x": 577.1428833007812,
+      "y": 508.5714416503906
+    },
+    "ringWidth": 28,
+    "activation": {
+      "dragging": true,
+      "focused": true
+    },
+    "originalContentPreserved": true,
+    "textSelection": {
+      "end": 5,
+      "start": 0,
+      "value": "新增主题。\n\n配色与视觉细节待确定。"
+    },
+    "nodeAfterSelection": {
+      "dragging": false,
+      "x": "520px",
+      "y": "680px"
+    },
+    "unsavedDraftAndEmptyTitleDuringHold": {
+      "dragging": true,
+      "fields": [
+        {
+          "label": "theme-ocean title",
+          "value": ""
+        },
+        {
+          "label": "theme-ocean card",
+          "value": "未保存的编辑草稿"
+        }
+      ],
+      "focused": true
+    },
+    "logs": [
+      {
+        "level": "info",
+        "message": "[mindmap-node-drag] {\"event\":\"ended\",\"cancel\":false,\"reason\":\"finished\",\"active\":true,\"moved\":false,\"heldMs\":872}",
+        "timestamp": "2026-10-16T09:38:16.952Z",
+        "url": "http://127.0.0.1:8768/runtime/1.0.0-alpha.8/app.js"
+      },
+      {
+        "level": "info",
+        "message": "[mindmap-node-drag] {\"event\":\"waiting\",\"id\":\"theme-ocean\",\"pointerId\":1,\"visibility\":\"visible\"}",
+        "timestamp": "2026-10-16T09:38:17.504Z",
+        "url": "http://127.0.0.1:8768/runtime/1.0.0-alpha.8/app.js"
+      },
+      {
+        "level": "info",
+        "message": "[mindmap-node-drag] {\"event\":\"ended\",\"cancel\":false,\"reason\":\"finished\",\"active\":false,\"moved\":false,\"heldMs\":4}",
+        "timestamp": "2026-10-16T09:38:17.508Z",
+        "url": "http://127.0.0.1:8768/runtime/1.0.0-alpha.8/app.js"
+      },
+      {
+        "level": "info",
+        "message": "[mindmap-node-drag] {\"event\":\"waiting\",\"id\":\"theme-ocean\",\"pointerId\":1,\"visibility\":\"visible\"}",
+        "timestamp": "2026-10-16T09:40:56.291Z",
+        "url": "http://127.0.0.1:8768/runtime/1.0.0-alpha.8/app.js"
+      },
+      {
+        "level": "info",
+        "message": "[mindmap-node-drag] {\"event\":\"ended\",\"cancel\":false,\"reason\":\"finished\",\"active\":false,\"moved\":false,\"heldMs\":4}",
+        "timestamp": "2026-10-16T09:40:56.294Z",
+        "url": "http://127.0.0.1:8768/runtime/1.0.0-alpha.8/app.js"
+      },
+      {
+        "level": "info",
+        "message": "[mindmap-node-drag] {\"event\":\"waiting\",\"id\":\"theme-ocean\",\"pointerId\":1,\"visibility\":\"visible\"}",
+        "timestamp": "2026-10-16T09:40:56.666Z",
+        "url": "http://127.0.0.1:8768/runtime/1.0.0-alpha.8/app.js"
+      },
+      {
+        "level": "info",
+        "message": "[mindmap-node-drag] {\"event\":\"activated\",\"id\":\"theme-ocean\",\"pointerId\":1}",
+        "timestamp": "2026-10-16T09:40:57.168Z",
+        "url": "http://127.0.0.1:8768/runtime/1.0.0-alpha.8/app.js"
+      },
+      {
+        "level": "info",
+        "message": "[mindmap-node-drag] {\"event\":\"ended\",\"cancel\":false,\"reason\":\"finished\",\"active\":true,\"moved\":false,\"heldMs\":871}",
+        "timestamp": "2026-10-16T09:40:57.538Z",
+        "url": "http://127.0.0.1:8768/runtime/1.0.0-alpha.8/app.js"
+      }
+    ]
+  }
+}

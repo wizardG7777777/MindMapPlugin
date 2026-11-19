@@ -1,0 +1,319 @@
+{
+  "date": "2026-10-16",
+  "release": "1.0.0-alpha.10",
+  "aspectRatio": "4:3",
+  "sizing": "Intrinsic visible-content width within adjustable reading bounds; height derived from aspect ratio.",
+  "automated": {
+    "typecheck": true,
+    "testsPassed": 50,
+    "build": true
+  },
+  "runtimeManifest": {
+    "release": "1.0.0-alpha.10",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 852246,
+        "sha256": "e03efa14b13ccf39cbd00728a26a9e8385fe03f93d4c90a406ef2f53bcd6af3e"
+      },
+      "app.css": {
+        "bytes": 1462116,
+        "sha256": "e27c223c027389959504d6bfe1ee94aedd1f955644a2cc33eb23d3b3651c6b58"
+      }
+    }
+  },
+  "originalGraphContentAndCoordinatesPreserved": true,
+  "priorTabsAndDraftsPreserved": true,
+  "screenshot": "preview.jpg",
+  "limits": [
+    "Native file permission/save round trip was not repeated for this visual and geometry change.",
+    "All geometric shapes, full edge routing, batch editing and large-scene performance remain outside this change."
+  ],
+  "browser": {
+    "host": "Codex in-app browser",
+    "initial": {
+      "edges": [
+        "M192,412 C272,412 440,72 520,72",
+        "M192,412 C272,412 440,415.375 520,415.375",
+        "M192,412 C272,412 440,755.375 520,755.375",
+        "M712,72 C792,72 960,75.375 1040,75.375"
+      ],
+      "nodes": [
+        {
+          "expanded": false,
+          "height": 143.99992388465375,
+          "id": "theme-plan",
+          "ratio": 1.333333542927243,
+          "width": 191.99992869437872,
+          "x": 0,
+          "y": 340
+        },
+        {
+          "expanded": false,
+          "height": 143.99992388465375,
+          "id": "theme-default",
+          "ratio": 1.333332914145514,
+          "width": 191.9998381498576,
+          "x": 520,
+          "y": 0
+        },
+        {
+          "expanded": false,
+          "height": 150.7499273905376,
+          "id": "theme-modern",
+          "ratio": 1.33333373375153,
+          "width": 200.9999635503976,
+          "x": 1040,
+          "y": 0
+        },
+        {
+          "expanded": false,
+          "height": 150.7499273905376,
+          "id": "theme-grassland",
+          "ratio": 1.3333325324969398,
+          "width": 200.99978246135532,
+          "x": 520,
+          "y": 340
+        },
+        {
+          "expanded": false,
+          "height": 150.7499273905376,
+          "id": "theme-ocean",
+          "ratio": 1.3333325324969398,
+          "width": 200.99978246135532,
+          "x": 520,
+          "y": 680
+        }
+      ],
+      "scale": 0.67409
+    },
+    "probeInitial": {
+      "edges": [
+        "M192,72 C272,72 140,72 220,72"
+      ],
+      "nodes": [
+        {
+          "expanded": false,
+          "height": 144,
+          "id": "a",
+          "ratio": 1.3333333333333333,
+          "width": 192,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "expanded": false,
+          "height": 144,
+          "id": "b",
+          "ratio": 1.3333333333333333,
+          "width": 192,
+          "x": 220,
+          "y": 0
+        },
+        {
+          "expanded": false,
+          "height": 144,
+          "id": "c",
+          "ratio": 1.3333333333333333,
+          "width": 192,
+          "x": 900,
+          "y": 0
+        }
+      ],
+      "scale": 1
+    },
+    "expanded": {
+      "edges": [
+        "M256,96 C336,96 188,72 268,72"
+      ],
+      "nodes": [
+        {
+          "expanded": true,
+          "height": 192,
+          "id": "a",
+          "ratio": 1.3333333333333333,
+          "width": 256,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "expanded": false,
+          "height": 144,
+          "id": "b",
+          "ratio": 1.3333333333333333,
+          "width": 192,
+          "x": 268,
+          "y": 0
+        },
+        {
+          "expanded": false,
+          "height": 144,
+          "id": "c",
+          "ratio": 1.3333333333333333,
+          "width": 192,
+          "x": 900,
+          "y": 0
+        }
+      ],
+      "scale": 1
+    },
+    "undoExpanded": {
+      "edges": [
+        "M192,72 C272,72 140,72 220,72"
+      ],
+      "nodes": [
+        {
+          "expanded": false,
+          "height": 144,
+          "id": "a",
+          "ratio": 1.3333333333333333,
+          "width": 192,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "expanded": false,
+          "height": 144,
+          "id": "b",
+          "ratio": 1.3333333333333333,
+          "width": 192,
+          "x": 220,
+          "y": 0
+        },
+        {
+          "expanded": false,
+          "height": 144,
+          "id": "c",
+          "ratio": 1.3333333333333333,
+          "width": 192,
+          "x": 900,
+          "y": 0
+        }
+      ],
+      "scale": 1
+    },
+    "longText": {
+      "edges": [
+        "M480,180 C560,180 140,-84 220,-84"
+      ],
+      "nodes": [
+        {
+          "expanded": false,
+          "height": 360,
+          "id": "a",
+          "ratio": 1.3333333333333333,
+          "width": 480,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "expanded": false,
+          "height": 144,
+          "id": "b",
+          "ratio": 1.3333333333333333,
+          "width": 192,
+          "x": 220,
+          "y": -156
+        },
+        {
+          "expanded": false,
+          "height": 144,
+          "id": "c",
+          "ratio": 1.3333333333333333,
+          "width": 192,
+          "x": 900,
+          "y": 0
+        }
+      ],
+      "scale": 1
+    },
+    "undoLongText": {
+      "edges": [
+        "M192,72 C272,72 140,72 220,72"
+      ],
+      "nodes": [
+        {
+          "expanded": false,
+          "height": 144,
+          "id": "a",
+          "ratio": 1.3333333333333333,
+          "width": 192,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "expanded": false,
+          "height": 144,
+          "id": "b",
+          "ratio": 1.3333333333333333,
+          "width": 192,
+          "x": 220,
+          "y": 0
+        },
+        {
+          "expanded": false,
+          "height": 144,
+          "id": "c",
+          "ratio": 1.3333333333333333,
+          "width": 192,
+          "x": 900,
+          "y": 0
+        }
+      ],
+      "scale": 1
+    },
+    "overflow": {
+      "bodyClient": 307,
+      "bodyScroll": 675,
+      "height": 360,
+      "sourceLength": 784,
+      "width": 480
+    },
+    "imageSizing": {
+      "edges": [
+        "M436,163.5 C516,163.5 140,-84 220,-84"
+      ],
+      "nodes": [
+        {
+          "expanded": false,
+          "height": 327,
+          "id": "a",
+          "ratio": 1.3333333333333333,
+          "width": 436,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "expanded": false,
+          "height": 144,
+          "id": "b",
+          "ratio": 1.3333333333333333,
+          "width": 192,
+          "x": 220,
+          "y": -156
+        },
+        {
+          "expanded": false,
+          "height": 144,
+          "id": "c",
+          "ratio": 1.3333333333333333,
+          "width": 192,
+          "x": 900,
+          "y": 0
+        }
+      ],
+      "scale": 1
+    },
+    "imageLoaded": [
+      {
+        "complete": true,
+        "height": 100,
+        "width": 400
+      }
+    ],
+    "imageErrors": [],
+    "expandUndoRestored": true,
+    "textUndoRestored": true
+  }
+}

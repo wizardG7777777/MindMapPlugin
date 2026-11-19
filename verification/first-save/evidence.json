@@ -1,0 +1,80 @@
+{
+  "date": "2026-10-19",
+  "release": "1.0.0-alpha.30",
+  "source": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-黑色边文本.html",
+  "output": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-首次保存修复.html",
+  "checks": {
+    "typecheck": "passed",
+    "tests": {
+      "passed": 128,
+      "failed": 0,
+      "newFirstSaveTests": 8
+    },
+    "realFilesystemThreeEdgeEdits": "passed",
+    "build": "passed",
+    "sourceRoundtrip": "passed",
+    "existingSourceUnchanged": true,
+    "runtimeHashes": "passed",
+    "diffCheck": "passed"
+  },
+  "manifest": {
+    "release": "1.0.0-alpha.30",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 900586,
+        "sha256": "839cb2fe23638247fc0a85457a25ca3bd50fcfb2da416c95ec3609a22d651cba"
+      },
+      "app.css": {
+        "bytes": 1468738,
+        "sha256": "7875f7eeb7461b2519bb6a3dcae7fccf66698d02c7448cfdcf797f6a5c57d861"
+      }
+    }
+  },
+  "browser": {
+    "status": "pending-user-verification",
+    "opened": false,
+    "reason": "Current alpha.29 tab contains unsaved edits; no refresh, navigation or disk overwrite was performed. file:// browser observation is policy-blocked."
+  },
+  "remaining": "Native first-save permission/picker verification on the fixed runtime remains pending.",
+  "limitations": [
+    "File name plus loaded source comparison cannot prove absolute file identity; the user selects the actual target.",
+    "New unsaved graph destination selection and cross-directory relative images are outside this fix."
+  ],
+  "recovery": {
+    "date": "2026-10-19",
+    "source": "User screenshot Screenshot 2026-10-19 at 7.19.07 PM.png",
+    "file": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-首次保存修复.html",
+    "backup": "/Users/yanchenyu/Desktop/MindMap主题测试/backups/主题方案-首次保存修复-恢复文字前-2026-10-19T11-21-02-235Z.html",
+    "updates": [
+      {
+        "id": "plan-current",
+        "target": "theme-default",
+        "before": "现有主题",
+        "text": "修改1"
+      },
+      {
+        "id": "plan-grassland",
+        "target": "theme-grassland",
+        "before": "新增",
+        "text": "修改2"
+      },
+      {
+        "id": "plan-ocean",
+        "target": "theme-ocean",
+        "before": "新增",
+        "text": "我建议海洋就以蔚蓝色为主、和现代凸显出差距"
+      }
+    ],
+    "note": "Visible characters transcribed from screenshot; visual line wrapping joined into one paragraph. Original page source and in-memory draft were not changed.",
+    "readback": "passed",
+    "onlyThreeLabelsChanged": true,
+    "sha256": "9163399749e702f9b1d06f6918e723c818ff7ad6d7af1e54b69a41b0b9a11fb1"
+  },
+  "codexOpen": {
+    "status": "queued",
+    "threadId": "01a13ead-8a35-7f00-8b43-68dd39298a07",
+    "afterRecovery": true
+  }
+}

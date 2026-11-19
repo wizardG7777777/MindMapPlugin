@@ -1,0 +1,25 @@
+{
+  "release": "1.0.0-alpha.24",
+  "requestedHoldMs": 250,
+  "observed": {
+    "customMenu": 0,
+    "dragging": false,
+    "editing": "theme-default",
+    "textarea": true,
+    "waiting": 0
+  },
+  "dragLogs": [
+    {
+      "level": "info",
+      "message": "[mindmap-node-drag] {\"event\":\"waiting\",\"id\":\"theme-default\",\"pointerId\":1,\"visibility\":\"visible\"}",
+      "timestamp": "2026-10-18T15:04:26.262Z",
+      "url": "http://127.0.0.1:51822/runtime/1.0.0-alpha.24/app.js"
+    },
+    {
+      "level": "info",
+      "message": "[mindmap-node-drag] {\"event\":\"ended\",\"cancel\":false,\"reason\":\"finished\",\"active\":false,\"moved\":false,\"heldMs\":266}",
+      "timestamp": "2026-10-18T15:04:26.529Z",
+      "url": "http://127.0.0.1:51822/runtime/1.0.0-alpha.24/app.js"
+    }
+  ]
+}

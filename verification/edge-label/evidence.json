@@ -1,0 +1,57 @@
+{
+  "date": "2026-10-18",
+  "release": "1.0.0-alpha.26",
+  "source": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-形状排版.html",
+  "backup": "/Users/yanchenyu/Desktop/MindMap主题测试/backups/主题方案-形状排版-边文本前-2026-10-18T15-33-50-512Z.html",
+  "output": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-边文本.html",
+  "example": {
+    "edgeId": "rename-modern",
+    "source": "默认",
+    "target": "现代",
+    "text": "将默认主题更名为现代"
+  },
+  "checks": {
+    "typecheck": "passed",
+    "tests": {
+      "passed": 117,
+      "failed": 0
+    },
+    "build": "passed",
+    "sourceRoundtrip": "passed",
+    "onlyOriginalEdgeLabelChanged": true,
+    "runtimeHashes": "passed"
+  },
+  "sourceHashes": {
+    "before": "323c5c9b18dd4b8c24440aa4267ac99fc3412a60e3ca323b5ff9b08817014b06",
+    "after": "a73e943964f96a280d172845b1ad85209cbc47cc22e34563d3c4bb7441eb2182",
+    "fixture": "aeadd119e89069cdbf5483df51d9b5ef65a4dd0afda2565fadf13e8f3ad65268"
+  },
+  "manifest": {
+    "release": "1.0.0-alpha.26",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 896536,
+        "sha256": "dc298199f739a40e6fece848f2077accb6bb926f941a1cc11378995773191433"
+      },
+      "app.css": {
+        "bytes": 1468362,
+        "sha256": "3da276eeb6a1f1c13c6f7f5b586ddf82cfed4ea5d20cb4ad313e8bff1e8bc2f2"
+      }
+    }
+  },
+  "browser": {
+    "status": "pending-user-verification",
+    "reason": "file:// URL blocked by browser tool policy; no workaround used"
+  },
+  "limitations": [
+    "Native double-click, IME, menu coexistence, undo and manual-save interactions await user validation.",
+    "Whole-path obstruction remains a geometry limitation; no full graph rerouting introduced."
+  ],
+  "codexOpen": {
+    "status": "queued",
+    "metadataConfirmed": false,
+    "threadId": "01a13ead-8a35-7f00-8b43-68dd39298a07"
+  }
+}

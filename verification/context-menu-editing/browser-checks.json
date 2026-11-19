@@ -1,0 +1,112 @@
+{
+  "host": "Codex in-app browser",
+  "url": "http://127.0.0.1:51822/maps/context-menu-editing.html",
+  "checks": [
+    {
+      "case": "250ms left hold then immediate right click at same position opens node menu after preview becomes textarea",
+      "passed": true,
+      "dragLogs": [
+        {
+          "level": "info",
+          "message": "[mindmap-node-drag] {\"event\":\"waiting\",\"id\":\"theme-default\",\"pointerId\":1,\"visibility\":\"visible\"}",
+          "timestamp": "2026-10-18T15:09:05.167Z",
+          "url": "http://127.0.0.1:51822/runtime/1.0.0-alpha.25/app.js"
+        },
+        {
+          "level": "info",
+          "message": "[mindmap-node-drag] {\"event\":\"ended\",\"cancel\":false,\"reason\":\"finished\",\"active\":false,\"moved\":false,\"heldMs\":270}",
+          "timestamp": "2026-10-18T15:09:05.437Z",
+          "url": "http://127.0.0.1:51822/runtime/1.0.0-alpha.25/app.js"
+        }
+      ]
+    },
+    {
+      "case": "right-clicking selected text shows object menu, retains unsaved text/selection, and Escape restores input focus",
+      "passed": true,
+      "selection": {
+        "end": 10,
+        "label": "theme-default card",
+        "start": 9,
+        "value": "待保存草稿与文字选区"
+      }
+    },
+    {
+      "case": "350ms title short press then immediate right click opens node menu with no active drag",
+      "passed": true,
+      "logs": [
+        {
+          "level": "info",
+          "message": "[mindmap-node-drag] {\"event\":\"waiting\",\"id\":\"theme-default\",\"pointerId\":1,\"visibility\":\"visible\"}",
+          "timestamp": "2026-10-18T15:09:05.167Z",
+          "url": "http://127.0.0.1:51822/runtime/1.0.0-alpha.25/app.js"
+        },
+        {
+          "level": "info",
+          "message": "[mindmap-node-drag] {\"event\":\"ended\",\"cancel\":false,\"reason\":\"finished\",\"active\":false,\"moved\":false,\"heldMs\":270}",
+          "timestamp": "2026-10-18T15:09:05.437Z",
+          "url": "http://127.0.0.1:51822/runtime/1.0.0-alpha.25/app.js"
+        },
+        {
+          "level": "info",
+          "message": "[mindmap-node-drag] {\"event\":\"waiting\",\"id\":\"theme-default\",\"pointerId\":1,\"visibility\":\"visible\"}",
+          "timestamp": "2026-10-18T15:13:40.514Z",
+          "url": "http://127.0.0.1:51822/runtime/1.0.0-alpha.25/app.js"
+        },
+        {
+          "level": "info",
+          "message": "[mindmap-node-drag] {\"event\":\"ended\",\"cancel\":false,\"reason\":\"finished\",\"active\":false,\"moved\":false,\"heldMs\":364}",
+          "timestamp": "2026-10-18T15:13:40.879Z",
+          "url": "http://127.0.0.1:51822/runtime/1.0.0-alpha.25/app.js"
+        }
+      ]
+    },
+    {
+      "case": "expanded notes use same node menu; deletion removes node and incident edges, one undo restores content and draft without forcing editing focus",
+      "passed": true
+    },
+    {
+      "case": "empty title/body inputs still open object menu without automatic deletion; invalid copy disabled and Escape preserves draft",
+      "passed": true
+    }
+  ],
+  "finalState": {
+    "active": null,
+    "drafts": [
+      {
+        "end": 0,
+        "label": "theme-default title",
+        "start": 0,
+        "value": "默认"
+      },
+      {
+        "end": 0,
+        "label": "theme-default card",
+        "start": 0,
+        "value": "当前唯一主题。\n\n更名为 **现代**。"
+      }
+    ],
+    "dragging": false,
+    "edges": [
+      "plan-current",
+      "plan-grassland",
+      "plan-ocean",
+      "rename-modern"
+    ],
+    "editing": "theme-default",
+    "menus": [
+      "复制节点",
+      "展开节点",
+      "修改节点形状›",
+      "删除节点"
+    ],
+    "nodes": [
+      "theme-plan",
+      "theme-default",
+      "theme-modern",
+      "theme-grassland",
+      "theme-ocean"
+    ],
+    "waiting": 0
+  },
+  "errors": []
+}

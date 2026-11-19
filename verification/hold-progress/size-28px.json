@@ -1,0 +1,29 @@
+{
+  "date": "2026-10-16",
+  "release": "1.0.0-alpha.7",
+  "change": "Progress overlay size reduced from 36px to 28px; timing and interaction unchanged.",
+  "holdThresholdMs": 500,
+  "browserMeasuredSize": {
+    "width": 28,
+    "height": 28
+  },
+  "buildPassed": true,
+  "browserProgressAndRemovalVerified": true,
+  "priorTabWithUnsavedLayoutPreserved": true,
+  "screenshot": "progress-28px.jpg",
+  "runtimeManifest": {
+    "release": "1.0.0-alpha.7",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 848091,
+        "sha256": "42e79487da24e3fa41b82b0a885d860b0159b4d4120113f96e4a69b79803d83e"
+      },
+      "app.css": {
+        "bytes": 1461592,
+        "sha256": "be43611ceda18dac5251bf7ed6e88b6ac8dc914441226ccd202ab5a13e4a67e8"
+      }
+    }
+  }
+}

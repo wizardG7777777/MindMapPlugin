@@ -1,0 +1,81 @@
+{
+  "date": "2026-10-16",
+  "release": "1.0.0-alpha.6",
+  "holdThresholdMs": 500,
+  "automated": {
+    "testsPassed": 42,
+    "typecheck": true,
+    "build": true
+  },
+  "runtimeManifest": {
+    "release": "1.0.0-alpha.6",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 848091,
+        "sha256": "e1ab0831daba72d188836112cf27c38fe7c99fe47d098f76f0e0ccd0c4f13b66"
+      },
+      "app.css": {
+        "bytes": 1461592,
+        "sha256": "8dbf975d91fb2c854b726fcf8a137b93d9ba0390e63850d3c2a68bc728ed5c9c"
+      }
+    }
+  },
+  "graphContentPreserved": true,
+  "overlayAbsentFromGraphSource": true,
+  "priorTabsAndFilesPreserved": true,
+  "screenshot": "progress.jpg",
+  "browser": {
+    "host": "Codex in-app browser",
+    "firstObservation": {
+      "dashOffset": "80.75999999046326",
+      "left": "400px",
+      "top": "685px",
+      "value": 19
+    },
+    "secondProgressValue": 56,
+    "progressIncreased": true,
+    "afterCompletion": {
+      "dragging": true,
+      "expanded": false
+    },
+    "afterEarlyRelease": {
+      "dragging": false,
+      "expanded": false
+    },
+    "remainingRingsAfterEarlyRelease": 0,
+    "logs": [
+      {
+        "level": "info",
+        "message": "[mindmap-node-drag] {\"event\":\"waiting\",\"id\":\"theme-ocean\",\"pointerId\":1,\"visibility\":\"visible\"}",
+        "timestamp": "2026-10-16T09:20:02.741Z",
+        "url": "http://127.0.0.1:8768/runtime/1.0.0-alpha.6/app.js"
+      },
+      {
+        "level": "info",
+        "message": "[mindmap-node-drag] {\"event\":\"activated\",\"id\":\"theme-ocean\",\"pointerId\":1}",
+        "timestamp": "2026-10-16T09:20:03.257Z",
+        "url": "http://127.0.0.1:8768/runtime/1.0.0-alpha.6/app.js"
+      },
+      {
+        "level": "info",
+        "message": "[mindmap-node-drag] {\"event\":\"ended\",\"cancel\":false,\"reason\":\"finished\",\"active\":true,\"moved\":false,\"heldMs\":912}",
+        "timestamp": "2026-10-16T09:20:03.653Z",
+        "url": "http://127.0.0.1:8768/runtime/1.0.0-alpha.6/app.js"
+      },
+      {
+        "level": "info",
+        "message": "[mindmap-node-drag] {\"event\":\"waiting\",\"id\":\"theme-ocean\",\"pointerId\":1,\"visibility\":\"visible\"}",
+        "timestamp": "2026-10-16T09:20:35.711Z",
+        "url": "http://127.0.0.1:8768/runtime/1.0.0-alpha.6/app.js"
+      },
+      {
+        "level": "info",
+        "message": "[mindmap-node-drag] {\"event\":\"ended\",\"cancel\":false,\"reason\":\"finished\",\"active\":false,\"moved\":false,\"heldMs\":192}",
+        "timestamp": "2026-10-16T09:20:35.903Z",
+        "url": "http://127.0.0.1:8768/runtime/1.0.0-alpha.6/app.js"
+      }
+    ]
+  }
+}

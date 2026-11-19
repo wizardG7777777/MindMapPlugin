@@ -1,0 +1,45 @@
+{
+  "date": "2026-10-17",
+  "release": "1.0.0-alpha.17",
+  "scope": "Bezier and orthogonal icons in the line submenu and toolbar trigger",
+  "checks": {
+    "typecheck": true,
+    "unitTestsPassed": 75,
+    "build": true,
+    "originalGraphUnchanged": true,
+    "resourceHashesMatch": true
+  },
+  "visualReview": {
+    "artifact": "comparison.png",
+    "source": "Actual LineIcon component rendered to SVG and rasterized with Sharp",
+    "sizesPx": [
+      25,
+      84
+    ],
+    "result": "Symmetric right-facing arrowheads align with horizontal terminal segments; adequate viewBox padding"
+  },
+  "localFile": "/Users/yanchenyu/Desktop/MindMap主题测试/主题方案-连线图标优化.html",
+  "runtime": {
+    "release": "1.0.0-alpha.17",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 871167,
+        "sha256": "bf398e55520dc39cdec6fbb92fc4e34dc5ff02ea0e0bc983bee2987f966528dc"
+      },
+      "app.css": {
+        "bytes": 1465193,
+        "sha256": "d5fd32bc4e154caf2403108b39e7beea6a41f390aceba1cfd428519eaaa523d8"
+      }
+    }
+  },
+  "limitations": [
+    "Static icon artwork inspected; native file-page menu appearance has not yet been manually confirmed."
+  ],
+  "codexTab": {
+    "title": "主题方案（连线图标优化）",
+    "protocol": "file:",
+    "confirmedByTabMetadata": true
+  }
+}

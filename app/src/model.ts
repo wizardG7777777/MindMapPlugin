@@ -1,9 +1,10 @@
+import { deleteObject } from './object-commands.ts';
 import { parse, type DefaultTreeAdapterMap } from 'parse5';
 
 type Element = DefaultTreeAdapterMap['element'];
 type TreeNode = DefaultTreeAdapterMap['node'];
 export const FORMAT = 'mindmap/1';
-export const RELEASE = '1.0.0-alpha.2';
+export const RELEASE = '1.0.0-alpha.30';
 export const LIMITS = { title: 1024, card: 1024, notes: 32768, label: 1024 } as const;
 export type Field = 'title' | 'card' | 'notes';
 export type Point = [number, number];
@@ -125,6 +126,7 @@ export function serializeGraph(graph: Graph): string {
   const rows = graph.nodes.map(n => {
     if (blank(n.title)) throw new Error(`节点 ${n.id} 标题为空`);
     for (const field of ['title', 'card', 'notes'] as const) if (length(n[field]) > LIMITS[field]) throw new Error(`节点 ${n.id} ${field} 超限`);
+    for (const edge of n.edges) if (length(edge.label) > LIMITS.label) throw new Error(`连线 ${edge.id} label 超限`);
     const links = n.edges.map(e => `        <li><a id="${esc(e.id)}" href="#${esc(encodeURIComponent(e.target))}" class="${e.kind}"${e.start ? ` data-start="${e.start.join(' ')}"` : ''}${e.end ? ` data-end="${e.end.join(' ')}"` : ''}>${esc(e.label)}</a></li>`).join('\n');
     return `    <article id="${esc(n.id)}" class="${esc([...n.classes, n.shape].join(' '))}" data-x="${n.x}" data-y="${n.y}">\n      <h2 class="title">${esc(n.title)}</h2>\n      <div class="card">${esc(n.card)}</div>\n      <div class="notes">${esc(n.notes)}</div>\n      <ul class="links">${links ? `\n${links}\n      ` : ''}</ul>\n    </article>`;
   });
@@ -137,8 +139,7 @@ export function finishNode(graph: Graph, id: string, draft: Pick<GraphNode, Fiel
   let { title, card, notes } = draft;
   if (blank(title) && !blank(card)) [title, card] = [card, title];
   if (blank(title)) {
-    graph.nodes = graph.nodes.filter(n => n.id !== id);
-    graph.nodes.forEach(n => n.edges = n.edges.filter(e => e.target !== id));
+    deleteObject(graph, { kind: 'node', id });
     return false;
   }
   Object.assign(node, { title, card, notes }); return true;

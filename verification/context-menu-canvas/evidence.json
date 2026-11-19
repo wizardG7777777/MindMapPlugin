@@ -1,0 +1,33 @@
+{
+  "date": "2026-10-18",
+  "release": "1.0.0-alpha.23",
+  "checks": {
+    "typecheck": true,
+    "existingUnitTestsPassed": 101,
+    "build": true,
+    "browserScenarioGroupsPassed": 3,
+    "originalUnchanged": true,
+    "fixtureGraphPreserved": true,
+    "desktopAndServedRuntimeMatches": true
+  },
+  "preview": "http://127.0.0.1:51822/maps/context-menu-canvas.html",
+  "oldTabPreserved": true,
+  "behavior": "Canvas context shows a custom empty state with no object command target; node and edge commands remain unchanged",
+  "runtime": {
+    "release": "1.0.0-alpha.23",
+    "format": "mindmap/1",
+    "transport": "local relative classic script",
+    "files": {
+      "app.js": {
+        "bytes": 890130,
+        "sha256": "9c6f8b67499a0eb60b35b658bbb920ec449b468685c9e451bc7856f6f483ef98"
+      },
+      "app.css": {
+        "bytes": 1468019,
+        "sha256": "c8c88da7827cff174bb8c65032f9a4eab8789f335399ae8a1c352db6951275ac"
+      }
+    }
+  },
+  "browserEvidence": "browser-checks.json",
+  "screenshot": "preview.jpg"
+}
