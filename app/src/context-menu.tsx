@@ -5,7 +5,7 @@ import { NODE_SHAPES } from './node-tools.ts';
 import { LINE_KINDS } from './edge-tools.ts';
 import { ShapeIcon, LineIcon } from './toolbar.tsx';
 
-export type ContextAction = { kind: 'delete' | 'copy' | 'expand' } | { kind: 'shape' | 'create'; shape: Shape } | { kind: 'line'; line: Edge['kind'] };
+export type ContextAction = { kind: 'delete' | 'copy' | 'expand' | 'extend' } | { kind: 'shape' | 'create'; shape: Shape } | { kind: 'line'; line: Edge['kind'] };
 export { contextTarget, type ContextTarget } from './context-target.ts';
 function ActionIcon({ kind }: { kind: 'copy' | 'delete' | 'expand' }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={kind === 'copy'
@@ -72,8 +72,8 @@ export function ContextMenu({ target, x, y, shape, line, expanded, canCopy, onAc
     };
   }, []);
   const execute = (action: ContextAction) => {
-    if (action.kind === 'create') restore.current = false; // Creation explicitly hands focus to its new title.
-    onAction(action); dismiss(action.kind !== 'create');
+    restore.current = action.kind !== 'create' && action.kind !== 'extend';
+    onAction(action); dismiss(restore.current);
   };
   const openChild = (keyboard: boolean) => {
     keyboardChild.current = keyboard; setSubmenu(true);
@@ -107,6 +107,9 @@ export function ContextMenu({ target, x, y, shape, line, expanded, canCopy, onAc
           <ShapeIcon shape="round-rect" /><span>新建节点</span><span className="mm-context-end" aria-hidden="true">›</span>
         </button> : <>
         {target.kind === 'node' && <>
+          <button role="menuitem" onPointerEnter={() => setSubmenu(false)} onClick={() => execute({ kind: 'extend' })}>
+            <ShapeIcon shape="round-rect" /><span>新建</span>
+          </button>
           <button role="menuitem" disabled={!canCopy} onPointerEnter={() => setSubmenu(false)} onClick={() => execute({ kind: 'copy' })}><ActionIcon kind="copy" /><span>复制节点</span></button>
           <button role="menuitem" onPointerEnter={() => setSubmenu(false)} onClick={() => execute({ kind: 'expand' })}><ActionIcon kind="expand" /><span>{expanded ? '收起节点' : '展开节点'}</span></button>
         </>}

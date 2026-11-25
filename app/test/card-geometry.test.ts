@@ -115,3 +115,14 @@ test('a narrow split pane reserves proportional margins and keeps the entire gra
     assert.ok(y + n.y * scale >= 0 && y + (n.y + 150) * scale <= viewport.height);
   }
 });
+
+test('restored zoom overrides fit, centers the graph, and works with empty maps', () => {
+  const viewport = { width: 800, height: 600 };
+  const nodes = [{ id: 'a', x: 100, y: 20 }, { id: 'b', x: 1900, y: 20 }];
+  const sizes = new Map(nodes.map(n => [n.id, { width: 100, height: 60 }]));
+  const view = fitMeasuredNodes(nodes, sizes, viewport, 1.75);
+  assert.equal(view.scale, 1.75);
+  assert.equal(view.x + 1050 * view.scale, 440);
+  assert.equal(view.y + 50 * view.scale, 340);
+  assert.deepEqual(fitMeasuredNodes([], new Map(), viewport, 0.8), { scale: 0.8, x: 400, y: 300 });
+});

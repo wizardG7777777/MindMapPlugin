@@ -76,3 +76,15 @@ test('real filesystem adapter: external change is observed and a completed save 
   await second.save('human', Promise.resolve('granted'));
   assert.equal(await readFile(path, 'utf8'), 'human'); assert.deepEqual(events, ['disk-change', 'saved']);
 });
+
+test('an observer notification from the native close still counts as a completed save', async () => {
+  const f = await setup();
+  const writer = await f.handle.createWritable();
+  f.handle.createWritable = async () => ({ ...writer, close: async () => {
+    await writer.close();
+    await f.session.check(true);
+  } });
+  assert.equal(await f.session.save('edit', Promise.resolve('granted')), true);
+  assert.deepEqual(f.refreshes, ['saved']);
+  assert.equal(f.handle.content, 'edit');
+});

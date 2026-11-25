@@ -61,3 +61,21 @@ test('read-only checker measures every original duplicate and does not repair mi
   assert.deepEqual(result.fields.filter(f => f.object === 'A' && f.field === 'title').map(f => [f.occurrence, f.length, f.excess]), [[1, 29, 0], [3, 1030, 6]]);
   assert.ok(!result.diagnostics.some(d => d.field === 'position'));
 });
+
+test('saved canvas scale round trips, old graphs omit it, and invalid values fall back to fit', () => {
+  const model = fixture();
+  for (const zoom of [0.004, 0.372145, 1, 4]) {
+    const source = serializeGraph({ ...model, zoom });
+    assert.equal(parseGraph(source).graph?.zoom, zoom);
+    assert.ok(checkSource(source).valid);
+  }
+  const original = serializeGraph(model);
+  assert.equal(parseGraph(original).graph?.zoom, undefined);
+  for (const invalid of ['0', '-1', '5', 'NaN', 'Infinity', '']) {
+    const source = original.replace('<section ', `<section data-zoom="${invalid}" `);
+    const result = parseGraph(source);
+    assert.deepEqual(result.graph, model);
+    assert.equal(result.diagnostics[0].field, 'data-zoom');
+    assert.equal(checkSource(source).valid, false);
+  }
+});

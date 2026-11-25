@@ -1,6 +1,6 @@
 {
   "name": "mindmap",
-  "version": "1.0.0-alpha.36",
+  "version": "1.0.0-alpha.39",
   "private": true,
   "description": "Offline HTML graph editing with manual save and disk-change refresh.",
   "type": "module",
@@ -8,8 +8,10 @@
     "node": ">=24.15.0"
   },
   "scripts": {
+    "open:editable": "node app/scripts/open-editable.ts",
     "build": "npm --prefix app run build",
     "check": "npm --prefix app run check",
+    "test:save-browser": "npm run build && node app/test/browser/editable-save.mjs",
     "test": "npm --prefix app test",
     "prepare:verification": "npm --prefix app run prepare:verification",
     "clean:verification": "node app/scripts/clean-verification.ts",

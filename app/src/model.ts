@@ -4,14 +4,16 @@ import { parse, type DefaultTreeAdapterMap } from 'parse5';
 type Element = DefaultTreeAdapterMap['element'];
 type TreeNode = DefaultTreeAdapterMap['node'];
 export const FORMAT = 'mindmap/1';
-export const RELEASE = '1.0.0-alpha.36';
+export const RELEASE = '1.0.0-alpha.39';
+export const MAX_ZOOM = 4;
+export const validZoom = (zoom: number) => zoom > 0 && zoom <= MAX_ZOOM;
 export const LIMITS = { title: 1024, card: 1024, notes: 32768, label: 1024 } as const;
 export type Field = 'title' | 'card' | 'notes';
 export type Point = [number, number];
 export type Shape = 'round-rect' | 'rect' | 'diamond' | 'parallelogram' | 'circle';
 export interface Edge { id: string; target: string; label: string; kind: 'bezier' | 'orthogonal' | 'straight'; start?: Point; end?: Point }
 export interface GraphNode { id: string; classes: string[]; shape: Shape; x: number; y: number; title: string; card: string; notes: string; edges: Edge[] }
-export interface Graph { lang: string; title: string; classes: string[]; nodes: GraphNode[]; resources: { css: string[]; scripts: string[] } }
+export interface Graph { assetBase?: string; zoom?: number; lang: string; title: string; classes: string[]; nodes: GraphNode[]; resources: { css: string[]; scripts: string[] } }
 export interface Diagnostic { object: string; field: string; message: string }
 export interface Parsed { graph: Graph | null; diagnostics: Diagnostic[] }
 export const normalize = (s: string) => s.replace(/\r\n?/g, '\n');
@@ -51,6 +53,14 @@ export function parseGraph(source: string, repair = true): Parsed {
       scripts: tags.filter(e => e.tagName === 'script' && attr(e, 'src')).map(e => attr(e, 'src')!),
     },
   };
+  const assetBase = attr(map, 'data-asset-base');
+  if (assetBase && URL.canParse(assetBase) && ['file:', 'http:', 'https:'].includes(new URL(assetBase).protocol)) graph.assetBase = assetBase;
+  const storedZoom = attr(map, 'data-zoom');
+  if (storedZoom !== undefined) {
+    const zoom = Number(storedZoom);
+    if (validZoom(zoom)) graph.zoom = zoom;
+    else warn('文档', 'data-zoom', '缩放比例无效，已自动适配画布。');
+  }
   if (!tags.some(e => e.tagName === 'title')) graph.title = 'MindMap';
   const articles = elements(map).filter(e => e.tagName === 'article');
   const seen = new Set<string>();
@@ -123,6 +133,8 @@ export function parseGraph(source: string, repair = true): Parsed {
 }
 
 export function serializeGraph(graph: Graph): string {
+  if (graph.zoom !== undefined && !validZoom(graph.zoom)) throw new Error('缩放比例无效');
+  const zoomAttribute = graph.zoom === undefined ? '' : ` data-zoom="${graph.zoom}"`;
   const rows = graph.nodes.map(n => {
     if (blank(n.title)) throw new Error(`节点 ${n.id} 标题为空`);
     for (const field of ['title', 'card', 'notes'] as const) if (length(n[field]) > LIMITS[field]) throw new Error(`节点 ${n.id} ${field} 超限`);
@@ -130,7 +142,7 @@ export function serializeGraph(graph: Graph): string {
     const links = n.edges.map(e => `        <li><a id="${esc(e.id)}" href="#${esc(encodeURIComponent(e.target))}" class="${e.kind}"${e.start ? ` data-start="${e.start.join(' ')}"` : ''}${e.end ? ` data-end="${e.end.join(' ')}"` : ''}>${esc(e.label)}</a></li>`).join('\n');
     return `    <article id="${esc(n.id)}" class="${esc([...n.classes, n.shape].join(' '))}" data-x="${n.x}" data-y="${n.y}">\n      <h2 class="title">${esc(n.title)}</h2>\n      <div class="card">${esc(n.card)}</div>\n      <div class="notes">${esc(n.notes)}</div>\n      <ul class="links">${links ? `\n${links}\n      ` : ''}</ul>\n    </article>`;
   });
-  return `<!doctype html>\n<html lang="${esc(graph.lang)}">\n<head>\n  <meta charset="utf-8">\n  <meta name="format" content="${FORMAT}">\n  <title>${esc(graph.title)}</title>\n${graph.resources.css.map(url => `  <link rel="stylesheet" href="${esc(url)}">`).join('\n')}\n${graph.resources.scripts.map(url => `  <script defer src="${esc(url)}"></script>`).join('\n')}\n</head>\n<body>\n  <section class="${esc(graph.classes.join(' '))}">\n${rows.join('\n')}\n  </section>\n</body>\n</html>\n`;
+  return `<!doctype html>\n<html lang="${esc(graph.lang)}">\n<head>\n  <meta charset="utf-8">\n  <meta name="format" content="${FORMAT}">\n  <title>${esc(graph.title)}</title>\n${graph.resources.css.map(url => `  <link rel="stylesheet" href="${esc(url)}">`).join('\n')}\n${graph.resources.scripts.map(url => `  <script defer src="${esc(url)}"></script>`).join('\n')}\n</head>\n<body>\n  <section class="${esc(graph.classes.join(' '))}"${zoomAttribute}${graph.assetBase ? ` data-asset-base="${esc(graph.assetBase)}"` : ''}>\n${rows.join('\n')}\n  </section>\n</body>\n</html>\n`;
 }
 
 export function finishNode(graph: Graph, id: string, draft: Pick<GraphNode, Field>): boolean {

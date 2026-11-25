@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
-import { bindFile } from '../scripts/bind-file.ts';
+import { openEditable } from '../scripts/open-editable.ts';
 import { preboundFile } from '../src/prebound-file.ts';
 import { FileSession, readSnapshot } from '../src/file-session.ts';
 import { parseGraph, RELEASE, serializeGraph } from '../src/model.ts';
@@ -24,18 +24,21 @@ test('a prebound real HTML session saves twice and rejects misbound pages and st
   await mkdir(otherDir);
   const other = join(otherDir, '主题方案.html');
   for (const path of [target, other]) await writeFile(path, original);
-  const binding = await bindFile(target);
+  const binding = await openEditable(target);
   t.after(binding.close);
+  const { target: panelTarget, placement } = binding.panel;
+  assert.equal(placement, 'right'); assert.equal(panelTarget.type, 'browser');
+  assert.equal(panelTarget.url.split('#')[0], pathToFileURL(await realpath(target)).href);
   const nativeFetch = globalThis.fetch;
   // Node fetch has no browser origin. Supply the opaque origin sent by the file page.
   t.mock.method(globalThis, 'fetch', (url: URL, init: RequestInit) => {
     const headers = new Headers(init.headers); headers.set('Origin', 'null');
     return nativeFetch(url, { ...init, headers });
   });
-  const handle = preboundFile(binding.url)!;
-  const wrong = pathToFileURL(other); wrong.hash = new URL(binding.url).hash;
+  const handle = preboundFile(panelTarget.url)!;
+  const wrong = pathToFileURL(other); wrong.hash = new URL(panelTarget.url).hash;
   await assert.rejects(preboundFile(wrong.href)!.getFile());
-  const forged = new URL(binding.url);
+  const forged = new URL(panelTarget.url);
   forged.hash = forged.hash.replace(/mindmap-session=[a-f0-9]+/, 'mindmap-session=' + '0'.repeat(64));
   await assert.rejects(preboundFile(forged.href)!.getFile());
   const stale = await readSnapshot(handle);

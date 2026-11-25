@@ -5,12 +5,12 @@ import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
-import { parseGraph, serializeGraph, finishNode, LIMITS, RELEASE, length, normalize, truncate, type Edge, type Graph, type GraphNode, type Field, type Shape } from './model.ts';
+import { parseGraph, serializeGraph, finishNode, LIMITS, MAX_ZOOM, RELEASE, length, normalize, truncate, type Edge, type Graph, type GraphNode, type Field, type Shape } from './model.ts';
 import { FileSession, FileReadError, readSnapshot, type FileHandle, type SessionHandle, type Snapshot } from './file-session.ts';
 import { prepareHandle, recall } from './handles.ts';
 import { preboundFile } from './prebound-file.ts';
 import { resumeFile } from './resume-file.ts';
-import { prepareFirstSave } from './first-save.ts';
+import { saveTemporaryGraph } from './first-save.ts';
 import { bindCanvasPan, type View } from './canvas-pan.ts';
 import { bindNodeDrag, type ScreenPoint } from './node-drag.ts';
 import { nearestFreePosition, positionAtCenter, screenToGraph, type Bounds, type Position, type Size } from './node-position.ts';
@@ -32,6 +32,7 @@ import 'katex/dist/katex.min.css';
 
 declare global {
   interface Window {
+    showSaveFilePicker?: (options: unknown) => Promise<FileHandle>;
     showOpenFilePicker?: (options: unknown) => Promise<FileHandle[]>;
     FileSystemObserver?: new (callback: (records: { type: string }[]) => void) => {
       observe(handle: FileHandle): Promise<void>; disconnect(): void;
@@ -53,7 +54,7 @@ const errorDetails = (error: unknown) => error instanceof FileReadError
 
 function readingViewport() {
   const width = host.clientWidth, height = host.clientHeight;
-  const warning = host.querySelector('.warnings')?.getBoundingClientRect();
+  const warning = host.querySelector('.viewport-tools')?.getBoundingClientRect();
   const topClearance = warning ? Math.min(height / 2, warning.bottom + 12) : 0;
   const toolbar = host.querySelector('.toolbar')?.getBoundingClientRect();
   const leftClearance = toolbar ? toolbar.right + 12 : 16;
@@ -78,9 +79,11 @@ function Preview({ source, hideImages, base }: { source: string; hideImages: boo
 type Draft = Pick<GraphNode, Field>;
 type MenuRequest = { target: ContextTarget; graph: Graph; x: number; y: number; creationCenter: Position; serial: number };
 type DeletedUI = { draft?: Draft; expanded: boolean; footprint?: Size; offset?: Position };
+type CreationPlacement = { center: Position } | { leftMiddle: Position; sourceId: string };
+const NEW_NODE_GAP_RATIO = 0.05;
 type Undo = ({ kind: 'text'; id: string; field: Field; previous: string } | { kind: 'view'; previous: View }
   | { kind: 'move'; id: string; previous: Position } | { kind: 'float'; id: string; previous: Position }
-  | { kind: 'shape'; id: string; previous: Shape } | { kind: 'create'; id: string }
+  | { kind: 'shape'; id: string; previous: Shape } | { kind: 'create'; id: string; previousView?: View }
   | { kind: 'delete'; id: string; removed: DeletedObject; ui?: DeletedUI } | { kind: 'copy'; id: string; copied: CopiedNode }
   | { kind: 'edge-create'; id: string } | { kind: 'edge-kind'; id: string; previous: Edge['kind'] }
   | { kind: 'edge-label'; id: string; previous: string }
@@ -113,7 +116,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const fittedViewport = React.useRef<Size | null>(null);
   const layoutAnchor = React.useRef<string | null>(null);
   const pendingLayoutUndo = React.useRef<Undo | null>(null);
-  const pendingPlacement = React.useRef<{ id: string; center: Position } | null>(null);
+  const pendingPlacement = React.useRef<({ id: string } & CreationPlacement) | null>(null);
   const pendingTitleFocus = React.useRef<string | null>(null);
   const expandedFootprints = React.useRef(new Map<string, Size>());
   const floatingOffsets = React.useRef(new Map<string, Position>());
@@ -125,15 +128,34 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const canvasRef = React.useRef<HTMLElement>(null);
   const panRef = React.useRef<ReturnType<typeof bindCanvasPan> | null>(null);
   const dragRef = React.useRef<ReturnType<typeof bindNodeDrag> | null>(null);
+  const minimumZoom = React.useRef(0.01);
+  const sliderDragging = React.useRef(false);
+  const zoomGesture = React.useRef<{ kind: 'slider' | 'wheel'; undo: Undo; time: number } | null>(null);
   const portLayout = React.useRef(new AutomaticPorts());
   const dragOrigin = React.useRef<{ id: string; previous: Position; offset: Position; floating: boolean; ports: PortSnapshot } | null>(null);
   const updateView = (next: View) => { fittedViewport.current = null; if (menuRef.current) closeMenu(); viewRef.current = next; setView(next); };
   const state = React.useRef({ graph: null as Graph | null, draft: null as Draft | null, focus: null as string | null,
     history: [] as Undo[], deleted: new Set<string>(), session: null as FileSession | null,
-    stopWatch: () => {}, base: sessionBase, loadedSource: '', busy: false, switching: 0, alive: true });
+    stopWatch: () => {}, base: sessionBase, busy: false, switching: 0, alive: true });
   const render = () => redraw(n => n + 1);
   const warn = (message: string) => setWarnings(existing => [...existing.filter(m => m !== message), message]);
+  const zoomAt = (scale: number, anchor: Position, kind: 'wheel' | 'slider') => {
+    const s = state.current;
+    if (!s.graph || s.busy || dragRef.current?.dragging() || canvasRef.current?.hasAttribute('data-panning')) return;
+    const previous = viewRef.current;
+    const next = Math.min(MAX_ZOOM, Math.max(minimumZoom.current, scale));
+    if (previous.scale === next) return;
+    const last = zoomGesture.current, now = performance.now();
+    const continuing = last?.kind === kind && last.undo === s.history.at(-1) &&
+      (kind === 'wheel' ? now - last.time < 250 : sliderDragging.current);
+    const undo: Undo = continuing ? last.undo : { kind: 'view', previous };
+    if (!continuing) s.history.push(undo);
+    zoomGesture.current = { kind, undo, time: now };
+    const ratio = next / previous.scale;
+    updateView({ scale: next, x: anchor.x + (previous.x - anchor.x) * ratio, y: anchor.y + (previous.y - anchor.y) * ratio });
+  };
   const discard = () => {
+    sliderDragging.current = false; zoomGesture.current = null;
     edgeDraft.current = null;
     labelLayout.current.clear();
     closeMenu(); suspendedDrafts.current.clear(); composing.current = false;
@@ -164,7 +186,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     if (model.resources.scripts.some(url => !url.endsWith(`/runtime/${RELEASE}/app.js`) && !url.endsWith(`runtime/${RELEASE}/app.js`))) {
       throw new Error('此图引用其他运行资源版本，当前版本尚不能安全切换。原图未替换。');
     }
-    discard(); state.current.graph = model; state.current.base = base; state.current.loadedSource = source;
+    discard(); state.current.graph = model; state.current.base = model.assetBase ?? base;
     fitAfterMeasure.current = true;
     sizesRef.current = new Map(); setNodeSizes(sizesRef.current);
     setWarnings(parsed.diagnostics.map(d => `${d.object} · ${d.field}：${d.message}`)); setGraph(model);
@@ -186,7 +208,14 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
         const obstacles = model.nodes.filter(n => n.id !== node.id).flatMap(n => {
           const box = layoutSizes.get(n.id); return box ? [{ ...box, x: n.x, y: n.y }] : [];
         });
-        Object.assign(node, positionAtCenter(placement.center, size, obstacles));
+        const center = 'center' in placement ? placement.center
+          : { x: placement.leftMiddle.x + size.width / 2, y: placement.leftMiddle.y };
+        Object.assign(node, positionAtCenter(center, size, obstacles));
+        if ('sourceId' in placement) {
+          const undo = pendingLayoutUndo.current, previous = viewRef.current;
+          revealBounds({ x: node.x, y: node.y, ...size }, readingViewport().leftClearance);
+          if (undo?.kind === 'create' && previous !== viewRef.current) undo.previousView = previous;
+        }
       }
       pendingPlacement.current = null;
     }
@@ -205,7 +234,9 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     if (width > 1 && height > 1 && (fitAfterMeasure.current ||
         (lastFit && (width !== lastFit.width || height !== lastFit.height)))) {
       fitAfterMeasure.current = false;
-      updateView(fitMeasuredNodes(model.nodes, layoutSizes, { width, height }));
+      const fitted = fitMeasuredNodes(model.nodes, layoutSizes, { width, height }, model.zoom);
+      minimumZoom.current = Math.min(0.01, fitted.scale);
+      updateView(fitted);
       fittedViewport.current = { width, height };
     }
 
@@ -226,7 +257,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       flushSync(() => setViewport(next));
     });
     observer.observe(host);
-    host.querySelectorAll('.toolbar, .warnings').forEach(element => observer.observe(element));
+    host.querySelectorAll('.toolbar, .viewport-tools').forEach(element => observer.observe(element));
     return () => observer.disconnect();
   }, [viewport]);
   useLayoutEffect(() => {
@@ -264,6 +295,21 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     await session.check();
   };
   useEffect(() => {
+    const canvas = canvasRef.current!;
+    const wheel = (event: WheelEvent) => {
+      if (!event.cancelable || !event.deltaY || !state.current.graph || state.current.busy || menuRef.current) return;
+      if (!event.ctrlKey && !event.metaKey && event.target instanceof Element &&
+          event.target.closest('.node, .edge-label')) return;
+      event.preventDefault();
+      const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? canvas.clientHeight : 1;
+      const change = Math.max(-1, Math.min(1, event.deltaY * unit * 0.002));
+      const rect = canvas.getBoundingClientRect();
+      zoomAt(viewRef.current.scale * Math.exp(-change), { x: event.clientX - rect.left, y: event.clientY - rect.top }, 'wheel');
+    };
+    canvas.addEventListener('wheel', wheel, { passive: false });
+    return () => canvas.removeEventListener('wheel', wheel);
+  }, []);
+  useEffect(() => {
     const pan = bindCanvasPan(canvasRef.current!, {
       enabled: () => state.current.alive && !!state.current.graph && !state.current.busy && !menuRef.current && !dragRef.current?.dragging(),
       readView: () => viewRef.current,
@@ -297,9 +343,17 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
           await attach(current.handle, current.snapshot);
         } else {
           applySource(bootSource, initialBase);
-          warn('可直接编辑；首次点击“保存”时选择当前 HTML 文件并授权，当前修改会保留。授权前尚未开启外部修改检测。');
         }
-      } catch (error) { if (mayInitialize()) { warn(errorText(error)); log('startup-error', errorDetails(error)); } }
+      } catch (error) {
+        if (!mayInitialize()) return;
+        // The original entry HTML is a fallback only for a dead launch binding.
+        // A later Open or Save may have switched this tab to a different file.
+        if (!liveHandle && new URLSearchParams(location.hash.slice(1)).has('mindmap-session')) {
+          try { applySource(bootSource, initialBase); }
+          catch (sourceError) { warn(errorText(sourceError)); }
+        }
+        warn(errorText(error)); log('startup-error', errorDetails(error));
+      }
     })();
     return () => { disposed = true; state.current.stopWatch(); state.current.session?.stop(); };
   }, []);
@@ -452,13 +506,13 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       editEdgeText(id, value);
     }
   };
-  const revealEdgeLabel = (box: Bounds) => {
+  const revealBounds = (box: Bounds, leftMargin = 20) => {
     const view = viewRef.current, viewport = readingViewport(), gap = 20;
     const left = box.x * view.scale + view.x, top = box.y * view.scale + view.y;
     const width = box.width * view.scale, height = box.height * view.scale;
-    const limitX = Math.max(gap, viewport.width - width - gap);
+    const limitX = Math.max(leftMargin, viewport.width - width - gap);
     const limitY = Math.max(viewport.topClearance + gap, viewport.height - height - gap);
-    const x = Math.max(gap, Math.min(limitX, left)), y = Math.max(viewport.topClearance + gap, Math.min(limitY, top));
+    const x = Math.max(leftMargin, Math.min(limitX, left)), y = Math.max(viewport.topClearance + gap, Math.min(limitY, top));
     if (left !== x || top !== y) updateView({ ...view, x: view.x + x - left, y: view.y + y - top });
   };
   const toggleExpanded = (node: GraphNode, acquireFocus = true) => {
@@ -565,25 +619,42 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     const request = { target, graph: model, x: event.clientX, y: event.clientY, creationCenter, serial: ++menuSerial.current };
     menuRef.current = request; setMenu(request);
   };
+  const createAt = (model: Graph, shape: Shape, placement: CreationPlacement) => {
+    const node = createNode(model, shape, 'center' in placement ? placement.center : placement.leftMiddle, () => `node-${crypto.randomUUID()}`);
+    updateConnection(null);
+    select(node);
+    if ('sourceId' in placement) {
+      // Finalizing an empty source draft can remove it. Only surviving nodes own edges.
+      const source = model.nodes.find(n => n.id === placement.sourceId);
+      source?.edges.push({ id: `edge-${crypto.randomUUID()}`, target: node.id, kind: 'bezier', label: '' });
+    }
+    pendingPlacement.current = { id: node.id, ...placement };
+    pendingTitleFocus.current = node.id;
+    const undo: Undo = { kind: 'create', id: node.id };
+    state.current.history.push(undo); pendingLayoutUndo.current = undo; layoutAnchor.current = node.id; render();
+  };
+  const extendNode = (model: Graph, sourceId: string) => {
+    const canvas = canvasRef.current;
+    const source = canvas?.querySelector<HTMLElement>(`article[data-node-id="${CSS.escape(sourceId)}"]`);
+    if (!canvas || !source) return;
+    const rect = source.getBoundingClientRect(), origin = canvas.getBoundingClientRect();
+    const leftMiddle = screenToGraph({ x: rect.right + window.innerWidth * NEW_NODE_GAP_RATIO, y: rect.top + rect.height / 2 },
+      { x: origin.left, y: origin.top }, viewRef.current);
+    createAt(model, 'round-rect', { sourceId, leftMiddle });
+  };
   const performContextAction = (request: MenuRequest, action: ContextAction) => {
     const s = state.current, model = s.graph;
     if (!s.alive || s.busy || model !== request.graph) return;
     const { target } = request;
     if (target.kind === 'canvas') {
-      if (action.kind !== 'create') return;
-      const node = createNode(model, action.shape, request.creationCenter, () => `node-${crypto.randomUUID()}`);
-      updateConnection(null); updateEdgeSelection(null);
-      pendingPlacement.current = { id: node.id, center: request.creationCenter };
-      pendingTitleFocus.current = node.id;
-      select(node); // Only executing creation finishes the previous editor and focuses the new node.
-      const undo: Undo = { kind: 'create', id: node.id };
-      s.history.push(undo); pendingLayoutUndo.current = undo; layoutAnchor.current = node.id; render();
+      if (action.kind === 'create') createAt(model, action.shape, { center: request.creationCenter });
       return;
     }
     if (!objectExists(model, target)) return;
     if (action.kind === 'delete') { removeTarget(target); return; }
     if (target.kind === 'node') {
       const node = model.nodes.find(n => n.id === target.id)!;
+      if (action.kind === 'extend') extendNode(model, node.id);
       if (action.kind === 'copy') duplicateTarget(node.id);
       if (action.kind === 'expand') toggleExpanded(node, false);
       if (action.kind === 'shape') {
@@ -644,34 +715,11 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     closeMenu(); updateConnection(null);
     dragRef.current?.finish();
     panRef.current?.finish();
-    let session = state.current.session;
+    const session = state.current.session;
     const savingGraph = state.current.graph, token = ++state.current.switching;
-    let prepared: Awaited<ReturnType<typeof prepareFirstSave>> = null;
+    const active = () => state.current.alive && state.current.graph === savingGraph && state.current.switching === token;
     state.current.busy = true;
-    try {
-      let permission: Promise<PermissionState>;
-      if (!session) {
-        const picker = window.showOpenFilePicker;
-        if (!picker) throw new Error('当前宿主不提供文件选择能力，内容未保存；当前修改仍保留。');
-        const pending = prepareFirstSave({ loadedSource: state.current.loadedSource, entryURL: initialBase,
-          pick: () => picker.call(window, { multiple: false, types: [{ description: '选择当前 HTML 以保存修改', accept: { 'text/html': ['.html'] } }] }),
-          prepare: prepareHandle,
-          active: () => state.current.alive && state.current.graph === savingGraph && state.current.switching === token,
-        });
-        render(); prepared = await pending;
-        if (!prepared) return;
-        prepared.commit();
-        // Do not call applySource: authorization must not replace the in-memory edits.
-        // A chosen handle has no absolute directory, as with the explicit Open workflow.
-        state.current.base = null;
-        await attach(prepared.handle, prepared.snapshot);
-        session = state.current.session;
-        permission = Promise.resolve('granted');
-      } else {
-        // Request permission while the click / keyboard user activation is still live.
-        permission = session.handle.requestPermission({ mode: 'readwrite' });
-      }
-      if (!state.current.alive || state.current.graph !== savingGraph || !session || session.invalidated) return;
+    const source = () => {
       // Finish editing and resolve measured geometry before serializing the saved coordinates.
       flushSync(() => { finish(); for (const [id, draft] of [...suspendedDrafts.current]) finalizeDraft(id, draft); });
       const model = state.current.graph!, preferred = portLayout.current.snapshot();
@@ -679,19 +727,53 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
         if (expandedRef.current.has(node.id) || expandedRef.current.has(edge.target)) preferred.delete(edge.id);
       }
       const geometry = connectionGeometry(model, measureNodeSizes(canvasRef.current!), false);
-      await session.save(serializeGraph(graphWithAutomaticPorts(model, geometry, preferred)), permission);
+      const graph = graphWithAutomaticPorts(model, geometry, preferred);
+      if (!session) {
+        // Native file handles do not expose the destination directory. Anchor relative
+        // assets to their original base so the chosen HTML opens from another folder.
+        const resolveResource = (url: string) => new URL(url, initialBase).href;
+        graph.resources = { scripts: graph.resources.scripts.map(resolveResource), css: graph.resources.css.map(resolveResource) };
+        graph.assetBase = model.assetBase ?? new URL('.', state.current.base ?? initialBase).href;
+      }
+      return serializeGraph({ ...graph, zoom: viewRef.current.scale });
+    };
+    try {
+      if (session) {
+        const permission = session.handle.requestPermission({ mode: 'readwrite' });
+        await session.save(source(), permission);
+      } else {
+        const picker = window.showSaveFilePicker;
+        if (!picker) throw new Error('当前浏览器不支持选择保存位置，请在支持本地文件保存的浏览器中打开此图。');
+        const name = decodeURIComponent(new URL(initialBase).pathname.split('/').pop() || '思维导图.html');
+        await saveTemporaryGraph({ active, source, prepare: prepareHandle,
+          pick: () => picker.call(window, { suggestedName: name, types: [{ description: 'MindMap HTML', accept: { 'text/html': ['.html', '.htm'] } }] }),
+          saved: handle => {
+            if (new URLSearchParams(location.hash.slice(1)).has('mindmap-session')) history.replaceState(null, '', initialBase);
+            forceRefresh(handle, 'saved');
+          },
+        });
+      }
     }
     catch (error) {
       if ((error as { name?: string }).name !== 'AbortError') warn(errorText(error));
     }
     finally {
-      await prepared?.discard().catch(error => log('capability-cleanup-error', { message: errorText(error) }));
       state.current.busy = false; if (state.current.alive) render();
     }
   };
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.isComposing) return;
+      if (event.key === 'Tab' && !event.defaultPrevented && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        const { graph, focus, busy } = state.current, target = event.target;
+        if (!graph || !focus || busy || menuRef.current || composing.current || connectionRef.current ||
+          dragRef.current?.dragging() || canvasRef.current?.hasAttribute('data-panning')) return;
+        if (target !== document.body && target !== canvasRef.current &&
+          (!(target instanceof Element) || target.closest('[data-node-id]')?.getAttribute('data-node-id') !== focus)) return;
+        event.preventDefault();
+        if (!event.repeat) extendNode(graph, focus);
+        return;
+      }
       if (menuRef.current) {
         if (event.key === 'Delete' || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'd')) { event.preventDefault(); return; }
         if ((event.metaKey || event.ctrlKey) && ['z', 's'].includes(event.key.toLowerCase())) closeMenu();
@@ -755,11 +837,9 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
           const node = s.graph?.nodes.find(n => n.id === edit.id);
           if (!node || s.deleted.has(edit.id)) continue;
           if (edit.kind === 'create') {
-            if (s.focus === node.id) { s.focus = null; s.draft = null; setFocus(null); }
-            s.graph!.nodes = s.graph!.nodes.filter(n => n.id !== node.id);
-            s.graph!.nodes.forEach(n => { n.edges = n.edges.filter(e => e.target !== node.id); });
-            expandedRef.current = new Set([...expandedRef.current].filter(id => id !== node.id)); setExpanded(expandedRef.current);
-            expandedFootprints.current.delete(node.id); floatingOffsets.current.delete(node.id);
+            const removed = deleteObject(s.graph, { kind: 'node', id: node.id })!;
+            clearRemovedUI(node.id, removed.edges.map(e => e.edge.id));
+            if (edit.previousView) updateView(edit.previousView);
             restoreRelocations(s.graph!.nodes, edit.relocations ?? []); render(); break;
           }
           if (edit.kind === 'shape') {
@@ -810,6 +890,8 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     return expanded.has(node.id) && size
       ? floatingCardPosition(size, viewport, view, viewport.topClearance, floatingOffsets.current.get(node.id)) : node;
   };
+  const zoomPercent = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumSignificantDigits: 3 }).format(view.scale);
+  const temporary = !!graph && !state.current.session;
   const menuTarget = menu?.target;
   const labelObstacles = graph?.nodes.flatMap(node => {
     const size = nodeSizes.get(node.id); return size ? [{ ...visualPosition(node), ...size }] : [];
@@ -820,7 +902,26 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     <Toolbar contextMenuOpen={!!menu} enabled={!!graph && !state.current.busy} selectedShape={graph?.nodes.find(n => n.id === focus)?.shape}
       selectedLine={selectedLine} drawingLine={connection ? { kind: connection.kind, hasStart: !!connection.start } : undefined}
       onOpen={() => void open()} onSave={() => void save()} onShape={chooseShape} onLine={chooseLine} />
-    <aside className="warnings" aria-label="警告栏" role="status">{warnings.length ? warnings.map((w, i) => <div key={i}>{w}</div>) : '暂无警告'}</aside>
+    <div className="viewport-tools">
+      <label className="zoom-control">
+        <span>缩放</span>
+        <input type="range" aria-label="画布缩放" min={minimumZoom.current * 100} max={MAX_ZOOM * 100} step="any"
+          value={view.scale * 100} aria-valuetext={zoomPercent} disabled={!graph || state.current.busy}
+          onPointerDown={() => { sliderDragging.current = true; zoomGesture.current = null; }}
+          onPointerUp={() => { sliderDragging.current = false; }} onPointerCancel={() => { sliderDragging.current = false; }}
+          onBlur={() => { sliderDragging.current = false; }}
+          onChange={event => {
+            const value = event.currentTarget.valueAsNumber;
+            zoomAt(value <= minimumZoom.current * 100 ? minimumZoom.current : Math.max(1, Math.round(value)) / 100,
+              { x: (viewport.width + viewport.leftClearance) / 2, y: (viewport.height + viewport.topClearance) / 2 }, 'slider');
+          }} />
+        <span className="zoom-value" aria-hidden="true">{zoomPercent}</span>
+      </label>
+      {(temporary || warnings.length > 0) && <aside className="warnings" aria-label="警告栏" role="status">
+        {temporary && <div>这是一个临时图，需要选定一个位置保存。</div>}
+        {warnings.map((w, i) => <div key={i}>{w}</div>)}
+      </aside>}
+    </div>
     {menu && (menu.target.kind === 'canvas' || menuNode || menuEdge) && <ContextMenu key={menu.serial} target={menu.target} x={menu.x} y={menu.y}
       shape={menuNode?.shape} line={menuEdge?.kind} expanded={!!menuNode && expanded.has(menuNode.id)}
       canCopy={!!menuNode && !composing.current && !!copyContent(menuNode, state.current.focus === menuNode.id ? state.current.draft : suspendedDrafts.current.get(menuNode.id))}
@@ -858,7 +959,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
               value={edgeDraft.current?.id === e.id ? edgeDraft.current.value : e.label}
               layout={labelLayout.current} obstacles={labelObstacles}
               onSelect={() => selectEdge(e.id)} onEdit={() => beginEdgeEditing(e.id)} onChange={value => editEdgeText(e.id, value)}
-              onComposition={(active, value) => composeEdgeText(e.id, active, value)} onReveal={revealEdgeLabel} />;
+              onComposition={(active, value) => composeEdgeText(e.id, active, value)} onReveal={revealBounds} />;
           }))}
         </svg>
         {graph?.nodes.map(node => {

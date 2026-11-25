@@ -47,6 +47,7 @@ export class FileSession {
   private generation = 0;
   private saving = false;
   private checking = false;
+  private closingWriter = false;
   private stopped = false;
   readonly handle: SessionHandle;
   private baseline: Snapshot;
@@ -63,17 +64,19 @@ export class FileSession {
     this.stop(); this.refresh(reason);
   }
   async check(observedChange = false): Promise<void> {
-    if (this.stopped) return;
+    // The observer may report our own replacement before close() resolves. A
+    // successful close reloads from disk; a failed close rechecks the snapshot.
+    if (this.stopped || this.closingWriter) return;
     if (observedChange) { this.changed('disk-change'); return; }
     if (this.checking) return;
     const generation = this.generation;
     this.checking = true;
     try {
       const next = await readSnapshot(this.handle);
-      if (this.stopped || generation !== this.generation) return;
+      if (this.stopped || this.closingWriter || generation !== this.generation) return;
       if (!sameSnapshot(this.baseline, next) || observedChange) this.changed('disk-change');
     } catch (error) {
-      if (!this.stopped && generation === this.generation) {
+      if (!this.stopped && !this.closingWriter && generation === this.generation) {
         // Access failure is not an empty graph. The UI must discard stale edits.
         if (!('replaceIfCurrent' in this.handle)) this.stop();
         this.fail(error);
@@ -106,7 +109,9 @@ export class FileSession {
       }
       await writer.write(source);
       if (!active()) { await writer.abort(); return false; }
-      await writer.close(); writer = undefined;
+      this.closingWriter = true;
+      try { await writer.close(); writer = undefined; }
+      finally { this.closingWriter = false; }
       // A successful close always refreshes, even when serialized bytes were identical.
       if (active()) this.changed('saved');
       return true;

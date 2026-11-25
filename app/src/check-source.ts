@@ -1,5 +1,5 @@
 import { parse, type DefaultTreeAdapterMap } from 'parse5';
-import { FORMAT, LIMITS, length, blank, type Diagnostic } from './model.ts';
+import { FORMAT, LIMITS, validZoom, length, blank, type Diagnostic } from './model.ts';
 type Node = DefaultTreeAdapterMap['node'];
 type Element = DefaultTreeAdapterMap['element'];
 const element = (n: Node): n is Element => 'tagName' in n;
@@ -21,6 +21,10 @@ export function checkSource(source: string) {
   const maps = tags.filter(e => e.tagName === 'section' && hasClass(e, 'map'));
   if (formats.length !== 1 || attr(formats[0], 'content') !== FORMAT) warn('文档', 'format', '格式标识缺失、重复或不支持。');
   if (maps.length !== 1) warn('文档', 'map', '需要唯一的 section.map。');
+  for (const map of maps) {
+    const zoom = attr(map, 'data-zoom');
+    if (zoom !== undefined && !validZoom(Number(zoom))) warn('文档', 'data-zoom', '缩放比例无效。');
+  }
   const ids = new Map<string, number>();
   for (const el of tags) {
     const id = attr(el, 'id');

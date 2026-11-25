@@ -101,7 +101,7 @@ export async function bindFile(input: string) {
   fileURL.hash = new URLSearchParams({ 'mindmap-session': secret, port: String(port) }).toString();
   return { url: fileURL.href, close: () => server.close() };
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && /^bind-file\.(?:ts|mjs)$/.test(basename(process.argv[1])) && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (process.argv.length !== 3) { console.error('Usage: node bind-file.mjs <graph.html>'); process.exitCode = 2; }
   else console.log((await bindFile(process.argv[2])).url);
 }

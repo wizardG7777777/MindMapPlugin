@@ -91,17 +91,17 @@ export function restoreRelocations(nodes: LocatedNode[], changes: Relocation[]):
   }
 }
 
-export function fitMeasuredNodes(nodes: LocatedNode[], sizes: Map<string, Size>, viewport: Size): View {
+export function fitMeasuredNodes(nodes: LocatedNode[], sizes: Map<string, Size>, viewport: Size, savedScale?: number): View {
   const boxes = nodes.flatMap(node => {
     const size = sizes.get(node.id);
     return size ? [{ ...node, ...size }] : [];
   });
-  if (!boxes.length) return { x: viewport.width / 2, y: viewport.height / 2, scale: 1 };
+  if (!boxes.length) return { x: viewport.width / 2, y: viewport.height / 2, scale: savedScale ?? 1 };
   const minX = Math.min(...boxes.map(b => b.x)), minY = Math.min(...boxes.map(b => b.y));
   const maxX = Math.max(...boxes.map(b => b.x + b.width)), maxY = Math.max(...boxes.map(b => b.y + b.height));
   const availableWidth = viewport.width - Math.min(180, viewport.width / 2);
   const availableHeight = viewport.height - Math.min(160, viewport.height / 2);
-  const scale = Math.min(1, Math.max(1, availableWidth) / Math.max(1, maxX - minX),
+  const scale = savedScale ?? Math.min(1, Math.max(1, availableWidth) / Math.max(1, maxX - minX),
     Math.max(1, availableHeight) / Math.max(1, maxY - minY));
   const offsetX = Math.min(80, viewport.width / 4), offsetY = Math.min(80, viewport.height / 4);
   return { scale, x: (viewport.width + offsetX - (maxX + minX) * scale) / 2,
