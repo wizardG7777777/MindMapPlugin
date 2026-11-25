@@ -1,7 +1,9 @@
 import React, { useLayoutEffect, useRef } from 'react';
 
+import { attachTextCaret } from './text-caret.ts';
+
 /** Grow inside the card's scroll region; the editor never defines the outer card size. */
-export function AutoTextarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function AutoTextarea({ expanded, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { expanded?: boolean }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const element = ref.current!;
@@ -19,6 +21,14 @@ export function AutoTextarea(props: React.TextareaHTMLAttributes<HTMLTextAreaEle
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [props.value]);
-  return <textarea {...props} ref={ref} rows={1} />;
+  }, [props.value, expanded]);
+  const caret = useRef<HTMLSpanElement>(null);
+  const painter = useRef<ReturnType<typeof attachTextCaret> | null>(null);
+  useLayoutEffect(() => {
+    painter.current = attachTextCaret(ref.current!, caret.current!);
+    return () => { painter.current?.dispose(); painter.current = null; };
+  }, []);
+  useLayoutEffect(() => { painter.current?.update(); });
+  return <span className="text-input"><textarea {...props} ref={ref} rows={1} />
+    <span ref={caret} className="text-caret" aria-hidden="true" hidden /></span>;
 }

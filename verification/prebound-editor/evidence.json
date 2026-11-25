@@ -1,0 +1,60 @@
+{
+  "release": "1.0.0-alpha.32",
+  "date": "2026-11-19",
+  "surface": "Codex desktop built-in browser, file://, plugin-bound existing HTML",
+  "file": "主题方案-画布适配.html",
+  "viewportRegression": {
+    "reproducedIn": "Chrome, 1x1 initial editor enlarged to a visible pane",
+    "before": {
+      "fullyVisibleNodes": 0,
+      "scale": 0.000798722
+    },
+    "after": {
+      "fullyVisibleNodes": 5,
+      "labels": 4,
+      "scale": 0.57508
+    },
+    "codexUserConfirmedVisible": true
+  },
+  "baseline": "13eb77b656f1076dad2660eb667c9f749e150b71a3aacdeb61511fe0fc9171dd",
+  "saves": [
+    {
+      "input": "save button",
+      "edge": "plan-current",
+      "before": "现有主题",
+      "after": "已经更改",
+      "diskSHA256": "c5ccea9c685c669c972c66fa6c24e7a7d9365d38084b576985d5220d8ce0ba53",
+      "filePickerShown": false
+    },
+    {
+      "input": "Cmd+S",
+      "edge": "plan-grassland",
+      "before": "新增",
+      "after": "草原-已经更改",
+      "diskSHA256": "0ba87e14d7e642f99010246c623e5bf4f9fb2b0893744ff3edd84c19e1f6254b",
+      "filePickerShown": false
+    }
+  ],
+  "finalLabels": [
+    [
+      "主题调整",
+      "默认",
+      "已经更改"
+    ],
+    [
+      "主题调整",
+      "草原",
+      "草原-已经更改"
+    ],
+    [
+      "主题调整",
+      "海洋",
+      "新增"
+    ],
+    [
+      "默认",
+      "现代",
+      "更名为"
+    ]
+  ]
+}

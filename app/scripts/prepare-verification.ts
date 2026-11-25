@@ -3,8 +3,9 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseGraph, serializeGraph } from '../src/model.ts';
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-await mkdir(resolve(repo, 'test-results'), { recursive: true });
-const destination = await mkdtemp(resolve(repo, 'test-results/html-manual-'));
+const temporary = resolve(repo, 'test-results/tmp');
+await mkdir(temporary, { recursive: true });
+const destination = await mkdtemp(resolve(temporary, 'html-manual-'));
 await cp(resolve(repo, 'dist/html'), destination, { recursive: true });
 const source = await readFile(resolve(destination, 'maps/minimal.html'), 'utf8');
 for (const host of ['chrome', 'codex']) {

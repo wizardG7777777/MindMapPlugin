@@ -1,6 +1,6 @@
 {
   "name": "mindmap",
-  "version": "1.0.0-alpha.30",
+  "version": "1.0.0-alpha.36",
   "private": true,
   "description": "Offline HTML graph editing with manual save and disk-change refresh.",
   "type": "module",
@@ -11,6 +11,8 @@
     "build": "npm --prefix app run build",
     "check": "npm --prefix app run check",
     "test": "npm --prefix app test",
+    "prepare:verification": "npm --prefix app run prepare:verification",
+    "clean:verification": "node app/scripts/clean-verification.ts",
     "build:html": "npm --prefix app run build",
     "check:html": "npm --prefix app run check",
     "test:html": "npm --prefix app test"

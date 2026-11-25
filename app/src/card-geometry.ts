@@ -5,27 +5,31 @@ export interface LocatedNode extends Position { id: string }
 export interface Relocation { id: string; before: Position; after: Position }
 const samePosition = (a: Position, b: Position) => Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01;
 
-const CARD_RATIO = 4 / 3;
-const EXPANDED_VIEWPORT_AREA = 0.52;
 const VIEWPORT_MARGIN = 16;
 
-/** Convert screen-space reading bounds to graph units, including a zoomed-out canvas. */
-export function expandedWidthRange(viewport: Size, scale: number, topClearance = VIEWPORT_MARGIN): { min: number; max: number } {
-  const max = Math.max(1, Math.min(viewport.width - VIEWPORT_MARGIN * 2,
-    (viewport.height - Math.max(VIEWPORT_MARGIN, topClearance) - VIEWPORT_MARGIN) * CARD_RATIO));
-  const target = Math.sqrt(Math.max(1, viewport.width * viewport.height) * EXPANDED_VIEWPORT_AREA * CARD_RATIO);
-  // Extreme aspect ratios cannot both fit a 4:3 card and cover half the window.
-  return { min: Math.min(target, max) / scale, max: max / scale };
+type ReadingViewport = Size & { leftClearance?: number; topClearance?: number };
+
+/** Start from a viewport-based 4:3 reading area. Short content uses less height. */
+export function readerLimits(viewport: ReadingViewport, scale: number) {
+  const availableWidth = Math.max(1, viewport.width - (viewport.leftClearance ?? VIEWPORT_MARGIN) - VIEWPORT_MARGIN);
+  const availableHeight = Math.max(1, viewport.height - Math.max(VIEWPORT_MARGIN, viewport.topClearance ?? 0) - VIEWPORT_MARGIN);
+  const target = Math.sqrt(viewport.width * viewport.height * 0.52 * 4 / 3);
+  const width = Math.max(1, Math.min(availableWidth, target, 800));
+  return { width: width / scale, maxHeight: Math.min(availableHeight, width * 3 / 4) / scale };
+}
+
+// A reader larger than the viewport can be dragged between its two extremes.
+function floatingAxis(length: number, available: number, start: number, offset: number): number {
+  const end = available - VIEWPORT_MARGIN - length;
+  const initial = Math.max(start, (available - length) / 2);
+  return Math.max(Math.min(start, end), Math.min(Math.max(start, end), initial + offset));
 }
 
 /** Temporary reading position: never changes the saved node or background view. */
-export function floatingCardPosition(size: Size, viewport: Size, view: View, topClearance = 0, offset: Position = { x: 0, y: 0 }): Position {
+export function floatingCardPosition(size: Size, viewport: ReadingViewport, view: View, topClearance = 0, offset: Position = { x: 0, y: 0 }): Position {
   const width = size.width * view.scale, height = size.height * view.scale;
-  const maxLeft = Math.max(VIEWPORT_MARGIN, viewport.width - VIEWPORT_MARGIN - width);
-  const maxTop = Math.max(VIEWPORT_MARGIN, viewport.height - VIEWPORT_MARGIN - height);
-  const minTop = Math.min(maxTop, Math.max(VIEWPORT_MARGIN, topClearance));
-  const left = Math.max(VIEWPORT_MARGIN, Math.min(maxLeft, (viewport.width - width) / 2 + offset.x));
-  const top = Math.max(minTop, Math.min(maxTop, (viewport.height - height) / 2 + offset.y));
+  const left = floatingAxis(width, viewport.width, viewport.leftClearance ?? VIEWPORT_MARGIN, offset.x);
+  const top = floatingAxis(height, viewport.height, Math.max(VIEWPORT_MARGIN, topClearance), offset.y);
   return { x: (left - view.x) / view.scale, y: (top - view.y) / view.scale };
 }
 
@@ -95,6 +99,11 @@ export function fitMeasuredNodes(nodes: LocatedNode[], sizes: Map<string, Size>,
   if (!boxes.length) return { x: viewport.width / 2, y: viewport.height / 2, scale: 1 };
   const minX = Math.min(...boxes.map(b => b.x)), minY = Math.min(...boxes.map(b => b.y));
   const maxX = Math.max(...boxes.map(b => b.x + b.width)), maxY = Math.max(...boxes.map(b => b.y + b.height));
-  const scale = Math.min(1, Math.max(1, viewport.width - 180) / Math.max(1, maxX - minX), Math.max(1, viewport.height - 160) / Math.max(1, maxY - minY));
-  return { scale, x: (viewport.width + 80 - (maxX + minX) * scale) / 2, y: (viewport.height + 80 - (maxY + minY) * scale) / 2 };
+  const availableWidth = viewport.width - Math.min(180, viewport.width / 2);
+  const availableHeight = viewport.height - Math.min(160, viewport.height / 2);
+  const scale = Math.min(1, Math.max(1, availableWidth) / Math.max(1, maxX - minX),
+    Math.max(1, availableHeight) / Math.max(1, maxY - minY));
+  const offsetX = Math.min(80, viewport.width / 4), offsetY = Math.min(80, viewport.height / 4);
+  return { scale, x: (viewport.width + offsetX - (maxX + minX) * scale) / 2,
+    y: (viewport.height + offsetY - (maxY + minY) * scale) / 2 };
 }

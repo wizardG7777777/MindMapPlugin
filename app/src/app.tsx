@@ -6,8 +6,9 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import { parseGraph, serializeGraph, finishNode, LIMITS, RELEASE, length, normalize, truncate, type Edge, type Graph, type GraphNode, type Field, type Shape } from './model.ts';
-import { FileSession, FileReadError, readSnapshot, type FileHandle, type Snapshot } from './file-session.ts';
+import { FileSession, FileReadError, readSnapshot, type FileHandle, type SessionHandle, type Snapshot } from './file-session.ts';
 import { prepareHandle, recall } from './handles.ts';
+import { preboundFile } from './prebound-file.ts';
 import { resumeFile } from './resume-file.ts';
 import { prepareFirstSave } from './first-save.ts';
 import { bindCanvasPan, type View } from './canvas-pan.ts';
@@ -25,7 +26,7 @@ import { shapeLayoutStyle } from './shape-layout.ts';
 import { bezierLanes } from './bezier-routing.ts';
 import { changeEdgeLabel, EdgeLabelLayout } from './edge-label.ts';
 import { EdgeView } from './edge-view.tsx';
-import { floatingCardPosition, layoutNodeSizes, expandedWidthRange, fitMeasuredNodes, measureNodeSizes, mergeRelocations, resolveMeasuredLayout, restoreRelocations, sameSizes, type Relocation } from './card-geometry.ts';
+import { floatingCardPosition, layoutNodeSizes, readerLimits, fitMeasuredNodes, measureNodeSizes, mergeRelocations, resolveMeasuredLayout, restoreRelocations, sameSizes, type Relocation } from './card-geometry.ts';
 import './style.css';
 import 'katex/dist/katex.min.css';
 
@@ -38,7 +39,7 @@ declare global {
   }
 }
 const bootSource = '<!doctype html>\n' + document.documentElement.outerHTML;
-const initialBase = location.href;
+const initialBase = location.href.split('#')[0];
 const host = document.createElement('main');
 host.id = 'mindmap-editor';
 document.body.append(host);
@@ -52,13 +53,11 @@ const errorDetails = (error: unknown) => error instanceof FileReadError
 
 function readingViewport() {
   const width = host.clientWidth, height = host.clientHeight;
-  const widest = expandedWidthRange({ width, height }, 1).max;
-  const left = (width - widest) / 2, right = width - left;
-  const topClearance = Math.max(0, ...Array.from(host.querySelectorAll('.toolbar, .warnings')).map(element => {
-    const box = element.getBoundingClientRect();
-    return box.left < right && box.right > left ? box.bottom + 12 : 0;
-  }));
-  return { width, height, topClearance };
+  const warning = host.querySelector('.warnings')?.getBoundingClientRect();
+  const topClearance = warning ? Math.min(height / 2, warning.bottom + 12) : 0;
+  const toolbar = host.querySelector('.toolbar')?.getBoundingClientRect();
+  const leftClearance = toolbar ? toolbar.right + 12 : 16;
+  return { width, height, topClearance, leftClearance };
 }
 
 function ImagePreview({ src, alt }: { src?: string; alt?: string }) {
@@ -86,7 +85,7 @@ type Undo = ({ kind: 'text'; id: string; field: Field; previous: string } | { ki
   | { kind: 'edge-create'; id: string } | { kind: 'edge-kind'; id: string; previous: Edge['kind'] }
   | { kind: 'edge-label'; id: string; previous: string }
   | { kind: 'expand'; id: string; previous: boolean; footprint: Size; offset: Position }) & { relocations?: Relocation[]; ports?: PortSnapshot };
-function App({ liveHandle, sessionBase, reload }: { liveHandle: FileHandle | null; sessionBase: string | null; reload: (handle: FileHandle, base: string | null) => void }) {
+function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | null; sessionBase: string | null; reload: (handle: SessionHandle, base: string | null) => void }) {
   const [graph, setGraph] = useState<Graph | null>(null);
   const [menu, setMenu] = useState<MenuRequest | null>(null);
   const menuRef = React.useRef<MenuRequest | null>(null), menuSerial = React.useRef(0);
@@ -111,6 +110,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: FileHandle | nul
   const [nodeSizes, setNodeSizes] = useState<Map<string, Size>>(new Map());
   const sizesRef = React.useRef(nodeSizes);
   const fitAfterMeasure = React.useRef(false);
+  const fittedViewport = React.useRef<Size | null>(null);
   const layoutAnchor = React.useRef<string | null>(null);
   const pendingLayoutUndo = React.useRef<Undo | null>(null);
   const pendingPlacement = React.useRef<{ id: string; center: Position } | null>(null);
@@ -127,7 +127,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: FileHandle | nul
   const dragRef = React.useRef<ReturnType<typeof bindNodeDrag> | null>(null);
   const portLayout = React.useRef(new AutomaticPorts());
   const dragOrigin = React.useRef<{ id: string; previous: Position; offset: Position; floating: boolean; ports: PortSnapshot } | null>(null);
-  const updateView = (next: View) => { if (menuRef.current) closeMenu(); viewRef.current = next; setView(next); };
+  const updateView = (next: View) => { fittedViewport.current = null; if (menuRef.current) closeMenu(); viewRef.current = next; setView(next); };
   const state = React.useRef({ graph: null as Graph | null, draft: null as Draft | null, focus: null as string | null,
     history: [] as Undo[], deleted: new Set<string>(), session: null as FileSession | null,
     stopWatch: () => {}, base: sessionBase, loadedSource: '', busy: false, switching: 0, alive: true });
@@ -147,7 +147,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: FileHandle | nul
     portLayout.current.restore(new Map());
     updateEdgeSelection(null); updateConnection(null);
   };
-  const forceRefresh = (handle: FileHandle, reason: string) => {
+  const forceRefresh = (handle: SessionHandle, reason: string) => {
     if (!state.current.alive) return;
     log('refresh', { reason });
     state.current.stopWatch(); state.current.session?.stop(); discard();
@@ -198,10 +198,15 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: FileHandle | nul
     if (changedSizes) setNodeSizes(measured);
     const portsChanged = portLayout.current.sync(model, connectionGeometry(model, measured, true), !!dragOrigin.current);
     if ((changes.length || portsChanged) && !changedSizes) render();
-    if (fitAfterMeasure.current) {
+    const { width, height } = host.getBoundingClientRect();
+    const lastFit = fittedViewport.current;
+    // A queued tab can mount before its split pane has a layout. ResizeObserver
+    // triggers another measurement when the pane opens. Respect later manual pans.
+    if (width > 1 && height > 1 && (fitAfterMeasure.current ||
+        (lastFit && (width !== lastFit.width || height !== lastFit.height)))) {
       fitAfterMeasure.current = false;
-      const box = host.getBoundingClientRect();
-      updateView(fitMeasuredNodes(model.nodes, measured, { width: box.width, height: box.height }));
+      updateView(fitMeasuredNodes(model.nodes, layoutSizes, { width, height }));
+      fittedViewport.current = { width, height };
     }
 
   });
@@ -217,7 +222,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: FileHandle | nul
   useLayoutEffect(() => {
     const observer = new ResizeObserver(() => {
       const next = readingViewport();
-      if (next.width === viewport.width && next.height === viewport.height && next.topClearance === viewport.topClearance) return;
+      if (next.width === viewport.width && next.height === viewport.height && next.topClearance === viewport.topClearance && next.leftClearance === viewport.leftClearance) return;
       flushSync(() => setViewport(next));
     });
     observer.observe(host);
@@ -236,7 +241,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: FileHandle | nul
     canvas.querySelectorAll('article[data-node-id]').forEach(node => observer.observe(node));
     return () => observer.disconnect();
   }, [graph, graph?.nodes.length]);
-  const attach = async (handle: FileHandle, snapshot: Snapshot) => {
+  const attach = async (handle: SessionHandle, snapshot: Snapshot) => {
     state.current.stopWatch(); state.current.session?.stop();
     const session = new FileSession(handle, snapshot, reason => forceRefresh(handle, reason), error => {
       if (session.invalidated) { discard(); state.current.graph = null; setGraph(null); }
@@ -248,7 +253,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: FileHandle | nul
     let observer: InstanceType<NonNullable<Window['FileSystemObserver']>> | null = null;
     let watching = true;
     state.current.stopWatch = () => { watching = false; clearInterval(interval); observer?.disconnect(); window.removeEventListener('focus', onFocus); };
-    if (window.FileSystemObserver) {
+    if (window.FileSystemObserver && !('replaceIfCurrent' in handle)) {
       try {
         observer = new window.FileSystemObserver(records => { if (records.length) void session.check(true); });
         await observer.observe(handle);
@@ -284,10 +289,11 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: FileHandle | nul
     const mayInitialize = () => !disposed && state.current.alive && !state.current.graph;
     void (async () => {
       try {
-        const current = await resumeFile(liveHandle, recall);
+        const opening = liveHandle ?? preboundFile(location.href);
+        const current = await resumeFile(opening, recall);
         if (!mayInitialize()) return;
         if (current) {
-          applySource(current.snapshot.source, liveHandle ? sessionBase : null);
+          applySource(current.snapshot.source, opening ? sessionBase : null);
           await attach(current.handle, current.snapshot);
         } else {
           applySource(bootSource, initialBase);
@@ -458,7 +464,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: FileHandle | nul
   const toggleExpanded = (node: GraphNode, acquireFocus = true) => {
     if (acquireFocus) select(node);
     const previous = expandedRef.current.has(node.id);
-    const footprint = expandedFootprints.current.get(node.id) ?? sizesRef.current.get(node.id);
+    const footprint = expandedFootprints.current.get(node.id) ?? (canvasRef.current ? measureNodeSizes(canvasRef.current) : sizesRef.current).get(node.id);
     if (!footprint) return;
     const offset = floatingOffsets.current.get(node.id) ?? { x: 0, y: 0 };
     const undo: Undo = { kind: 'expand', id: node.id, previous, footprint, offset };
@@ -623,6 +629,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: FileHandle | nul
       prepared = await prepareHandle(handle);
       if (!state.current.alive || token !== state.current.switching) return;
       prepared.commit();
+      if (new URLSearchParams(location.hash.slice(1)).has('mindmap-session')) history.replaceState(null, '', initialBase);
       state.current.stopWatch(); state.current.session?.stop();
       applySource(snapshot.source, null); await attach(handle, snapshot);
     } catch (error) {
@@ -798,7 +805,6 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: FileHandle | nul
   const nodeById = new Map(graph?.nodes.map(n => [n.id, n]));
   const lanes = graph ? bezierLanes(graph) : new Map<string, number>();
   const selectedLine = graph ? findEdge(graph, selectedEdgeId)?.edge.kind : undefined;
-  const expandedWidths = expandedWidthRange(viewport, view.scale, viewport.topClearance);
   const visualPosition = (node: GraphNode) => {
     const size = nodeSizes.get(node.id);
     return expanded.has(node.id) && size
@@ -860,8 +866,9 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: FileHandle | nul
           const connectionStart = connection?.start?.nodeId === node.id;
           const draft = editing ? state.current.draft : null;
           const position = visualPosition(node);
+          const reader = isExpanded ? readerLimits(viewport, view.scale) : undefined;
           const fieldView = (field: Field) => <div key={field} className={`field ${field}`}>
-            {editing && draft ? <AutoTextarea aria-label={`${node.id} ${field}`} value={draft[field]}
+            {editing && draft ? <AutoTextarea expanded={isExpanded} aria-label={`${node.id} ${field}`} value={draft[field]}
               onChange={event => edit(node.id, field, event.target.value)}
               onPaste={event => {
                 event.preventDefault(); const input = event.currentTarget;
@@ -876,7 +883,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: FileHandle | nul
             data-connection-start={connectionStart ? '' : undefined} className={`node ${shaped ? 'shaped' : ''} ${editing ? 'focused' : ''} ${isExpanded ? 'expanded' : ''}`}
             aria-label={`节点 ${node.id}${connectionStart ? '，已选为连线起点' : ''}`} style={{ left: position.x, top: position.y,
               ...(shaped ? shapeLayoutStyle(node.shape) : {}),
-              ...(isExpanded ? { minWidth: expandedWidths.min, maxWidth: expandedWidths.max,
+              ...(reader ? { ...reader, '--reader-height': `${reader.maxHeight}px`,
                 // The floating reader keeps screen-space type sizes inside the scaled world.
                 '--card-title-size': `${26 / view.scale}px`, '--card-text-size': `${18 / view.scale}px` } : {}) }}
             onClick={event => {
@@ -914,7 +921,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: FileHandle | nul
   </>;
 }
 function FileHost() {
-  const [session, setSession] = useState({ epoch: 0, handle: null as FileHandle | null, base: initialBase as string | null });
+  const [session, setSession] = useState({ epoch: 0, handle: null as SessionHandle | null, base: initialBase as string | null });
   return <App key={session.epoch} liveHandle={session.handle} sessionBase={session.base}
     reload={(handle, base) => setSession(previous => ({ epoch: previous.epoch + 1, handle, base }))} />;
 }

@@ -1,6 +1,6 @@
 # Skill 状态
 
-上一轮 CLI Skill 已移入[历史归档](../docs/archive/2026-10-09-previous-design/snapshot/skills/mindmap-cli/SKILL.md)。新方向的 Skill 尚未实现；以下提示词要求已在[源文本技术草案](../docs/design/source-text.md#agent-写入限长与检查工具)中记录，待后续 Skill 开发接入。
+上一轮 CLI Skill 已移入[历史归档](../docs/archive/2026-10-09-previous-design/snapshot/skills/mindmap-cli/SKILL.md)。[mindmap-open](mindmap-open/SKILL.md) 提供本地图预绑定打开入口；以下提示词要求已在[源文本技术草案](../docs/design/source-text.md#agent-写入限长与检查工具)中记录，待后续 Skill 开发接入。
 
 - [外壳 S1](../docs/design/shell.md#s1-已确定的交付与离线使用)规定图 HTML 只保留源文本、必要文档结构与资源引用。Agent 普通改图直接修改节点、边、正文与布局属性，保留明确版本的相对资源引用；不复制运行库、CSS、字体或用户操作界面进图文件，不改写公共包或静默升级资源版本。外链及正文内嵌图片继续沿用原规则。公共资源尚未实现，不能把文档中的示意路径当作实际存在的运行包。
 - S6 明确首版仅使用默认主题，不生成主题选择、切换或偏好存储能力；已有形态、线型和 `default`、`basic` 等样式引用保留，不把节点形状当作多主题。

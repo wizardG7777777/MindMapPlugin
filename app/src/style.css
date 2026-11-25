@@ -53,7 +53,25 @@ button:disabled { opacity: .4; cursor: default; }
 .warnings { right: 20px; top: 20px; max-width: min(560px, calc(100vw - 120px)); max-height: 110px; overflow: auto; padding: 12px 18px; font-size: 13px; line-height: 1.6; }
 .node { position: absolute; width: max-content; min-width: 12rem; max-width: 30rem; height: auto; aspect-ratio: 4 / 3; border: 2px solid #b4d1fb; border-radius: 14px; background: white; overflow: hidden; box-shadow: 0 5px 20px #30476f12; }
 .node.focused, .node[data-connection-start] { outline: 4px solid #2878e8; }
-.node.expanded { z-index: 2; border-color: #8db9f4; box-shadow: 0 28px 72px #152b4b40, 0 8px 24px #152b4b26, 0 0 0 1px #ffffffb3; }
+.node.expanded { min-width: 0; max-width: none; aspect-ratio: auto; z-index: 2; border-color: #8db9f4; box-shadow: 0 28px 72px #152b4b40, 0 8px 24px #152b4b26, 0 0 0 1px #ffffffb3; }
+.node.expanded .node-content { position: relative; max-height: calc(var(--reader-height) - 4px); }
+.node.expanded .node-heading { max-height: calc(var(--reader-height) * .4); }
+.node.expanded .node-body { flex: 0 1 auto; }
+.node.expanded .field { padding: .6em 1em; }
+.text-input { display: block; position: relative; }
+.text-input textarea { caret-color: #2563eb; }
+.text-input textarea[data-drawn-caret] { caret-color: transparent; }
+.caret-mirror { position: absolute; inset: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+.text-caret { position: absolute; pointer-events: none; background: #2563eb; animation: text-caret-blink 1s step-end infinite; }
+@keyframes text-caret-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .text-caret { animation: none; } }
+@media (forced-colors: active) {
+  .text-caret { display: none; }
+  .text-input textarea[data-drawn-caret] { caret-color: auto; }
+}
+.node.expanded .expand { font-size: var(--card-text-size); width: 1.5em; height: 1.5em; top: .55em; right: .55em; }
+.node.expanded .expand svg { width: 1em; height: 1em; }
+.node.expanded .shape-caption { right: 4em; top: .9em; }
 .node.expanded.focused, .node.expanded[data-connection-start] { z-index: 3; }
 .node[data-shape="rect"]:not(.expanded) { border-radius: 0; }
 .node.shaped { border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
@@ -68,7 +86,7 @@ button:disabled { opacity: .4; cursor: default; }
 .node.focused > .node-outline .node-contour, .node[data-connection-start] > .node-outline .node-contour { stroke: #2878e8; stroke-width: 1.4; }
 .shape-caption { position: absolute; right: 46px; top: 10px; display: flex; align-items: center; gap: .35em; font-size: calc(var(--card-text-size, 16px) * .667); line-height: 1.4; color: #405779; pointer-events: none; z-index: 1; }
 .shape-caption svg { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 1.7; }
-.node.expanded .field.title { padding-right: calc(var(--card-text-size, 18px) * 6 + 46px); }
+.node.expanded .field.title { padding-right: calc(var(--card-text-size, 18px) * 7); }
 .node-sizing { width: max-content; height: 0; max-height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
 .node-sizing .field, .node-sizing .field.title { max-height: none; overflow: visible; }
 .node-content { position: absolute; inset: 0; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
@@ -78,6 +96,12 @@ button:disabled { opacity: .4; cursor: default; }
 .node-body > .field { overflow: visible; overflow-wrap: anywhere; }
 .field { min-height: 0; overflow: auto; padding: 12px 16px; font-size: var(--card-text-size, 16px); line-height: 1.7; }
 .field.title { background: #b4d1fb; padding: 10px 46px 10px 16px; flex: 0 0 auto; max-height: 40%; font-size: var(--card-title-size, 20px); font-weight: 600; line-height: 1.4; }
+/* Let the visible fields size the collapsed default card at its actual wrap width. */
+.node[data-shape="round-rect"]:not(.expanded) { aspect-ratio: auto; }
+.node[data-shape="round-rect"]:not(.expanded) .node-content { position: relative; display: block; }
+.node[data-shape="round-rect"]:not(.expanded) .node-heading { max-height: 10rem; }
+.node[data-shape="round-rect"]:not(.expanded) .node-body { max-height: 24rem; }
+.node[data-shape="round-rect"]:not(.expanded) .node-body > .card { padding-bottom: 1lh; }
 .field.notes { border-top: 1px solid #e4ebf5; }
 .field > :first-child { margin-top: 0; }
 .field > :last-child { margin-bottom: 0; }

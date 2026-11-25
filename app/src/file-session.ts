@@ -1,4 +1,4 @@
-export interface DiskFile { text(): Promise<string>; lastModified: number; size: number }
+export interface DiskFile { text(): Promise<string>; lastModified: number; size: number; revision?: string }
 export interface Writer { write(value: string): Promise<void>; close(): Promise<void>; abort(): Promise<void> }
 export interface FileHandle {
   name: string;
@@ -7,7 +7,11 @@ export interface FileHandle {
   queryPermission(options: { mode: 'read' | 'readwrite' }): Promise<PermissionState>;
   requestPermission(options: { mode: 'read' | 'readwrite' }): Promise<PermissionState>;
 }
-export interface Snapshot { source: string; modified: number; size: number }
+export interface BoundFileHandle extends Omit<FileHandle, 'createWritable'> {
+  replaceIfCurrent(baseline: Snapshot, source: string): Promise<boolean>;
+}
+export type SessionHandle = FileHandle | BoundFileHandle;
+export interface Snapshot { revision?: string; source: string; modified: number; size: number }
 export class FileReadError extends Error {
   readonly originalName: string;
   readonly phase: 'get-file' | 'read-content';
@@ -20,13 +24,13 @@ export class FileReadError extends Error {
     this.name = 'FileReadError'; this.originalName = originalName; this.phase = phase; this.permission = permission;
   }
 }
-export async function readSnapshot(handle: FileHandle): Promise<Snapshot> {
+export async function readSnapshot(handle: SessionHandle): Promise<Snapshot> {
   for (let attempt = 0; ; attempt++) {
     let phase: 'get-file' | 'read-content' = 'get-file';
     try {
       const file = await handle.getFile();
       phase = 'read-content';
-      return { source: await file.text(), modified: file.lastModified, size: file.size };
+      return { source: await file.text(), modified: file.lastModified, size: file.size, ...(file.revision ? { revision: file.revision } : {}) };
     } catch (error) {
       // A File is a disk snapshot. An external edit can invalidate it between getFile and text.
       // Reacquire once; never retry a permission refusal or prompt without user activation.
@@ -44,12 +48,12 @@ export class FileSession {
   private saving = false;
   private checking = false;
   private stopped = false;
-  readonly handle: FileHandle;
+  readonly handle: SessionHandle;
   private baseline: Snapshot;
   private refresh: (reason: string) => void;
   private fail: (error: unknown) => void;
   get invalidated() { return this.stopped; }
-  constructor(handle: FileHandle, baseline: Snapshot,
+  constructor(handle: SessionHandle, baseline: Snapshot,
     refresh: (reason: string) => void, fail: (error: unknown) => void) {
     this.handle = handle; this.baseline = baseline; this.refresh = refresh; this.fail = fail;
   }
@@ -71,7 +75,8 @@ export class FileSession {
     } catch (error) {
       if (!this.stopped && generation === this.generation) {
         // Access failure is not an empty graph. The UI must discard stale edits.
-        this.stop(); this.fail(error);
+        if (!('replaceIfCurrent' in this.handle)) this.stop();
+        this.fail(error);
       }
     } finally { this.checking = false; }
   }
@@ -84,6 +89,12 @@ export class FileSession {
     try {
       if (await permission !== 'granted') throw new Error('未获得文件写入授权，内容未保存。');
       if (!active()) return false;
+      if ('replaceIfCurrent' in this.handle) {
+        const saved = await this.handle.replaceIfCurrent(this.baseline, source);
+        if (!active()) return false;
+        this.changed(saved ? 'saved' : 'disk-change-before-save');
+        return saved;
+      }
       const current = await readSnapshot(this.handle);
       if (!active()) return false;
       if (!sameSnapshot(current, this.baseline)) { this.changed('disk-change-before-save'); return false; }

@@ -13,6 +13,8 @@ await build({ entryPoints: [resolve(root, 'src/app.tsx')], bundle: true, outfile
   platform: 'browser', format: 'iife', target: ['chrome120'], minify: true, legalComments: 'linked',
   loader: { '.woff': 'dataurl', '.woff2': 'dataurl', '.ttf': 'dataurl' },
   define: { 'process.env.NODE_ENV': '"production"' } });
+await build({ entryPoints: [resolve(root, 'scripts/bind-file.ts')], bundle: true,
+  outfile: resolve(output, 'bind-file.mjs'), platform: 'node', format: 'esm', target: ['node24'] });
 const graph: Graph = {
   lang: 'zh-CN', title: '最小图文件', classes: ['map', 'default'],
   resources: { css: [`../runtime/${RELEASE}/app.css`], scripts: [`../runtime/${RELEASE}/app.js`] },
