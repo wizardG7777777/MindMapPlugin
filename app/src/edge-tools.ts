@@ -19,6 +19,47 @@ export function changeEdgeKind(graph: Graph, id: string, kind: Edge['kind']): Ed
   if (!found || found.edge.kind === kind) return null;
   const previous = found.edge.kind; found.edge.kind = kind; return previous;
 }
+export type EdgeEnd = 'start' | 'end';
+export interface Reconnection {
+  end: EdgeEnd;
+  previousNode: string;
+  previousIndex: number;
+  start?: Point;
+  finish?: Point;
+}
+/** The drop supplies only a node ID. Display and save choose ports from node geometry. */
+export function reconnectEdge(graph: Graph, id: string, end: EdgeEnd, nodeId: string): Reconnection | null {
+  const found = findEdge(graph, id), node = graph.nodes.find(item => item.id === nodeId);
+  if (!found || !node) return null;
+  const { source, edge } = found;
+  const previousNode = end === 'start' ? source.id : edge.target;
+  if (previousNode === nodeId) return null;
+  const previousIndex = source.edges.indexOf(edge);
+  const previous = { end, previousNode, previousIndex, start: edge.start, finish: edge.end };
+  if (end === 'start') {
+    source.edges.splice(previousIndex, 1);
+    node.edges.push(edge);
+  } else {
+    edge.target = nodeId;
+  }
+  delete edge.start;
+  delete edge.end;
+  return previous;
+}
+export function undoReconnect(graph: Graph, id: string, change: Reconnection): boolean {
+  const found = findEdge(graph, id), previous = graph.nodes.find(n => n.id === change.previousNode);
+  if (!found || !previous) return false;
+  const { source, edge } = found;
+  if (change.end === 'start') {
+    source.edges.splice(source.edges.indexOf(edge), 1);
+    previous.edges.splice(change.previousIndex, 0, edge);
+  } else {
+    edge.target = previous.id;
+  }
+  if (change.start) edge.start = change.start; else delete edge.start;
+  if (change.finish) edge.end = change.finish; else delete edge.end;
+  return true;
+}
 export function connectEndpoint(graph: Graph, draft: ConnectionDraft, endpoint: Endpoint, id: () => string):
   { draft: ConnectionDraft | null; created?: { source: GraphNode; edge: Edge } } {
   const valid = (end: Endpoint) => graph.nodes.some(n => n.id === end.nodeId)

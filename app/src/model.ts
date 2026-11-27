@@ -4,7 +4,7 @@ import { parse, type DefaultTreeAdapterMap } from 'parse5';
 type Element = DefaultTreeAdapterMap['element'];
 type TreeNode = DefaultTreeAdapterMap['node'];
 export const FORMAT = 'mindmap/1';
-export const RELEASE = '1.0.0-alpha.39';
+export const RELEASE = '1.0.0-alpha.42';
 export const MAX_ZOOM = 4;
 export const validZoom = (zoom: number) => zoom > 0 && zoom <= MAX_ZOOM;
 export const LIMITS = { title: 1024, card: 1024, notes: 32768, label: 1024 } as const;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodeDragGesture, NODE_DRAG_HOLD_MS, type ScreenPoint } from '../src/node-drag.ts';
-import { nearestFreePosition, type Bounds } from '../src/node-position.ts';
+import { freeGroupDelta, nearestFreePosition, type Bounds } from '../src/node-position.ts';
 import { parseGraph, serializeGraph, type Graph } from '../src/model.ts';
 
 function setup() {
@@ -119,4 +119,13 @@ test('expanded-card bounds avoid collisions without moving neighbors or changing
   ] };
   Object.assign(graph.nodes[0], result);
   assert.deepEqual(parseGraph(serializeGraph(graph)).graph, graph);
+});
+
+test('group placement avoids a collision as one rigid formation and leaves its interior gaps usable', () => {
+  const members = [0, 180].map(x => ({ x, y: 0, width: 40, height: 30 }));
+  const obstacles = [{ x: 90, y: 0, width: 40, height: 30 }];
+  assert.deepEqual(freeGroupDelta({ x: 0, y: 0 }, members, obstacles), { x: 0, y: 0 });
+  assert.deepEqual(freeGroupDelta({ x: 50, y: 0 }, members, obstacles), { x: 38, y: 0 });
+  const delta = freeGroupDelta({ x: 0, y: 0 }, members, members);
+  assert.equal(Math.hypot(delta.x, delta.y), 42);
 });

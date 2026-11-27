@@ -63,13 +63,13 @@ function EdgeLabel({ id, layout, pathKey, path, value, selected, editing, obstac
   </foreignObject>;
 }
 
-export function EdgeView({ id, kind, path, title, scale, selected, editing, value, layout, obstacles, onSelect, onEdit, onChange, onComposition, onReveal }: {
-  id: string; kind: string; path: string; title: string; scale: number; selected: boolean; editing: boolean;
+export function EdgeView({ id, kind, path, title, scale, selected, located, editing, value, layout, obstacles, onSelect, onEdit, onChange, onComposition, onReveal }: {
+  id: string; kind: string; path: string; title: string; scale: number; selected: boolean; located?: boolean; editing: boolean;
   value: string; layout: EdgeLabelLayout; obstacles: Bounds[]; onSelect(): void; onEdit(): void; onChange(value: string): void;
   onComposition(active: boolean, value: string): void; onReveal(bounds: Bounds): void;
 }) {
   const line = useRef<SVGPathElement>(null);
-  return <g className={`edge ${selected ? 'selected' : ''}`} data-edge-id={id} data-edge-kind={kind}>
+  return <g className={`edge ${selected ? 'selected' : ''}`} data-edge-id={id} data-edge-kind={kind} data-located={located ? '' : undefined}>
     <g tabIndex={0} role="button" aria-label={title} aria-pressed={selected}
       onClick={event => { if (event.ctrlKey || event.button !== 0) return; event.stopPropagation(); onSelect(); }}
       onDoubleClick={event => { if (event.ctrlKey || event.button !== 0) return; event.stopPropagation(); onEdit(); }}
@@ -77,8 +77,8 @@ export function EdgeView({ id, kind, path, title, scale, selected, editing, valu
         if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); onSelect(); }
         if (event.key === 'F2') { event.preventDefault(); event.stopPropagation(); onEdit(); }
       }}>
-      <path ref={line} className="edge-visible" d={path} fill="none" stroke={selected ? '#2878e8' : '#627ba5'} strokeWidth={selected ? 4 : 2}
-        markerEnd={selected ? 'url(#mm-arrow-selected)' : 'url(#mm-arrow)'} />
+      <path ref={line} className="edge-visible" d={path} fill="none" stroke={selected || located ? '#2878e8' : '#627ba5'} strokeWidth={selected || located ? 4 : 2}
+        markerEnd={selected || located ? 'url(#mm-arrow-selected)' : 'url(#mm-arrow)'} />
       <path className="edge-hit" d={path} fill="none" stroke="transparent" strokeWidth={12 / scale} />
     </g>
     {(editing || !blank(value)) && <EdgeLabel id={id} layout={layout} pathKey={path} path={line} value={value} selected={selected} editing={editing}

@@ -6,6 +6,7 @@ export interface Bounds extends Position, Size {}
 export function nearestFreePosition(desired: Position, size: Size, obstacles: Bounds[], gap = 12): Position {
   const blocked = obstacles.map(r => ({ left: r.x - size.width - gap, right: r.x + r.width + gap,
     top: r.y - size.height - gap, bottom: r.y + r.height + gap }));
+  if (!blocked.some(r => desired.x > r.left && desired.x < r.right && desired.y > r.top && desired.y < r.bottom)) return { ...desired };
   const xs = [desired.x, ...new Set(blocked.flatMap(r => [r.left, r.right]))];
   let best = { ...desired }, distance = Infinity;
   for (const x of xs) {
@@ -38,4 +39,14 @@ export function screenToGraph(point: Position, canvasOrigin: Position, view: Pos
 
 export function positionAtCenter(center: Position, size: Size, obstacles: Bounds[]): Position {
   return nearestFreePosition({ x: center.x - size.width / 2, y: center.y - size.height / 2 }, size, obstacles);
+}
+
+// In translation space each member/obstacle pair excludes a rectangle of displacements.
+// Keep the spaces between members available, even when an obstacle sits inside the group.
+export function freeGroupDelta(desired: Position, members: Bounds[], obstacles: Bounds[]): Position {
+  const conflicts = members.flatMap(member => obstacles.map(other => ({
+    x: other.x - member.x - member.width, y: other.y - member.y - member.height,
+    width: other.width + member.width, height: other.height + member.height,
+  })));
+  return nearestFreePosition(desired, { width: 0, height: 0 }, conflicts);
 }

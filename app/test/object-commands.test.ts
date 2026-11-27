@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deleteObject, restoreDeletedObject, copyContent, copyNode, undoCopy, changeNodeShape } from '../src/object-commands.ts';
+import { copyNodes, deleteNodes, restoreDeletedNodes, deleteObject, restoreDeletedObject, copyContent, copyNode, undoCopy, changeNodeShape } from '../src/object-commands.ts';
 import { finishNode, parseGraph, serializeGraph, type Graph } from '../src/model.ts';
 const fixture = (): Graph => ({ title: 'Object commands', lang: 'zh-CN', classes: ['map', 'default'], resources: { css: [], scripts: [] }, nodes: [
   { id: 'a', title: 'A', card: '**source**', notes: 'hidden', x: -120, y: 4, shape: 'diamond', classes: ['basic'], edges: [
@@ -101,4 +101,32 @@ test('shape commands with a stale or identical target cannot create nodes', () =
   assert.equal(changeNodeShape(g, 'a', 'diamond'), null); assert.deepEqual(g, before);
   assert.equal(changeNodeShape(g, 'b', 'parallelogram'), 'circle');
   assert.deepEqual(g.nodes[0], before.nodes[0]); assert.equal(g.nodes.length, 3);
+});
+
+test('batch duplication maps internal, parallel and self edges exactly once and retains external endpoints', () => {
+  const graph = fixture(), before = structuredClone(graph);
+  graph.nodes[2].edges.push({ id: 'ca', target: 'a', label: '入向', kind: 'bezier' });
+  let serial = 0;
+  const copy = copyNodes(graph, new Set(['b', 'a']), kind => kind + ++serial)!;
+  const [a, b] = copy.byOriginal.values();
+  assert.deepEqual([...copy.byOriginal.keys()], ['a', 'b']);
+  assert.deepEqual(graph.nodes[3].edges.map(e => e.target), [a, b, b]);
+  assert.deepEqual(graph.nodes[4].edges.map(e => e.target), ['c', a, b]);
+  assert.deepEqual(graph.nodes[2].edges.map(e => e.target), ['a', a]);
+  assert.deepEqual(graph.nodes[3].edges[0].start, before.nodes[0].edges[0].start);
+  assert.equal(copy.edgeIds.length, 7);
+  assert.deepEqual(graph.nodes.slice(0, 2), before.nodes.slice(0, 2));
+});
+
+test('batch delete and undo preserve source order, unrelated edits and the automatic-deletion boundary', () => {
+  const graph = fixture(), before = structuredClone(graph);
+  const removed = deleteNodes(graph, new Set(['a', 'c']));
+  assert.deepEqual(graph.nodes.map(n => n.id), ['b']);
+  assert.deepEqual(edgeIds(graph), ['bb']);
+  graph.nodes[0].card = 'later edit';
+  assert.equal(restoreDeletedNodes(graph, removed, new Set(['ca', 'a'])), false);
+  assert.deepEqual(graph.nodes.map(n => n.id), ['b']);
+  assert.ok(restoreDeletedNodes(graph, removed, new Set()));
+  before.nodes[1].card = 'later edit';
+  assert.deepEqual(graph, before);
 });

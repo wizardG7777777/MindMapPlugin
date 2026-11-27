@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { changeEdgeKind, connectEndpoint, edgePath, findEdge, LINE_KINDS, nearestNodePort } from '../src/edge-tools.ts';
+import { changeEdgeKind, connectEndpoint, edgePath, findEdge, reconnectEdge, undoReconnect, LINE_KINDS, nearestNodePort } from '../src/edge-tools.ts';
 import { toolbarMenuState, type ToolbarMenuState } from '../src/node-tools.ts';
 import { parseGraph, serializeGraph, type Graph } from '../src/model.ts';
 
@@ -104,4 +104,30 @@ test('node and line menus share hover/pin rules and hovering a second tool canno
   assert.equal(state.mode, 'hover');
   state = toolbarMenuState(state, { tool: 'edge', event: 'leave' });
   assert.deepEqual(state, { tool: null, mode: 'closed' });
+});
+
+test('reconnecting preserves edge identity, parallel siblings and order, including undo from a loop', () => {
+  const model = graph();
+  for (const id of ['first', 'moved', 'last']) {
+    connectEndpoint(model, { kind: 'orthogonal', start: { nodeId: 'a', point: [1, .3] } },
+      { nodeId: 'b', point: [0, .7] }, () => id);
+  }
+  const edge = findEdge(model, 'moved')!.edge;
+  edge.label = '原说明';
+  const before = structuredClone(model);
+  for (const end of ['start', 'end'] as const) {
+    const same = end === 'start' ? 'a' : 'b', other = end === 'start' ? 'b' : 'a';
+    assert.equal(reconnectEdge(model, edge.id, end, same), null);
+    assert.equal(reconnectEdge(model, edge.id, end, 'unknown'), null);
+    const changed = reconnectEdge(model, edge.id, end, other)!;
+    const found = findEdge(model, edge.id)!;
+    assert.equal(found.edge, edge);
+    assert.equal(found.source.id, edge.target);
+    assert.equal(edge.label, '原说明');
+    assert.equal(edge.start, undefined);
+    assert.equal(edge.end, undefined);
+    assert.deepEqual(parseGraph(serializeGraph(model)).graph?.nodes, model.nodes);
+    assert.ok(undoReconnect(model, edge.id, changed));
+    assert.deepEqual(model, before);
+  }
 });
