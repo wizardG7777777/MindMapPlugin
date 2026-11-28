@@ -26,36 +26,43 @@ export interface Reconnection {
   previousIndex: number;
   start?: Point;
   finish?: Point;
+  fixedStart?: true;
+  fixedEnd?: true;
 }
-/** The drop supplies only a node ID. Display and save choose ports from node geometry. */
-export function reconnectEdge(graph: Graph, id: string, end: EdgeEnd, nodeId: string): Reconnection | null {
+/** A drop on the same node moves just the attachment; a different node reconnects the edge. */
+export function reconnectEdge(graph: Graph, id: string, end: EdgeEnd, nodeId: string, point?: Point): Reconnection | null {
   const found = findEdge(graph, id), node = graph.nodes.find(item => item.id === nodeId);
   if (!found || !node) return null;
   const { source, edge } = found;
   const previousNode = end === 'start' ? source.id : edge.target;
-  if (previousNode === nodeId) return null;
+  const fixed = end === 'start' ? 'fixedStart' : 'fixedEnd';
+  if (previousNode === nodeId && (!point || (edge[fixed] && edge[end]?.every((v, i) => Math.abs(v - point[i]) < 1e-7)))) return null;
   const previousIndex = source.edges.indexOf(edge);
-  const previous = { end, previousNode, previousIndex, start: edge.start, finish: edge.end };
-  if (end === 'start') {
+  const previous = { end, previousNode, previousIndex, start: edge.start, finish: edge.end, fixedStart: edge.fixedStart, fixedEnd: edge.fixedEnd };
+  if (end === 'start' && previousNode !== nodeId) {
     source.edges.splice(previousIndex, 1);
     node.edges.push(edge);
-  } else {
+  } else if (end === 'end') {
     edge.target = nodeId;
   }
-  delete edge.start;
-  delete edge.end;
+  if (!edge.fixedStart) delete edge.start;
+  if (!edge.fixedEnd) delete edge.end;
+  if (point) { edge[end] = [...point]; edge[fixed] = true; }
+  else { delete edge[end]; delete edge[fixed]; }
   return previous;
 }
 export function undoReconnect(graph: Graph, id: string, change: Reconnection): boolean {
   const found = findEdge(graph, id), previous = graph.nodes.find(n => n.id === change.previousNode);
   if (!found || !previous) return false;
   const { source, edge } = found;
-  if (change.end === 'start') {
+  if (change.end === 'start' && source !== previous) {
     source.edges.splice(source.edges.indexOf(edge), 1);
     previous.edges.splice(change.previousIndex, 0, edge);
-  } else {
+  } else if (change.end === 'end') {
     edge.target = previous.id;
   }
+  if (change.fixedStart) edge.fixedStart = true; else delete edge.fixedStart;
+  if (change.fixedEnd) edge.fixedEnd = true; else delete edge.fixedEnd;
   if (change.start) edge.start = change.start; else delete edge.start;
   if (change.finish) edge.end = change.finish; else delete edge.end;
   return true;
@@ -86,7 +93,7 @@ export function nearestNodePort(size: Size, shape: Shape, point: Position, expan
   let candidates: Position[] = [];
   const polygon = (points: Position[]) => points.map((a, i) => nearestSegment(point, a, points[(i + 1) % points.length]));
   if (shape === 'circle') {
-    const dx = point.x - w / 2, dy = point.y - h / 2, angle = dx || dy ? Math.atan2(dy, dx) : 0;
+    const dx = point.x - w / 2, dy = point.y - h / 2, angle = dx || dy ? Math.atan2(dy / h, dx / w) : 0;
     candidates = [{ x: w / 2 + Math.cos(angle) * w * .49, y: h / 2 + Math.sin(angle) * h * .49 }];
   } else if (shape === 'diamond') candidates = polygon([{ x: w / 2, y: h * .01 }, { x: w * .99, y: h / 2 }, { x: w / 2, y: h * .99 }, { x: w * .01, y: h / 2 }]);
   else if (shape === 'parallelogram') candidates = polygon([{ x: w * .19, y: h * .01 }, { x: w * .99, y: h * .01 }, { x: w * .81, y: h * .99 }, { x: w * .01, y: h * .99 }]);
@@ -110,6 +117,34 @@ export function nearestNodePort(size: Size, shape: Shape, point: Position, expan
   return [Math.max(0, Math.min(1, nearest.x / w)), Math.max(0, Math.min(1, nearest.y / h))];
 }
 
+export function outlineContains(size: Size, shape: Shape, [u, v]: Point): boolean {
+  if (u < 0 || u > 1 || v < 0 || v > 1) return false;
+  const x = u - .5, y = v - .5;
+  if (shape === 'circle') return x * x + y * y <= .49 ** 2;
+  if (shape === 'diamond') return Math.abs(x) + Math.abs(y) <= .49;
+  if (shape === 'parallelogram') return Math.abs(y) <= .49 && Math.abs(x + y * .18 / .98) <= .4;
+  if (shape === 'rect') return true;
+  const r = Math.min(14, size.width / 2, size.height / 2);
+  const dx = Math.max(0, Math.abs(x) * size.width - (size.width / 2 - r));
+  const dy = Math.max(0, Math.abs(y) * size.height - (size.height / 2 - r));
+  return dx * dx + dy * dy <= r * r;
+}
+
+/** Preserve the bearing in local proportions when a fixed anchor's outline changes. */
+export function fixedOutlinePort(size: Size, shape: Shape, point: Point): Point {
+  const projected = nearestNodePort(size, shape, { x: point[0] * size.width, y: point[1] * size.height });
+  if (point.every((v, i) => Math.abs(v - projected[i]) < 1e-7)) return point;
+  const dx = point[0] - .5, dy = point[1] - .5, radius = Math.max(Math.abs(dx), Math.abs(dy));
+  if (!radius) return projected;
+  let lo = 0, hi = .5 / radius;
+  for (let i = 0; i < 32; i++) {
+    const mid = (lo + hi) / 2;
+    if (outlineContains(size, shape, [.5 + dx * mid, .5 + dy * mid])) lo = mid;
+    else hi = mid;
+  }
+  return [.5 + dx * lo, .5 + dy * lo];
+}
+
 function side(point: Position, box: Bounds): number {
   const dx = (point.x - box.x - box.width / 2) / box.width;
   const dy = (point.y - box.y - box.height / 2) / box.height;
@@ -131,7 +166,7 @@ function polyline(points: Position[], rounded: boolean): string {
   }
   return `${path} L${coord(clean.at(-1)!)}`;
 }
-export function edgePath(kind: Edge['kind'], start: Position, end: Position, source: Bounds, target: Bounds, self: boolean, lane = 0): string {
+export function edgePath(kind: Edge['kind'], start: Position, end: Position, source: Bounds, target: Bounds, self: boolean, lane = 0, outsideLane = 0): string {
   const sourceSide = side(start, source), targetSide = side(end, target);
   if (self) {
     // A same-node connection must leave the card to stay visible, including the straight preset.
@@ -145,6 +180,18 @@ export function edgePath(kind: Edge['kind'], start: Position, end: Position, sou
     return polyline(points, kind === 'bezier');
   }
   if (kind === 'straight') return `M${coord(start)} L${coord(end)}`;
+  if (outsideLane && sourceSide === targetSide) {
+    const gap = 64 + (outsideLane - 1) * 32;
+    const rail = [Math.min(source.y, target.y) - gap,
+      Math.max(source.x + source.width, target.x + target.width) + gap,
+      Math.max(source.y + source.height, target.y + target.height) + gap, Math.min(source.x, target.x) - gap][sourceSide];
+    const outside = (p: Position) => sourceSide % 2 ? { x: rail, y: p.y } : { x: p.x, y: rail };
+    const a = outside(start), b = outside(end);
+    if (distance2(a, b) > 1) {
+      if (kind === 'bezier') return `M${coord(start)} C${coord(a)} ${coord(b)} ${coord(end)}`;
+      return polyline([start, a, b, end], true);
+    }
+  }
   if (kind === 'orthogonal') return polyline(orthogonalPoints(start, end, source, target, sourceSide, targetSide), false);
   const distance = Math.sqrt(distance2(start, end));
   const reach = lane ? Math.min(120, Math.max(1, distance / 3)) : Math.max(32, Math.min(120, distance / 3));

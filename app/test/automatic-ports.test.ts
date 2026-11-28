@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AutomaticPorts, cardinalPorts, closestPorts, graphWithAutomaticPorts, type NodeGeometry } from '../src/automatic-ports.ts';
+import { AutomaticPorts, connectionGeometry, cardinalPorts, closestPorts, graphWithAutomaticPorts, type NodeGeometry } from '../src/automatic-ports.ts';
+import { layoutNodeSizes } from '../src/card-geometry.ts';
 import { NodeDragGesture } from '../src/node-drag.ts';
 import { nearestFreePosition } from '../src/node-position.ts';
 import { parseGraph, serializeGraph, type Graph, type Shape } from '../src/model.ts';
@@ -33,7 +34,6 @@ test('minimum uses actual outline points, node sizes and all 16 candidates', () 
   }
   assert.deepEqual(cardinalPorts('parallelogram'), [[.5, .01], [.9, .5], [.5, .99], [.1, .5]]);
   assert.deepEqual(cardinalPorts('circle'), [[.5, .01], [.99, .5], [.5, .99], [.01, .5]]);
-  assert.deepEqual(cardinalPorts('diamond', true), cardinalPorts('round-rect'));
 });
 
 test('equal minima keep the previous pair and repeated idle sync never oscillates', () => {
@@ -113,17 +113,16 @@ test('parallel, incoming and outgoing edges all use automatic ports without chan
   assert.deepEqual(parseGraph(serializeGraph(saved)).graph?.nodes, saved.nodes);
 });
 
-test('floating display changes are temporary and saving uses collapsed base geometry', () => {
-  const model = graph(), before = structuredClone(model), layout = new AutomaticPorts();
-  const base = geometry(model), visible = new Map(base);
-  visible.set('b', { ...box, x: 0, y: 400, width: 600, height: 450, expanded: true });
+test('a larger reader keeps the underlying card geometry for automatic ports and saving', () => {
+  const model = graph(), layout = new AutomaticPorts(), base = geometry(model);
+  const footprint = new Map([['b', base.get('b')!]]);
+  const measured = new Map(base); measured.set('b', { ...box, x: 0, y: 400, width: 600, height: 450 });
   layout.sync(model, base); const initial = layout.snapshot();
-  layout.sync(model, visible, true); assert.deepEqual(layout.snapshot(), initial);
-  layout.sync(model, visible); assert.notDeepEqual(layout.snapshot(), initial);
-  const saved = graphWithAutomaticPorts(model, base, new Map());
-  assert.deepEqual(saved.nodes[0].edges[0].start, [1, .5]); assert.deepEqual(saved.nodes[0].edges[0].end, [0, .5]);
-  assert.deepEqual(model, before);
-  layout.sync(model, base); assert.deepEqual(layout.snapshot(), initial);
+  const anchors = connectionGeometry(model, layoutNodeSizes(measured, footprint));
+  assert.deepEqual(anchors, base);
+  assert.equal(layout.sync(model, anchors), false);
+  const edge = graphWithAutomaticPorts(model, anchors, initial).nodes[0].edges[0];
+  assert.deepEqual({ start: edge.start, end: edge.end }, initial.get('ab'));
 });
 
 test('new edges initialize automatically and removed edges or document resets leave no stale ports', () => {
@@ -134,4 +133,38 @@ test('new edges initialize automatically and removed edges or document resets le
   layout.sync(model, geometry(model)); assert.deepEqual(layout.get('new'), layout.get('ab'));
   model.nodes[0].edges = []; layout.sync(model, geometry(model)); assert.equal(layout.snapshot().size, 0);
   layout.restore(new Map()); assert.equal(layout.snapshot().size, 0);
+});
+
+test('return edges choose opposing exterior sides and keep stable lanes across source reordering', () => {
+  const model = graph(), ports = new AutomaticPorts();
+  model.nodes[0].edges.push({ id: 'ab2', target: 'b', kind: 'orthogonal', label: '' });
+  model.nodes[1].edges.push({ id: 'ba', target: 'a', kind: 'bezier', label: '' });
+  ports.sync(model, geometry(model));
+  assert.deepEqual(ports.get('ab'), { start: [.5, 1], end: [.5, 1], outsideLane: 1 });
+  assert.deepEqual(ports.get('ab2'), { start: [.5, 1], end: [.5, 1], outsideLane: 2 });
+  assert.deepEqual(ports.get('ba'), { start: [.5, 0], end: [.5, 0], outsideLane: 1 });
+  model.nodes[0].edges.reverse();
+  assert.equal(ports.sync(model, geometry(model)), false);
+  Object.assign(model.nodes[1], { x: 0, y: 400 });
+  ports.sync(model, geometry(model));
+  assert.deepEqual(ports.get('ab')!.start, [0, .5]);
+  assert.deepEqual(ports.get('ba')!.start, [1, .5]);
+});
+
+test('a pinned endpoint survives movement, floating-card display and the saved-file round trip independently', () => {
+  const model = graph(), edge = model.nodes[0].edges[0];
+  edge.fixedStart = true;
+  model.nodes[0].shape = 'diamond';
+  edge.start = [.75, .26]; // on the upper right slope, well away from either vertex
+  const ports = new AutomaticPorts(), base = geometry(model), floating = new Map(base);
+  floating.set('a', { ...box, width: 600, height: 450 });
+  ports.sync(model, connectionGeometry(model, layoutNodeSizes(floating, base)));
+  assert.deepEqual(ports.get('ab')!.start, edge.start);
+  model.nodes[1].x = 0; model.nodes[1].y = 400;
+  const saved = graphWithAutomaticPorts(model, geometry(model), ports.snapshot());
+  const reopened = parseGraph(serializeGraph(saved)).graph!;
+  const pin = reopened.nodes[0].edges[0];
+  assert.deepEqual(pin.start, [.75, .26]); assert.equal(pin.fixedStart, true);
+  assert.deepEqual(pin.end, [.5, 0]); assert.equal(pin.fixedEnd, undefined);
+  ports.sync(reopened, geometry(reopened)); assert.deepEqual(ports.get('ab')!.start, pin.start);
 });
