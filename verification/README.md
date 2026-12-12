@@ -1,5 +1,9 @@
 # 验证记录
 
+- [2026-12-12 往返曲线的箭头接入修复](undirected-edges/README.md#研发组的入向箭头) · `1.0.0-alpha.48.mixed.2` · `2c6cf51`
+  `Smooth exterior return curves into arrowheads and verify the visible approach`
+  曲线在箭头前完成转弯，线身沿箭尾中心接入。四个方向的几何测试通过。在 Chrome 中将研发组拖到远处，松手并保存重开后，箭头仍与线身对齐，五个连接点保持分离。[修复前](undirected-edges/bend-before.png) · [修复后](undirected-edges/bend-after.png)
+
 - [2026-10-19 首次保存授权修复](first-save/README.md)：alpha.30 保留已有 HTML 的内存修改并在保存时授权；128 项检查及真实临时文件写回通过，浏览器授权实测与当前草稿恢复待继续。
 
 - [2026-10-19 轻量边文本](edge-label-light/evidence.json)：alpha.28 去掉无对象焦点说明的边框、底色和阴影；120 项回归检查、构建及源图一致性检查通过，实际视觉待用户确认。
