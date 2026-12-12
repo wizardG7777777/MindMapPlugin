@@ -3,6 +3,7 @@ import type { Bounds, Position, Size } from './node-position.ts';
 import { orthogonalPoints } from './orthogonal-path.ts';
 import { separatedBezier } from './bezier-routing.ts';
 
+export const ARROW_SIZE = 16;
 export const LINE_KINDS: { value: Edge['kind']; label: string }[] = [
   { value: 'bezier', label: '贝塞尔曲线' }, { value: 'orthogonal', label: '折线' }, { value: 'straight', label: '直线' },
 ];
@@ -214,6 +215,19 @@ function polyline(points: Position[], rounded: boolean): string {
   }
   return `${path} L${coord(clean.at(-1)!)}`;
 }
+/** A single wide cubic turns almost entirely inside the arrowhead. Keep
+ * a short normal approach at both ports and join two arcs on the outer rail.
+ * S mirrors the first shoulder through the midpoint for a smooth join. */
+function exteriorBezier(start: Position, end: Position, a: Position, b: Position, normal: Position) {
+  const from = add(start, normal, ARROW_SIZE), to = add(end, normal, ARROW_SIZE);
+  const lerp = (p: Position, q: Position, t: number) => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
+  // Bound the bend length on long spans. Leave some rise for the middle of the arch.
+  const shoulder = lerp(a, b, Math.min(.25, 64 / Math.sqrt(distance2(a, b))));
+  const center = lerp(a, b, .5);
+  const first = lerp(from, a, 2 / 3), last = lerp(to, b, 2 / 3);
+  return `M${coord(start)} L${coord(from)} C${coord(first)} ${coord(shoulder)} ${coord(center)} S${coord(last)} ${coord(to)} L${coord(end)}`;
+}
+
 export function edgePath(kind: Edge['kind'], start: Position, end: Position, source: Bounds, target: Bounds, self: boolean, lane = 0, outsideLane = 0, splay = false): string {
   const sourceSide = side(start, source), targetSide = side(end, target);
   if (self) {
@@ -229,14 +243,15 @@ export function edgePath(kind: Edge['kind'], start: Position, end: Position, sou
   }
   if (kind === 'straight') return `M${coord(start)} L${coord(end)}`;
   if (outsideLane && sourceSide === targetSide) {
-    const gap = 64 + (outsideLane - 1) * 32;
+    // The split curve reaches its rail, unlike the old cubic whose peak fell short.
+    const gap = (kind === 'bezier' ? 56 : 64) + (outsideLane - 1) * 32;
     const rail = [Math.min(source.y, target.y) - gap,
       Math.max(source.x + source.width, target.x + target.width) + gap,
       Math.max(source.y + source.height, target.y + target.height) + gap, Math.min(source.x, target.x) - gap][sourceSide];
     const outside = (p: Position) => sourceSide % 2 ? { x: rail, y: p.y } : { x: p.x, y: rail };
     const a = outside(start), b = outside(end);
     if (distance2(a, b) > 1) {
-      if (kind === 'bezier') return `M${coord(start)} C${coord(a)} ${coord(b)} ${coord(end)}`;
+      if (kind === 'bezier') return exteriorBezier(start, end, a, b, normals[sourceSide]);
       return polyline([start, a, b, end], true);
     }
   }

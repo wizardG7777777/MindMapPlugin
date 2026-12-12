@@ -1,6 +1,6 @@
 # MindMap
 
-## 实验分支 · 1.0.0-alpha.48.mixed.1
+## 实验分支 · 1.0.0-alpha.48.mixed.2
 
 `mindmap/2` 支持有向边、无向边及混合图。在左侧“连线”里选择新边的默认方向和线型，或者右键已有边改变方向。运行 `npm run prepare:verification` 可生成[两张独立审查图](verification/undirected-edges/README.md)，以输出中的 `undirected` 和 `mixed` 路径为准。
 

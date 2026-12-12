@@ -21,7 +21,7 @@ import { Toolbar, NodeOutline, ShapeIcon, type DirectionOptions } from './toolba
 import { ContextMenu, contextTarget, type ContextAction, type ContextTarget } from './context-menu.tsx';
 import { changeNodeShape, copyContent, copyNodes, deleteNodes, deleteObject, objectExists, restoreDeletedNodes, type DeletedNodes, type ObjectTarget } from './object-commands.ts';
 import { chooseNodeShape, createNode, NODE_SHAPES, nodeSidePort } from './node-tools.ts';
-import { changeDirection, undoDirection, type DirectionChange, type DirectionChoice, changeEdgeKind, connectEndpoint, reconnectEdge, undoReconnect, type EdgeEnd, type Reconnection, edgePath, findEdge, fixedOutlinePort, nearestNodePort, type Endpoint, type ConnectionDraft } from './edge-tools.ts';
+import { changeDirection, undoDirection, type DirectionChange, type DirectionChoice, changeEdgeKind, connectEndpoint, reconnectEdge, undoReconnect, type EdgeEnd, type Reconnection, ARROW_SIZE, edgePath, findEdge, fixedOutlinePort, nearestNodePort, type Endpoint, type ConnectionDraft } from './edge-tools.ts';
 import { AutomaticPorts, graphWithAutomaticPorts, connectionGeometry, type PortSnapshot } from './automatic-ports.ts';
 import { shapeLayoutStyle } from './shape-layout.ts';
 import { EdgeCrossings, edgeColor } from './edge-crossings.ts';
@@ -1202,7 +1202,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       {marquee && <div className="node-marquee" aria-hidden="true" style={{ left: marquee.x, top: marquee.y, width: marquee.width, height: marquee.height }} />}
       <div className="world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`, visibility: fitAfterMeasure.current ? 'hidden' : 'visible' }}>
         <svg className="edges" aria-label="图连线"><defs>
-          {[...new Set([0, ...edgeColors.values()])].map(color => <marker key={color} id={`mm-arrow-${color}`} viewBox="0 0 8 8" markerWidth="16" markerHeight="16" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+          {[...new Set([0, ...edgeColors.values()])].map(color => <marker key={color} id={`mm-arrow-${color}`} viewBox="0 0 8 8" markerWidth={ARROW_SIZE} markerHeight={ARROW_SIZE} refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
             <path d="M0,0 L8,4 L0,8" fill={edgeColor(color)} />
           </marker>)}
         </defs>

@@ -194,7 +194,18 @@ async function checkFanIn(graph) {
     const measure = async () => {
       const tips = await page.evaluate(ids => ids.map((id, index) => {
         const path = document.querySelector('g.edge[data-edge-id="' + id + '"] .edge-visible');
-        const p = path.getPointAtLength(index < 3 ? path.getTotalLength() : 0);
+        const total = path.getTotalLength();
+        const p = path.getPointAtLength(index < 3 ? total : 0);
+        if (id === 'return' || id === 'submit') {
+          // SVG orient="auto" uses only the final tangent. Check the visible approach too.
+          const marker = document.querySelector(path.getAttribute('marker-end').slice(4, -1));
+          const length = marker.markerWidth.baseVal.value;
+          const tip = path.getPointAtLength(total), tail = path.getPointAtLength(total - length);
+          const dy = id === 'return' ? length : -length;
+          if (Math.abs(tip.x - tail.x) > .1 || Math.abs(tip.y - tail.y - dy) > .1) {
+            throw new Error(id + ' bends inside its arrowhead');
+          }
+        }
         const box = document.querySelector('article[data-node-id="dev"]').getBoundingClientRect();
         const point = p.matrixTransform(path.getScreenCTM());
         return { x: point.x - box.left, y: point.y - box.top, arrow: path.hasAttribute('marker-end') };
@@ -226,7 +237,7 @@ async function checkFanIn(graph) {
     await ready();
     const reopened = await measure();
     reopened.forEach((p, i) => assert.ok(Math.hypot(p.x - dropped[i].x, p.y - dropped[i].y) < .1));
-    console.log('dev fan-in: 5 separate attachments during drag, after drop and after saved reload');
+    console.log('dev fan-in: aligned arrows and 5 separate attachments during drag, after drop and after saved reload');
   });
 }
 

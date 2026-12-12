@@ -5,7 +5,7 @@ type Element = DefaultTreeAdapterMap['element'];
 type TreeNode = DefaultTreeAdapterMap['node'];
 export const LEGACY_FORMAT = 'mindmap/1';
 export const FORMAT = 'mindmap/2';
-export const RELEASE = '1.0.0-alpha.48.mixed.1';
+export const RELEASE = '1.0.0-alpha.48.mixed.2';
 export const LEGACY_RELEASE = '1.0.0-alpha.42';
 export type Direction = 'directed' | 'undirected';
 export const validDirection = (value: unknown): value is Direction => value === 'directed' || value === 'undirected';

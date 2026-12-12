@@ -24,7 +24,7 @@ for (const name of ['undirected', 'mixed']) {
     const dev = graph.nodes.find(node => node.id === 'dev');
     if (!dev) throw new Error('混合测试图缺少研发组。');
     Object.assign(dev, { x: -470, y: 280 });
-    graph.title = '研发组 · 箭头分散复测';
+    graph.title = '研发组 · 箭头弧度复测';
     await writeFile(resolve(destination, 'maps/dev-fan-in.html'), serializeGraph(graph));
   }
 }

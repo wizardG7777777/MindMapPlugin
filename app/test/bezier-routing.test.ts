@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bezierLanes } from '../src/bezier-routing.ts';
-import { edgePath, changeEdgeKind } from '../src/edge-tools.ts';
+import { ARROW_SIZE, edgePath, changeEdgeKind } from '../src/edge-tools.ts';
 import { AutomaticPorts } from '../src/automatic-ports.ts';
 import { parseGraph, serializeGraph, type Graph } from '../src/model.ts';
 
@@ -16,6 +16,28 @@ const numbers = (path: string) => {
   return [...path.matchAll(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi)].map(m => Number(m[0]));
 };
 const near = (a: number[], b: number[]) => a.every((value, i) => Math.abs(value - b[i]) < 1e-8);
+
+test('outside curves meet the arrow shaft smoothly on all four sides, even across long spans', () => {
+  for (const [nx, ny] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+    for (const span of [-1075, 240, 10000]) {
+      const source = { x: 0, y: 0, width: 192, height: 118 };
+      const target = { ...source, x: -ny * span + nx * 30, y: nx * span + ny * 30 };
+      const port = (box: typeof source) => ({
+        x: box.x + (1 + nx) * box.width / 2, y: box.y + (1 + ny) * box.height / 2,
+      });
+      const start = port(source), end = port(target);
+      const path = edgePath('bezier', start, end, source, target, false, 1, 1);
+      const points = numbers(path);
+      assert.ok(near(points.slice(0, 2), [start.x, start.y]));
+      assert.ok(near(points.slice(-2), [end.x, end.y]));
+      assert.ok(near(points.slice(-4, -2), [end.x + nx * ARROW_SIZE, end.y + ny * ARROW_SIZE]));
+      // The last control handle must be collinear with the shaft and point inward.
+      const dx = points.at(-6)! - end.x, dy = points.at(-5)! - end.y;
+      assert.ok(Math.abs(dx * ny - dy * nx) < 1e-7);
+      assert.ok(dx * nx + dy * ny > ARROW_SIZE);
+    }
+  }
+});
 
 test('reciprocal and parallel curves receive distinct, direction-aware lanes without changing the graph', () => {
   const model = graph();
