@@ -30,7 +30,7 @@ export async function bindFile(input: string) {
   }
   const { graph: original, diagnostics } = parseGraph(snapshot().source);
   if (!original) throw new Error(diagnostics.map(d => d.object + ' ' + d.message).join(' '));
-  const releases = original.format ? [RELEASE] : [RELEASE, LEGACY_RELEASE];
+  const releases = original.format ? [RELEASE, '1.0.0-alpha.43'] : [RELEASE, '1.0.0-alpha.48', LEGACY_RELEASE];
   if (original.resources.scripts.length !== 1 || !releases.some(version =>
     original.resources.scripts[0].endsWith(`runtime/${version}/app.js`))) {
     throw new Error('图文件与 MindMap 运行资源版本不匹配。');

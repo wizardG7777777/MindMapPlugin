@@ -52,12 +52,10 @@ test('without node focus a shape creates one valid independent node; duplicate I
   }
 });
 
-test('edge endpoints follow collapsed shape boundaries and return to the reading rectangle when expanded', () => {
+test('default side anchors use each base shape, including a slanted parallelogram', () => {
   const size = { width: 300, height: 225 };
-  assert.deepEqual(nodeSidePort(size, 'parallelogram', true, false), { x: 270, y: 112.5 });
-  assert.deepEqual(nodeSidePort(size, 'parallelogram', false, false), { x: 30, y: 112.5 });
-  for (const shape of NODE_SHAPES) {
-    assert.deepEqual(nodeSidePort(size, shape.value, true, true), { x: 300, y: 112.5 });
-    assert.deepEqual(nodeSidePort(size, shape.value, false, true), { x: 0, y: 112.5 });
-  }
+  assert.deepEqual(nodeSidePort(size, 'parallelogram', true), { x: 270, y: 112.5 });
+  assert.deepEqual(nodeSidePort(size, 'parallelogram', false), { x: 30, y: 112.5 });
+  assert.deepEqual(nodeSidePort(size, 'rect', false), { x: 0, y: 112.5 });
+  assert.deepEqual(nodeSidePort(size, 'round-rect', true), { x: 300, y: 112.5 });
 });

@@ -15,7 +15,7 @@ new Function('require', 'module', 'exports', code)(createRequire(import.meta.url
 
 test('nonempty edge text is readable without selection or editing, and only edit mode mounts an input', () => {
   const props = { id: 'ab', kind: 'bezier', path: 'M0,0 C30,0 70,80 100,80', title: '连线 A → B',
-    scale: .5, selected: false, editing: false, value: '**原样** <b>文字</b>\n$x$', layout: new EdgeLabelLayout(), obstacles: [],
+    scale: .5, color: 0, selected: false, editing: false, value: '**原样** <b>文字</b>\n$x$', layout: new EdgeLabelLayout(), obstacles: [],
     onSelect() {}, onEdit() {}, onChange() {}, onComposition() {}, onReveal() {} };
   const render = (extra = {}) => renderToStaticMarkup(React.createElement('svg', null, React.createElement(compiled.exports.EdgeView, { ...props, ...extra })));
   for (const selected of [false, true]) {

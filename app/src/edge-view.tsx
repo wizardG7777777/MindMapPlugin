@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Direction } from './model.ts';
+import { edgeColor } from './edge-crossings.ts';
 import { AutoTextarea } from './auto-textarea.tsx';
 import { pasteEdgeLabel, type EdgeLabelLayout } from './edge-label.ts';
 import { blank, length } from './model.ts';
@@ -56,8 +57,14 @@ function EdgeLabel({ id, layout, pathKey, path, value, selected, editing, obstac
           const next = pasteEdgeLabel(input.value, input.selectionStart, input.selectionEnd, event.clipboardData.getData('text/plain'));
           onChange(next.value);
           requestAnimationFrame(() => { if (input.isConnected) input.setSelectionRange(next.caret, next.caret); });
-        }} /> : <div className="edge-label-text" role="button" tabIndex={0} aria-label={`连线说明：${value}；双击或按 F2 编辑`}
+        }} /> : <div className="edge-label-text" role="button" tabIndex={-1} aria-label={`连线说明：${value}；双击或按 F2 编辑`}
           onKeyDown={event => {
+            // Labels paint above every path. Resume native tab order at their own line.
+            if (event.key === 'Tab' && path.current) {
+              if (event.shiftKey) event.preventDefault();
+              path.current.closest<SVGGElement>('g[role="button"]')?.focus({ preventScroll: true });
+              return;
+            }
             if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); onSelect(); }
             if (event.key === 'F2') { event.preventDefault(); event.stopPropagation(); onEdit(); }
           }}>{value}</div>}
@@ -65,8 +72,8 @@ function EdgeLabel({ id, layout, pathKey, path, value, selected, editing, obstac
   </foreignObject>;
 }
 
-export function EdgeView({ id, direction = 'directed', labelLayer, kind, path, title, scale, selected, located, editing, value, layout, obstacles, onSelect, onEdit, onChange, onComposition, onReveal }: {
-  id: string; direction?: Direction; labelLayer?: SVGGElement | null; kind: string; path: string; title: string; scale: number; selected: boolean; located?: boolean; editing: boolean;
+export function EdgeView({ id, direction = 'directed', labelLayer, kind, path, color, title, scale, selected, located, editing, value, layout, obstacles, onSelect, onEdit, onChange, onComposition, onReveal }: {
+  id: string; direction?: Direction; labelLayer?: SVGGElement | null; kind: string; path: string; color: number; title: string; scale: number; selected: boolean; located?: boolean; editing: boolean;
   value: string; layout: EdgeLabelLayout; obstacles: Bounds[]; onSelect(): void; onEdit(): void; onChange(value: string): void;
   onComposition(active: boolean, value: string): void; onReveal(bounds: Bounds): void;
 }) {
@@ -78,11 +85,16 @@ export function EdgeView({ id, direction = 'directed', labelLayer, kind, path, t
       onClick={event => { if (event.ctrlKey || event.button !== 0) return; event.stopPropagation(); onSelect(); }}
       onDoubleClick={event => { if (event.ctrlKey || event.button !== 0) return; event.stopPropagation(); onEdit(); }}
       onKeyDown={event => {
+        if (event.key === 'Tab' && !event.shiftKey && labelLayer) {
+          const text = labelLayer.querySelector<HTMLElement>(`[data-edge-id="${CSS.escape(id)}"] .edge-label-text`);
+          if (text) { event.preventDefault(); text.focus({ preventScroll: true }); }
+        }
         if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); onSelect(); }
         if (event.key === 'F2') { event.preventDefault(); event.stopPropagation(); onEdit(); }
       }}>
-      <path ref={line} className="edge-visible" d={path} fill="none" stroke={selected || located ? '#2878e8' : '#627ba5'} strokeWidth={selected || located ? 4 : 2}
-        markerEnd={direction === 'undirected' ? undefined : selected || located ? 'url(#mm-arrow-selected)' : 'url(#mm-arrow)'} />
+      <path className="edge-focus-outline" d={path} fill="none" aria-hidden="true" />
+      <path ref={line} className="edge-visible" d={path} fill="none" stroke={edgeColor(color)} strokeWidth={2}
+        markerEnd={direction === 'undirected' ? undefined : `url(#mm-arrow-${color})`} />
       <path className="edge-hit" d={path} fill="none" stroke="transparent" strokeWidth={12 / scale} />
     </g>
     {label && labelLayer ? createPortal(<g data-edge-id={id} data-located={located ? '' : undefined}>{label}</g>, labelLayer) : label}

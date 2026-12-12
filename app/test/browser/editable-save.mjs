@@ -9,6 +9,8 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 import { parseGraph, RELEASE, serializeGraph } from '../../src/model.ts';
+import { checkEdgeDismissal } from './edge-focus.ts';
+import { checkReaderFootprint } from './reader-footprint.ts';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 const work = await realpath(await mkdtemp(join(tmpdir(), 'mindmap-save-')));
@@ -51,6 +53,8 @@ try {
     window.showOpenFilePicker = window.showSaveFilePicker = () => { throw Error('unexpected picker'); };
   });
   await page.goto(request.url);
+  await checkReaderFootprint(page, mixed ? 'design' : 'theme-plan');
+  await checkEdgeDismissal(page, mixed ? 'review' : 'plan-current');
   for (const [value, shortcut] of [['按钮写回', false], ['快捷键写回', true]]) {
     await edit(page, value);
     assert.equal(await page.locator('.warnings').count(), 0);

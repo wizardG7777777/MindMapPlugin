@@ -20,6 +20,14 @@ for (const name of ['undirected', 'mixed']) {
   if (!graph || diagnostics.length) throw new Error('测试图无效 ' + name);
   graph.resources = parseGraph(source).graph!.resources;
   await writeFile(resolve(destination, 'maps', name + '.html'), serializeGraph(graph));
+  if (name === 'mixed') {
+    const dev = graph.nodes.find(node => node.id === 'dev');
+    if (!dev) throw new Error('混合测试图缺少研发组。');
+    Object.assign(dev, { x: -470, y: 280 });
+    graph.title = '研发组 · 箭头分散复测';
+    await writeFile(resolve(destination, 'maps/dev-fan-in.html'), serializeGraph(graph));
+  }
 }
-console.log(JSON.stringify({ undirected: resolve(destination, 'maps/undirected.html'), mixed: resolve(destination, 'maps/mixed.html'),
+console.log(JSON.stringify({ fanIn: resolve(destination, 'maps/dev-fan-in.html'),
+  undirected: resolve(destination, 'maps/undirected.html'), mixed: resolve(destination, 'maps/mixed.html'),
   directory: destination, chrome: resolve(destination, 'maps/chrome.html'), codex: resolve(destination, 'maps/codex.html') }, null, 2));

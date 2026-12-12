@@ -26,8 +26,8 @@ export function toolbarMenuState(state: ToolbarMenuState, action: { tool: 'node'
   return { tool: mode === 'closed' ? null : action.tool, mode };
 }
 
-export function nodeSidePort(size: Size, shape: Shape, right: boolean, expanded: boolean): Position {
-  const inset = expanded || shape === 'rect' || shape === 'round-rect' ? 0 : shape === 'parallelogram' ? 0.1 : 0.01;
+export function nodeSidePort(size: Size, shape: Shape, right: boolean): Position {
+  const inset = shape === 'rect' || shape === 'round-rect' ? 0 : shape === 'parallelogram' ? 0.1 : 0.01;
   return { x: size.width * (right ? 1 - inset : inset), y: size.height / 2 };
 }
 

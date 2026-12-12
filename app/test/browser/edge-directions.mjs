@@ -185,11 +185,57 @@ async function exercise(graph, name) {
   });
 }
 
+// Reproduce the review screenshot at 65%: drag 研发组 far to the left of the other five nodes.
+async function checkFanIn(graph) {
+  graph.zoom = .65;
+  await run(graph, 'dev-fan-in', async (page, save, ready) => {
+    const node = page.locator('article[data-node-id="dev"]');
+    const ids = ['drawing', 'return', 'supply', 'submit', 'joint'];
+    const measure = async () => {
+      const tips = await page.evaluate(ids => ids.map((id, index) => {
+        const path = document.querySelector('g.edge[data-edge-id="' + id + '"] .edge-visible');
+        const p = path.getPointAtLength(index < 3 ? path.getTotalLength() : 0);
+        const box = document.querySelector('article[data-node-id="dev"]').getBoundingClientRect();
+        const point = p.matrixTransform(path.getScreenCTM());
+        return { x: point.x - box.left, y: point.y - box.top, arrow: path.hasAttribute('marker-end') };
+      }), ids);
+      assert.deepEqual(tips.map(p => p.arrow), [true, true, true, true, false]);
+      for (const [i, a] of tips.entries()) for (const [j, b] of tips.entries()) {
+        if (j > i) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= 15, ids[i] + ' coincides with ' + ids[j]);
+      }
+      return tips;
+    };
+    await page.mouse.move(150, 80);
+    await page.mouse.down({ button: 'middle' });
+    await page.mouse.move(400, 80, { steps: 5 });
+    await page.mouse.up({ button: 'middle' });
+    const box = await node.boundingBox();
+    await page.mouse.move(box.x + 40, box.y + 36);
+    await page.mouse.down();
+    await page.locator('.canvas[data-node-dragging]').waitFor();
+    await page.mouse.move(box.x + 40 - 470 * graph.zoom, box.y + 36 - 30 * graph.zoom, { steps: 16 });
+    await measure();
+    await page.mouse.up();
+    const dropped = await measure();
+    assert.equal(await page.locator('.edge-visible[marker-end]').count(), 6);
+    const saved = await save(false);
+    const dev = saved.nodes.find(n => n.id === 'dev');
+    assert.ok(Math.abs(dev.x + 470) < 2 && Math.abs(dev.y - 280) < 2);
+    assert.deepEqual(edges(saved), edges(graph));
+    await page.reload();
+    await ready();
+    const reopened = await measure();
+    reopened.forEach((p, i) => assert.ok(Math.hypot(p.x - dropped[i].x, p.y - dropped[i].y) < .1));
+    console.log('dev fan-in: 5 separate attachments during drag, after drop and after saved reload');
+  });
+}
+
 try {
   for (const name of ['undirected', 'mixed']) {
     const html = await readFile(join(root, 'verification/undirected-edges', name + '.html'), 'utf8');
     const graph = parseGraph(html).graph;
     await exercise(structuredClone(graph), name);
+    if (name === 'mixed') await checkFanIn(structuredClone(graph));
     // Force a collision on load. Compare actual layout and saved ports, not just the inputs.
     const [first, second] = graph.nodes;
     second.x = first.x; second.y = first.y;
@@ -205,8 +251,17 @@ try {
       delete graph.format; delete graph.defaultDirection;
       for (const node of graph.nodes) for (const edge of node.edges) delete edge.direction;
       const original = await run(graph, name + '-original', layout, true);
-      assert.deepEqual(current, original);
-      console.log(name, 'collision layout, fit and saved ports match alpha.42');
+      assert.deepEqual(current.positions, original.positions);
+      assert.equal(current.zoom, original.zoom);
+      // Alpha.48 intentionally redistributes automatic ports on crowded sides.
+      for (const { ports } of [current, original]) {
+        assert.equal(ports.length, edges(graph).length);
+        for (const [, start, end] of ports) for (const point of [start, end]) {
+          assert.equal(point.length, 2);
+          assert.ok(point.every(v => v >= 0 && v <= 1));
+        }
+      }
+      console.log(name, 'collision layout and fit match alpha.42, all ports valid');
     }
   }
 } finally {

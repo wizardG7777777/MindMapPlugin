@@ -131,3 +131,20 @@ test('reconnecting preserves edge identity, parallel siblings and order, includi
     assert.deepEqual(model, before);
   }
 });
+
+test('sliding either attachment, reconnecting and undo preserve the other pin and edge order', () => {
+  const model = graph();
+  const { edges } = model.nodes[0];
+  edges.push({ id: 'first', target: 'b', kind: 'straight', label: '' },
+    { id: 'ab', target: 'b', kind: 'bezier', label: '往返' });
+  const before = structuredClone(model);
+  const a = reconnectEdge(model, 'ab', 'start', 'a', [1, .3])!;
+  const b = reconnectEdge(model, 'ab', 'end', 'b', [.8, 0])!;
+  const pinned = structuredClone(model);
+  const c = reconnectEdge(model, 'ab', 'start', 'b', [0, .4])!;
+  const loop = findEdge(model, 'ab')!.edge;
+  assert.equal(loop.fixedEnd, true); assert.deepEqual(loop.end, [.8, 0]);
+  assert.deepEqual(parseGraph(serializeGraph(model)).graph, model);
+  undoReconnect(model, 'ab', c); assert.deepEqual(model, pinned);
+  undoReconnect(model, 'ab', b); undoReconnect(model, 'ab', a); assert.deepEqual(model, before);
+});

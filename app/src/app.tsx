@@ -21,12 +21,13 @@ import { Toolbar, NodeOutline, ShapeIcon, type DirectionOptions } from './toolba
 import { ContextMenu, contextTarget, type ContextAction, type ContextTarget } from './context-menu.tsx';
 import { changeNodeShape, copyContent, copyNodes, deleteNodes, deleteObject, objectExists, restoreDeletedNodes, type DeletedNodes, type ObjectTarget } from './object-commands.ts';
 import { chooseNodeShape, createNode, NODE_SHAPES, nodeSidePort } from './node-tools.ts';
-import { changeDirection, undoDirection, type DirectionChange, type DirectionChoice, changeEdgeKind, connectEndpoint, reconnectEdge, undoReconnect, type EdgeEnd, type Reconnection, edgePath, findEdge, nearestNodePort, type ConnectionDraft } from './edge-tools.ts';
-import { AutomaticPorts, graphWithAutomaticPorts, type NodeGeometry, type PortSnapshot } from './automatic-ports.ts';
+import { changeDirection, undoDirection, type DirectionChange, type DirectionChoice, changeEdgeKind, connectEndpoint, reconnectEdge, undoReconnect, type EdgeEnd, type Reconnection, edgePath, findEdge, fixedOutlinePort, nearestNodePort, type Endpoint, type ConnectionDraft } from './edge-tools.ts';
+import { AutomaticPorts, graphWithAutomaticPorts, connectionGeometry, type PortSnapshot } from './automatic-ports.ts';
 import { shapeLayoutStyle } from './shape-layout.ts';
+import { EdgeCrossings, edgeColor } from './edge-crossings.ts';
 import { bezierLayout } from './bezier-routing.ts';
 import { changeEdgeLabel, EdgeLabelLayout } from './edge-label.ts';
-import { EdgeEndpoints } from './edge-endpoints.tsx';
+import { EdgeEndpoints, type EndpointPreview } from './edge-endpoints.tsx';
 import { emptyQuery, nextResult, searchGraph, type SearchQuery } from './graph-search.ts';
 import { SearchBar } from './search-bar.tsx';
 import { EdgeView } from './edge-view.tsx';
@@ -124,6 +125,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     selectionRef.current = next; setSelection(next);
   };
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
+  const [endpointPreview, setEndpointPreview] = useState<EndpointPreview | null>(null);
   const selectedEdgeRef = React.useRef<string | null>(null);
   const edgeDraft = React.useRef<{ id: string; value: string; composing: boolean } | null>(null);
   const [labelLayer, setLabelLayer] = useState<SVGGElement | null>(null);
@@ -137,8 +139,8 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const updateConnection = (next: ConnectionDraft | null) => { connectionRef.current = next; setConnection(next); };
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const expandedRef = React.useRef(expanded);
-  const [nodeSizes, setNodeSizes] = useState<Map<string, Size>>(new Map());
-  const sizesRef = React.useRef(nodeSizes);
+  const sizesRef = React.useRef(new Map<string, Size>());
+  const baseSizes = React.useRef(new Map<string, Size>());
   const fitAfterMeasure = React.useRef(false);
   const fittedViewport = React.useRef<Size | null>(null);
   const layoutAnchor = React.useRef<string | null>(null);
@@ -160,6 +162,8 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const sliderDragging = React.useRef(false);
   const zoomGesture = React.useRef<{ kind: 'slider' | 'wheel'; undo: Undo; time: number } | null>(null);
   const portLayout = React.useRef(new AutomaticPorts());
+  const crossings = React.useRef(new EdgeCrossings());
+  const [edgeColors, setEdgeColors] = useState(new Map<string, number>());
   const dragOrigin = React.useRef<{ id: string; previous: Position; offset: Position; floating: boolean; ports: PortSnapshot } | null>(null);
   const updateView = (next: View) => { fittedViewport.current = null; if (menuRef.current) closeMenu(); viewRef.current = next; setView(next); };
   const state = React.useRef({ graph: null as Graph | null, draft: null as Draft | null, focus: null as string | null,
@@ -197,6 +201,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     pendingLayoutUndo.current = null; layoutAnchor.current = null; expandedFootprints.current.clear(); floatingOffsets.current.clear();
     pendingPlacement.current = null; pendingCopyPlacement.current = null; pendingTitleFocus.current = null;
     portLayout.current.restore(new Map());
+    crossings.current = new EdgeCrossings();
     updateEdgeSelection(null); updateConnection(null);
   };
   const forceRefresh = (handle: SessionHandle, reason: string) => {
@@ -218,7 +223,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     }
     discard(); state.current.graph = model; state.current.base = model.assetBase ?? base;
     fitAfterMeasure.current = true;
-    sizesRef.current = new Map(); setNodeSizes(sizesRef.current);
+    sizesRef.current = new Map(); baseSizes.current = new Map();
     setWarnings(parsed.diagnostics.map(d => `${d.object} · ${d.field}：${d.message}`)); setGraph(model);
     log('loaded', { nodes: model.nodes.length, edges: model.nodes.reduce((n, node) => n + node.edges.length, 0), warnings: parsed.diagnostics.length });
     return model;
@@ -268,9 +273,9 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     const undo = pendingLayoutUndo.current;
     if (undo && changes.length) undo.relocations = mergeRelocations(undo.relocations ?? [], changes);
     pendingLayoutUndo.current = null; layoutAnchor.current = null;
-    if (changedSizes) setNodeSizes(measured);
-    const portsChanged = portLayout.current.sync(model, connectionGeometry(model, measured, true), !!dragOrigin.current || !!groupDrag.current);
-    if ((changes.length || portsChanged) && !changedSizes) render();
+    baseSizes.current = layoutSizes;
+    const portsChanged = portLayout.current.sync(model, connectionGeometry(model, layoutSizes), !!dragOrigin.current || !!groupDrag.current);
+    if (changedSizes || changes.length || portsChanged) render();
     const { width, height } = host.getBoundingClientRect();
     const lastFit = fittedViewport.current;
     // A queued tab can mount before its split pane has a layout. ResizeObserver
@@ -284,6 +289,15 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       fittedViewport.current = { width, height };
     }
 
+  });
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const paths = canvas.querySelectorAll<SVGPathElement>('.edge-visible');
+    const colors = crossings.current.update(Array.from(paths, measure => ({
+      id: measure.closest('g.edge')!.getAttribute('data-edge-id')!, path: measure.getAttribute('d')!, measure,
+    })));
+    if (colors !== edgeColors) setEdgeColors(colors);
   });
   useLayoutEffect(() => {
     const id = pendingTitleFocus.current;
@@ -356,7 +370,12 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   useEffect(() => {
     const binding = bindNodeMarquee(canvasRef.current!, {
       enabled: () => !!state.current.graph && !state.current.busy && !dragRef.current?.dragging(),
-      begin: () => { closeMenu(); updateConnection(null); updateEdgeSelection(null); finish(); },
+      begin: () => {
+        // Marquee pointerdown prevents native blur, even for an ordinary blank click.
+        const active = document.activeElement;
+        if ((active instanceof SVGElement || active instanceof HTMLElement) && active.closest('[data-edge-id]')) active.blur();
+        closeMenu(); updateConnection(null); updateEdgeSelection(null); finish();
+      },
       preview: setMarquee,
       commit: ids => updateSelection(ids, true),
     });
@@ -461,21 +480,11 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     }
     return result;
   };
-  const connectionGeometry = (model: Graph, measured: Map<string, Size>, visible: boolean): Map<string, NodeGeometry> => {
-    const sizes = visible ? measured : layoutNodeSizes(measured, expandedFootprints.current);
-    const viewport = readingViewport();
-    return new Map(model.nodes.flatMap(node => {
-      const size = sizes.get(node.id); if (!size) return [];
-      const expanded = visible && expandedRef.current.has(node.id);
-      const position = expanded ? floatingCardPosition(size, viewport, viewRef.current, viewport.topClearance, floatingOffsets.current.get(node.id)) : node;
-      return [[node.id, { ...size, x: position.x, y: position.y, shape: node.shape, expanded }]];
-    }));
-  };
   const beginNodeDrag = (id: string, point: ScreenPoint) => {
     const node = state.current.graph?.nodes.find(n => n.id === id);
     if (!node) return false;
     const ports = portLayout.current.snapshot();
-    if (selectionRef.current.has(id)) {
+    if (!expandedRef.current.has(id) && selectionRef.current.has(id)) {
       const members = new Map([...bounds()].filter(([key]) => selectionRef.current.has(key)));
       if (!members.size) return false;
       groupDrag.current = { origin: point, members, ports };
@@ -679,10 +688,10 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     updateSelection(new Set()); finish(); updateEdgeSelection(null);
     updateConnection({ kind, start: null, direction: model.defaultDirection ?? 'directed' });
   };
-  const dropEndpoint = (model: Graph, id: string, end: EdgeEnd, nodeId: string) => {
+  const dropEndpoint = (model: Graph, id: string, end: EdgeEnd, target: Endpoint) => {
     if (state.current.graph !== model || state.current.busy || selectedEdgeRef.current !== id) return;
     const pair = portLayout.current.get(id);
-    const change = reconnectEdge(model, id, end, nodeId);
+    const change = reconnectEdge(model, id, end, target.nodeId, target.point);
     if (!change) return;
     state.current.history.push({ kind: 'reconnect', id, change, ports: pair && new Map([[id, pair]]) });
     render();
@@ -853,10 +862,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       // Finish editing and resolve measured geometry before serializing the saved coordinates.
       flushSync(() => { finish(); for (const [id, draft] of [...suspendedDrafts.current]) finalizeDraft(id, draft); });
       const model = state.current.graph!, preferred = portLayout.current.snapshot();
-      for (const node of model.nodes) for (const edge of node.edges) {
-        if (expandedRef.current.has(node.id) || expandedRef.current.has(edge.target)) preferred.delete(edge.id);
-      }
-      const geometry = connectionGeometry(model, measureNodeSizes(canvasRef.current!), false);
+      const geometry = connectionGeometry(model, layoutNodeSizes(measureNodeSizes(canvasRef.current!), expandedFootprints.current));
       const graph = graphWithAutomaticPorts(model, geometry, preferred);
       if (!session) {
         // Native file handles do not expose the destination directory. Anchor relative
@@ -1075,7 +1081,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     return { value: found.edge.direction!, ends: [found.source.title, nodeById.get(found.edge.target)!.title] };
   };
   const visualPosition = (node: GraphNode) => {
-    const size = nodeSizes.get(node.id);
+    const size = sizesRef.current.get(node.id);
     return expanded.has(node.id) && size
       ? floatingCardPosition(size, viewport, view, viewport.topClearance, floatingOffsets.current.get(node.id)) : node;
   };
@@ -1144,7 +1150,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const temporary = !!graph && !state.current.session;
   const menuTarget = menu?.target;
   const labelObstacles = graph?.nodes.flatMap(node => {
-    const size = nodeSizes.get(node.id); return size ? [{ ...visualPosition(node), ...size }] : [];
+    const size = baseSizes.current.get(node.id); return size ? [{ x: node.x, y: node.y, ...size }] : [];
   }) ?? [];
   const menuNode = menuTarget?.kind === 'node' ? graph?.nodes.find(n => n.id === menuTarget.id) : undefined;
   const menuEdge = menuTarget?.kind === 'edge' && graph ? findEdge(graph, menuTarget.id)?.edge : undefined;
@@ -1196,24 +1202,28 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       {marquee && <div className="node-marquee" aria-hidden="true" style={{ left: marquee.x, top: marquee.y, width: marquee.width, height: marquee.height }} />}
       <div className="world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`, visibility: fitAfterMeasure.current ? 'hidden' : 'visible' }}>
         <svg className="edges" aria-label="图连线"><defs>
-          <marker id="mm-arrow" viewBox="0 0 8 8" markerWidth="16" markerHeight="16" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L8,4 L0,8" fill="#627ba5" /></marker>
-          <marker id="mm-arrow-selected" viewBox="0 0 8 8" markerWidth="16" markerHeight="16" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L8,4 L0,8" fill="#2878e8" /></marker>
+          {[...new Set([0, ...edgeColors.values()])].map(color => <marker key={color} id={`mm-arrow-${color}`} viewBox="0 0 8 8" markerWidth="16" markerHeight="16" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M0,0 L8,4 L0,8" fill={edgeColor(color)} />
+          </marker>)}
         </defs>
-          {graph?.nodes.flatMap(n => n.edges.map(e => {
-            const target = nodeById.get(e.target); if (!target) return null;
-            const sourceSize = nodeSizes.get(n.id), targetSize = nodeSizes.get(target.id);
+          {graph?.nodes.flatMap(owner => owner.edges.map(e => {
+            const preview = endpointPreview?.edgeId === e.id ? endpointPreview : null;
+            const n = preview?.side === 'start' ? nodeById.get(preview.nodeId) ?? owner : owner;
+            const target = nodeById.get(preview?.side === 'end' ? preview.nodeId : e.target); if (!target) return null;
+            const sourceSize = baseSizes.current.get(n.id), targetSize = baseSizes.current.get(target.id);
             if (!sourceSize || !targetSize) return null;
-            const sourcePosition = visualPosition(n), targetPosition = visualPosition(target);
             const ports = portLayout.current.get(e.id), startPort = ports?.start ?? e.start, endPort = ports?.end ?? e.end;
-            const sp = startPort && nearestNodePort(sourceSize, n.shape, { x: startPort[0] * sourceSize.width, y: startPort[1] * sourceSize.height }, expanded.has(n.id));
-            const ep = endPort && nearestNodePort(targetSize, target.shape, { x: endPort[0] * targetSize.width, y: endPort[1] * targetSize.height }, expanded.has(target.id));
-            const start = sp ? { x: sp[0] * sourceSize.width, y: sp[1] * sourceSize.height } : nodeSidePort(sourceSize, n.shape, true, expanded.has(n.id));
-            const end = ep ? { x: ep[0] * targetSize.width, y: ep[1] * targetSize.height } : nodeSidePort(targetSize, target.shape, false, expanded.has(target.id));
-            const x1 = sourcePosition.x + start.x, y1 = sourcePosition.y + start.y;
-            const x2 = targetPosition.x + end.x, y2 = targetPosition.y + end.y;
-            const path = edgePath(e.kind, { x: x1, y: y1 }, { x: x2, y: y2 }, { ...sourcePosition, ...sourceSize }, { ...targetPosition, ...targetSize }, n.id === target.id, curves?.lanes.get(e.id) ?? 0, curves?.mixed.has(e.id));
+            const sp = preview?.side === 'start' ? preview.point : e.fixedStart && startPort ?
+              fixedOutlinePort(sourceSize, n.shape, startPort) : startPort && nearestNodePort(sourceSize, n.shape, { x: startPort[0] * sourceSize.width, y: startPort[1] * sourceSize.height });
+            const ep = preview?.side === 'end' ? preview.point : e.fixedEnd && endPort ?
+              fixedOutlinePort(targetSize, target.shape, endPort) : endPort && nearestNodePort(targetSize, target.shape, { x: endPort[0] * targetSize.width, y: endPort[1] * targetSize.height });
+            const start = sp ? { x: sp[0] * sourceSize.width, y: sp[1] * sourceSize.height } : nodeSidePort(sourceSize, n.shape, true);
+            const end = ep ? { x: ep[0] * targetSize.width, y: ep[1] * targetSize.height } : nodeSidePort(targetSize, target.shape, false);
+            const x1 = n.x + start.x, y1 = n.y + start.y;
+            const x2 = target.x + end.x, y2 = target.y + end.y;
+            const path = edgePath(e.kind, { x: x1, y: y1 }, { x: x2, y: y2 }, { x: n.x, y: n.y, ...sourceSize }, { x: target.x, y: target.y, ...targetSize }, n.id === target.id, curves?.lanes.get(e.id) ?? 0, ports?.outsideLane, curves?.mixed.has(e.id));
             const selected = selectedEdgeId === e.id;
-            return <React.Fragment key={e.id}><EdgeView id={e.id} kind={e.kind} direction={e.direction} labelLayer={labelLayer} path={path}
+            return <React.Fragment key={e.id}><EdgeView id={e.id} kind={e.kind} direction={e.direction} labelLayer={labelLayer} path={path} color={edgeColors.get(e.id) ?? 0}
               title={`连线 ${n.title} ${e.direction === 'undirected' ? '与' : '→'} ${target.title}，双击或按 F2 编辑说明`}
               scale={view.scale} selected={selected} located={currentHit?.id === e.id} editing={edgeDraft.current?.id === e.id}
               value={edgeDraft.current?.id === e.id ? edgeDraft.current.value : e.label}
@@ -1222,7 +1232,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
               onComposition={(active, value) => composeEdgeText(e.id, active, value)} onReveal={revealBounds} />
               {selected && canvasRef.current && !state.current.busy &&
                 <EdgeEndpoints undirected={e.direction === 'undirected'} canvas={canvasRef.current} edgeId={e.id} start={{ x: x1, y: y1 }} end={{ x: x2, y: y2 }}
-                  onDrop={(side, nodeId) => dropEndpoint(graph, e.id, side, nodeId)} />}
+                  onPreview={setEndpointPreview} onDrop={(side, target) => dropEndpoint(graph, e.id, side, target)} />}
             </React.Fragment>;
           }))}
           <g ref={setLabelLayer} className="edge-label-layer" />
@@ -1244,8 +1254,12 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
                 requestAnimationFrame(() => input.setSelectionRange(before.length + pasted.length, before.length + pasted.length));
               }} /> : <Preview source={node[field]} hideImages={field === 'title' && !isExpanded} base={state.current.base} />}
           </div>;
-          const shaped = ['diamond', 'parallelogram', 'circle'].includes(node.shape) && !isExpanded;
-          return <article key={node.id} data-node-id={node.id} data-selected={selection.has(node.id) ? '' : undefined} data-shape={node.shape} data-located={currentHit?.id === node.id ? '' : undefined} data-source-x={node.x} data-source-y={node.y}
+          const shaped = !isExpanded && ['diamond', 'parallelogram', 'circle'].includes(node.shape);
+          const footprint = expandedFootprints.current.get(node.id);
+          return <React.Fragment key={node.id}>
+            {isExpanded && footprint && <div aria-hidden="true" className="node-footprint" data-footprint-id={node.id}
+              data-shape={node.shape} style={{ left: node.x, top: node.y, ...footprint }} />}
+            <article data-node-id={node.id} data-selected={selection.has(node.id) ? '' : undefined} data-shape={node.shape} data-located={currentHit?.id === node.id ? '' : undefined} data-source-x={node.x} data-source-y={node.y}
             data-connection-start={connectionStart ? '' : undefined} className={`node ${shaped ? 'shaped' : ''} ${editing ? 'focused' : ''} ${isExpanded ? 'expanded' : ''}`}
             aria-label={`节点 ${node.id}${connectionStart ? (connection?.direction === 'undirected' ? '，已选为连线端点' : '，已选为连线起点') : ''}`} style={{ left: position.x, top: position.y,
               ...(shaped ? shapeLayoutStyle(node.shape) : {}),
@@ -1286,7 +1300,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
               {isExpanded && (node.notes || editing) ? fieldView('notes') : null}
             </div>
             </div>
-          </article>;
+          </article></React.Fragment>;
         })}
       </div>
     </section>

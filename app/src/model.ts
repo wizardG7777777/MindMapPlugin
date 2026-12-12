@@ -5,7 +5,7 @@ type Element = DefaultTreeAdapterMap['element'];
 type TreeNode = DefaultTreeAdapterMap['node'];
 export const LEGACY_FORMAT = 'mindmap/1';
 export const FORMAT = 'mindmap/2';
-export const RELEASE = '1.0.0-alpha.43';
+export const RELEASE = '1.0.0-alpha.48.mixed.1';
 export const LEGACY_RELEASE = '1.0.0-alpha.42';
 export type Direction = 'directed' | 'undirected';
 export const validDirection = (value: unknown): value is Direction => value === 'directed' || value === 'undirected';
@@ -19,11 +19,16 @@ export const LIMITS = { title: 1024, card: 1024, notes: 32768, label: 1024 } as 
 export type Field = 'title' | 'card' | 'notes';
 export type Point = [number, number];
 export type Shape = 'round-rect' | 'rect' | 'diamond' | 'parallelogram' | 'circle';
-export interface Edge { direction?: Direction; id: string; target: string; label: string; kind: 'bezier' | 'orthogonal' | 'straight'; start?: Point; end?: Point }
+export interface Edge { direction?: Direction; id: string; target: string; label: string; kind: 'bezier' | 'orthogonal' | 'straight'; start?: Point; end?: Point; fixedStart?: true; fixedEnd?: true }
 export interface GraphNode { id: string; classes: string[]; shape: Shape; x: number; y: number; title: string; card: string; notes: string; edges: Edge[] }
 export interface Graph { format?: typeof FORMAT; defaultDirection?: Direction; assetBase?: string; zoom?: number; lang: string; title: string; classes: string[]; nodes: GraphNode[]; resources: { css: string[]; scripts: string[] } }
 export interface Diagnostic { object: string; field: string; message: string }
 export interface Parsed { graph: Graph | null; diagnostics: Diagnostic[] }
+export function parsePort(value: string | undefined): Point | undefined {
+  if (!value?.trim()) return;
+  const numbers = value.trim().split(/\s+/).map(Number);
+  if (numbers.length === 2 && numbers.every(n => Number.isFinite(n) && n >= 0 && n <= 1)) return numbers as Point;
+}
 export const normalize = (s: string) => s.replace(/\r\n?/g, '\n');
 export const length = (s: string) => Array.from(normalize(s)).length;
 export const truncate = (s: string, max: number) => Array.from(normalize(s)).slice(0, max).join('');
@@ -140,9 +145,14 @@ export function parseGraph(source: string, repair = true): Parsed {
       for (const end of ['start', 'end'] as const) {
         const raw = attr(a, `data-${end}`);
         if (raw === undefined) continue;
-        const values = raw.trim().split(/\s+/).map(Number);
-        if (values.length === 2 && values.every(n => Number.isFinite(n) && n >= 0 && n <= 1)) edge[end] = values as Point;
+        const point = parsePort(raw);
+        if (point) edge[end] = point;
         else warn(edgeId, end, '连接点需要两个 0–1 内有限数，排除无效属性。');
+      }
+      for (const token of (attr(a, 'data-fixed') ?? '').split(/\s+/).filter(Boolean)) {
+        if (token === 'start' && edge.start) edge.fixedStart = true;
+        else if (token === 'end' && edge.end) edge.fixedEnd = true;
+        else warn(edgeId, 'data-fixed', '固定端需要有效的 start 或 end 连接位置。');
       }
       node.edges.push(edge);
     }
@@ -170,7 +180,16 @@ export function serializeGraph(graph: Graph): string {
       if (!validEdgeDirection(version, edge.direction)) throw new Error(`连线 ${edge.id} 的方向与文件格式不符`);
       if (length(edge.label) > LIMITS.label) throw new Error(`连线 ${edge.id} label 超限`);
     }
-    const links = n.edges.map(e => `        <li><a id="${esc(e.id)}" href="#${esc(encodeURIComponent(e.target))}" class="${e.kind}"${e.direction ? ` data-direction="${e.direction}"` : ''}${e.start ? ` data-start="${e.start.join(' ')}"` : ''}${e.end ? ` data-end="${e.end.join(' ')}"` : ''}>${esc(e.label)}</a></li>`).join('\n');
+    const links = n.edges.map(e => {
+      const fixed = [e.fixedStart && 'start', e.fixedEnd && 'end'].filter(Boolean).join(' ');
+      const attributes = [
+        e.direction && `data-direction="${e.direction}"`,
+        e.start && `data-start="${e.start.join(' ')}"`,
+        e.end && `data-end="${e.end.join(' ')}"`,
+        fixed && `data-fixed="${fixed}"`,
+      ].filter(Boolean).map(value => ' ' + value).join('');
+      return `        <li><a id="${esc(e.id)}" href="#${esc(encodeURIComponent(e.target))}" class="${e.kind}"${attributes}>${esc(e.label)}</a></li>`;
+    }).join('\n');
     return `    <article id="${esc(n.id)}" class="${esc([...n.classes, n.shape].join(' '))}" data-x="${n.x}" data-y="${n.y}">\n      <h2 class="title">${esc(n.title)}</h2>\n      <div class="card">${esc(n.card)}</div>\n      <div class="notes">${esc(n.notes)}</div>\n      <ul class="links">${links ? `\n${links}\n      ` : ''}</ul>\n    </article>`;
   });
   return `<!doctype html>\n<html lang="${esc(graph.lang)}">\n<head>\n  <meta charset="utf-8">\n  <meta name="format" content="${version}">\n  <title>${esc(graph.title)}</title>\n${graph.resources.css.map(url => `  <link rel="stylesheet" href="${esc(url)}">`).join('\n')}\n${graph.resources.scripts.map(url => `  <script defer src="${esc(url)}"></script>`).join('\n')}\n</head>\n<body>\n  <section class="${esc(graph.classes.join(' '))}"${zoomAttribute}${preference}${graph.assetBase ? ` data-asset-base="${esc(graph.assetBase)}"` : ''}>\n${rows.join('\n')}\n  </section>\n</body>\n</html>\n`;

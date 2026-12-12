@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { checkSource } from '../src/check-source.ts';
 import { FORMAT, parseGraph, serializeGraph, type Direction, type Graph } from '../src/model.ts';
 import { changeDirection, connectionsFrom, connectEndpoint, findEdge, undoDirection } from '../src/edge-tools.ts';
+import { AutomaticPorts, connectionGeometry } from '../src/automatic-ports.ts';
 import { bezierLayout } from '../src/bezier-routing.ts';
 
 const fixture = (name = 'mixed') => readFileSync(new URL('../../verification/undirected-edges/' + name + '.html', import.meta.url), 'utf8');
@@ -52,12 +53,14 @@ test('outbound traversal is symmetric only for undirected edges, including a sel
 test('reversal preserves ID, label and style and undo restores exact source order and port ownership', () => {
   const graph = mixed();
   const edge = findEdge(graph, 'joint')!.edge;
-  edge.start = [1, .5]; edge.end = [.5, 0];
+  edge.start = [1, .5]; edge.end = [.5, 0]; edge.fixedStart = true;
   const original = structuredClone(graph);
   const change = changeDirection(graph, edge.id, 'reverse')!;
   const flipped = findEdge(graph, edge.id)!;
   assert.equal(flipped.source.id, 'qa');
-  assert.deepEqual(flipped.edge, { ...findEdge(original, edge.id)!.edge, direction: 'directed',
+  const previous = structuredClone(findEdge(original, edge.id)!.edge);
+  delete previous.fixedStart;
+  assert.deepEqual(flipped.edge, { ...previous, direction: 'directed', fixedEnd: true,
     target: 'dev', start: [.5, 0], end: [1, .5] });
   assert.deepEqual(parseGraph(serializeGraph(graph)).graph, graph);
   assert.equal(undoDirection(graph, edge.id, change), true);
@@ -77,6 +80,30 @@ test('new connections keep their chosen direction through both clicks and a save
     assert.equal(result.created?.edge.direction, direction);
   }
   assert.deepEqual(parseGraph(serializeGraph(graph)).graph, graph);
+});
+
+test('undirected storage order cannot create return lanes or redirect incoming arrows', () => {
+  const graph = mixed();
+  const dev = graph.nodes.find(n => n.id === 'dev')!;
+  Object.assign(dev, { x: -470, y: 280 });
+  const ports = new AutomaticPorts();
+  const route = (model: Graph) => {
+    const sizes = new Map(model.nodes.map(n => [n.id, { width: 192, height: 118 }]));
+    ports.sync(model, connectionGeometry(model, sizes));
+    return ports.snapshot();
+  };
+  const initial = route(graph);
+  assert.equal(initial.get('joint')!.outsideLane, undefined);
+  assert.equal(initial.get('submit')!.outsideLane, 1);
+  assert.equal(initial.get('return')!.outsideLane, 1);
+  changeDirection(graph, 'joint', 'reverse');
+  changeDirection(graph, 'joint', 'undirected');
+  const next = route(graph);
+  const joint = initial.get('joint')!;
+  initial.set('joint', { start: joint.end, end: joint.start });
+  assert.deepEqual(next, initial);
+  const pure = route(parseGraph(fixture('undirected')).graph!);
+  assert.ok([...pure.values()].every(p => p.outsideLane === undefined));
 });
 
 test('mixed lane positions do not depend on the record owner or node order', () => {

@@ -15,14 +15,16 @@ body > section.map { display: none; }
 .hold-progress-value { stroke: #2878e8; stroke-width: 3; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 18px 18px; }
 .world { position: absolute; transform-origin: 0 0; }
 .edges { position: absolute; overflow: visible; width: 1px; height: 1px; pointer-events: none; }
-.edge-controls { position: absolute; width: 1px; height: 1px; overflow: visible; z-index: 4; pointer-events: none; }
+.edge-controls { position: absolute; width: 1px; height: 1px; overflow: visible; z-index: 1; pointer-events: none; }
 .edge-endpoint { fill: white; stroke: #2878e8; stroke-width: 3; pointer-events: all; cursor: grab; touch-action: none; }
 .canvas[data-reconnecting] .edge-endpoint { pointer-events: none; }
 .canvas[data-reconnecting], .canvas[data-reconnecting] * { cursor: grabbing; }
 .edge-visible { pointer-events: none; }
 .edge-hit { pointer-events: stroke; cursor: pointer; }
-.edge [role="button"]:focus-visible { outline: none; }
-.edge [role="button"]:focus-visible .edge-visible { stroke: #2878e8; stroke-width: 4; }
+.edge > g[role="button"]:focus { outline: none; }
+.edge-focus-outline { stroke: none; stroke-width: 6; pointer-events: none; }
+.edge.selected .edge-focus-outline, .edge[data-located] .edge-focus-outline,
+.edge > g[role="button"]:focus-visible .edge-focus-outline { stroke: #2878e8; }
 .edge-label-host { overflow: visible; pointer-events: auto; }
 .edge-label { width: 256px; padding: 10px 14px; border: 2px solid #d5dfed; border-radius: 8px; background: white; color: #000; box-shadow: 0 3px 12px #30476f1a; font: 16px/1.7 system-ui, sans-serif; }
 .edge-label.selected, .edge-label.editing { border-color: #2878e8; }
@@ -67,6 +69,11 @@ button:disabled { opacity: .4; cursor: default; }
 .zoom-value { min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
 .warnings { max-width: 100%; max-height: 110px; overflow: auto; padding: 12px 18px; font-size: 13px; line-height: 1.6; }
 .node { position: absolute; width: max-content; min-width: 12rem; max-width: 30rem; height: auto; aspect-ratio: 4 / 3; border: 2px solid #b4d1fb; border-radius: 14px; background: white; overflow: hidden; box-shadow: 0 5px 20px #30476f12; }
+.node-footprint {
+  position: absolute;
+  background: linear-gradient(145deg, rgb(35 38 42 / 12%), rgb(35 38 42 / 21%));
+  filter: blur(8px);
+}
 .node[data-selected], .node.focused, .node[data-located], .node[data-connection-start] { outline: 4px solid #2878e8; }
 .node.expanded { min-width: 0; max-width: none; aspect-ratio: auto; z-index: 2; border-color: #8db9f4; box-shadow: 0 28px 72px #152b4b40, 0 8px 24px #152b4b26, 0 0 0 1px #ffffffb3; }
 .node.expanded .node-content { position: relative; max-height: calc(var(--reader-height) - 4px); }
@@ -111,9 +118,12 @@ button:disabled { opacity: .4; cursor: default; }
 .node-body > .field { overflow: visible; overflow-wrap: anywhere; }
 .field { min-height: 0; overflow: auto; padding: 12px 16px; font-size: var(--card-text-size, 16px); line-height: 1.7; }
 .field.title { background: #b4d1fb; padding: 10px 46px 10px 16px; flex: 0 0 auto; max-height: 40%; font-size: var(--card-title-size, 20px); font-weight: 600; line-height: 1.4; }
-/* Let the visible fields size the collapsed default card at its actual wrap width. */
+/* Measure the same wrapped preview in edit and read modes. A textarea's intrinsic
+   width or minimum line height must not move the outline after closing the reader. */
 .node[data-shape="round-rect"]:not(.expanded) { aspect-ratio: auto; }
-.node[data-shape="round-rect"]:not(.expanded) .node-content { position: relative; display: block; }
+.node[data-shape="round-rect"]:not(.expanded) .node-sizing { width: auto; height: auto; max-height: none; }
+.node[data-shape="round-rect"]:not(.expanded) .node-sizing .title { max-height: 10rem; }
+.node[data-shape="round-rect"]:not(.expanded) .node-sizing .card { max-height: 24rem; padding-bottom: 1lh; }
 .node[data-shape="round-rect"]:not(.expanded) .node-heading { max-height: 10rem; }
 .node[data-shape="round-rect"]:not(.expanded) .node-body { max-height: 24rem; }
 .node[data-shape="round-rect"]:not(.expanded) .node-body > .card { padding-bottom: 1lh; }

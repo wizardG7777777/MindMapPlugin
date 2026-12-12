@@ -1,5 +1,5 @@
 import { parse, type DefaultTreeAdapterMap } from 'parse5';
-import { FORMAT, validDirection, validEdgeDirection, validFormat, LIMITS, validZoom, length, blank, type Diagnostic } from './model.ts';
+import { FORMAT, validDirection, validEdgeDirection, validFormat, LIMITS, parsePort, validZoom, length, blank, type Diagnostic } from './model.ts';
 type Node = DefaultTreeAdapterMap['node'];
 type Element = DefaultTreeAdapterMap['element'];
 const element = (n: Node): n is Element => 'tagName' in n;
@@ -62,6 +62,12 @@ export function checkSource(source: string) {
       if (li.tagName !== 'li' || anchors.length !== 1 || anchors[0].tagName !== 'a') { warn(id, 'links', '每条关系需要 li 内唯一的 a。'); continue; }
       const a = anchors[0], edgeId = attr(a, 'id') ?? '(无标识边)';
       if (!attr(a, 'id')) warn(id, 'links.id', '缺少边标识。');
+      const fixed = (attr(a, 'data-fixed') ?? '').split(/\s+/).filter(Boolean);
+      if (fixed.some(end => end !== 'start' && end !== 'end')) warn(edgeId, 'data-fixed', '只接受 start 与 end。');
+      for (const end of ['start', 'end']) {
+        const raw = attr(a, 'data-' + end);
+        if ((raw !== undefined || fixed.includes(end)) && !parsePort(raw)) warn(edgeId, 'data-' + end, '需要两个有效的 0–1 局部坐标。');
+      }
       const direction = attr(a, 'data-direction');
       if (!validEdgeDirection(version, direction)) warn(edgeId, 'data-direction', '连线方向与格式不符。');
       inspectText(a, `${id} ${direction === 'undirected' ? '—' : '→'} ${edgeId}`, index + 1, 'label');
