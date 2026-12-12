@@ -40,7 +40,7 @@ export async function checkEdgeDismissal(page: Page, id: string) {
   await label.focus();
   await page.keyboard.press('Shift+Tab');
   assert.ok(await button.evaluate(el => el === document.activeElement && el.matches(':focus-visible')));
-  assert.equal(await edge.locator('.edge-visible').evaluate(el => getComputedStyle(el).strokeWidth), '4px');
+  assert.equal(await edge.locator('.edge-focus-outline').evaluate(el => getComputedStyle(el).stroke), 'rgb(40, 120, 232)');
   await page.keyboard.press('Enter');
   assert.equal(await button.getAttribute('aria-pressed'), 'true');
   await page.keyboard.press('F2');

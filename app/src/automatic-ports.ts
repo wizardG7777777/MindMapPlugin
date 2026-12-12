@@ -1,5 +1,5 @@
 import type { Edge, Graph, Point, Shape } from './model.ts';
-import { fixedOutlinePort } from './edge-tools.ts';
+import { fixedOutlinePort, nearestNodePort } from './edge-tools.ts';
 import type { Bounds, Size } from './node-position.ts';
 
 export interface NodeGeometry extends Bounds { shape: Shape }
@@ -65,6 +65,147 @@ function choosePorts(edge: Edge, a: NodeGeometry, b: NodeGeometry, outsideLane?:
     end: fixed.end ?? cardinalPorts(b.shape)[side], outsideLane };
 }
 
+type Attachment = { source: NodeGeometry; edge: Edge; end: 'start' | 'end'; pair: PortPair };
+
+const PORT_GAP = 24;
+
+const faceNormals: Point[] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+const MIN_APPROACH_ANGLE = Math.PI / 8;
+
+function contourSide([x, y]: Point) {
+  return Math.abs(x - .5) > Math.abs(y - .5) ? (x > .5 ? 1 : 3) : (y > .5 ? 2 : 0);
+}
+
+/** Coordinate distinct incoming sources before spacing individual arrows on each face. */
+function chooseIncomingFaces(box: NodeGeometry, ends: Attachment[]) {
+  if (ends.length < 2) return;
+  const byFace = faceNormals.map(() => new Map<NodeGeometry, Attachment[]>());
+  const occupied = new Set<number>();
+  for (const item of ends) {
+    const side = contourSide(item.pair[item.end]);
+    occupied.add(side);
+    if (item.end !== 'end' || item.source === box) continue;
+    const sources = byFace[side];
+    const group = sources.get(item.source) ?? [];
+    group.push(item);
+    sources.set(item.source, group);
+  }
+  const ports = cardinalPorts(box.shape);
+  for (const [side, sources] of byFace.entries()) {
+    if (sources.size < 2) continue;
+    const [nx, ny] = faceNormals[side];
+    const approaches = Array.from(sources, ([source, items]) => {
+      const dx = source.x + source.width / 2 - box.x - box.width / 2;
+      const dy = source.y + source.height / 2 - box.y - box.height / 2;
+      const angle = Math.atan2(nx * dy - ny * dx, nx * dx + ny * dy);
+      const locked = items.some(({ edge, pair }) => edge.fixedEnd || pair.outsideLane);
+      return { items, source, angle, locked };
+    });
+    // Preserve existing pins and return lanes, then give the most direct arrival
+    // its original face. Source coordinates break angle ties independently of DOM order.
+    approaches.sort((a, b) => Number(b.locked) - Number(a.locked) || Math.abs(a.angle) - Math.abs(b.angle)
+      || a.source.x - b.source.x || a.source.y - b.source.y);
+    const direct = approaches[0];
+    for (const approach of approaches.slice(1)) {
+      const { angle, items, locked } = approach;
+      if (locked || Math.abs(angle) < MIN_APPROACH_ANGLE || Math.abs(angle - direct.angle) < MIN_APPROACH_ANGLE) continue;
+      const adjacent = (side + Math.sign(angle) + 4) % 4;
+      if (occupied.has(adjacent)) continue;
+      const [ax, ay] = faceNormals[adjacent], end = ports[adjacent];
+      // A candidate must be reachable from outside its face with the existing start.
+      const facesSource = items.every(({ pair, source }) =>
+        ax * (source.x + pair.start[0] * source.width - box.x - end[0] * box.width) +
+        ay * (source.y + pair.start[1] * source.height - box.y - end[1] * box.height) > 0);
+      if (!facesSource) continue;
+      for (const item of items) item.pair.end = end;
+      occupied.add(adjacent);
+    }
+  }
+}
+
+/** Sample in graph units, projecting the bounding rectangle onto the actual outline.
+ * Convex card shapes include sloped sides, rounded corners and circular arcs. */
+function outlineCandidates(box: NodeGeometry, count: number): Point[] {
+  const points: Point[] = [];
+  const corners: Point[] = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  for (let side = 0; side < 4; side++) {
+    const a = corners[side], b = corners[(side + 1) % 4];
+    const steps = Math.max(Math.ceil((side % 2 ? box.height : box.width) / 4), count);
+    for (let i = 0; i < steps; i++) {
+      const x = (a[0] + (b[0] - a[0]) * i / steps) * box.width;
+      const y = (a[1] + (b[1] - a[1]) * i / steps) * box.height;
+      points.push(nearestNodePort(box, box.shape, { x, y }));
+    }
+  }
+  return points;
+}
+
+function spreadAttachments(box: NodeGeometry, ends: Attachment[]) {
+  if (ends.length < 2) return;
+  const occupied: Point[] = [], automatic: Attachment[] = [], crowded: Attachment[] = [];
+  for (const item of ends) {
+    const fixed = item.end === 'start' ? item.edge.fixedStart : item.edge.fixedEnd;
+    if (fixed) occupied.push(item.pair[item.end]);
+    else automatic.push(item);
+  }
+  const distance = (a: Point, b: Point) => Math.hypot((a[0] - b[0]) * box.width, (a[1] - b[1]) * box.height);
+  automatic.sort((a, b) => a.edge.id < b.edge.id ? -1 : a.edge.id > b.edge.id ? 1 : 0);
+  for (const item of automatic) {
+    const port = item.pair[item.end];
+    if (occupied.some(p => distance(p, port) < PORT_GAP)) crowded.push(item);
+    else occupied.push(port);
+  }
+  if (!crowded.length) return;
+  const slots = outlineCandidates(box, ends.length).map(point => ({
+    point, clearance: occupied.reduce((min, p) => Math.min(min, distance(p, point)), Infinity),
+  }));
+  for (const item of crowded) {
+    const origin = item.pair[item.end];
+    let best = slots[0], bestCost = Infinity, bestClearance = -1;
+    for (const slot of slots) {
+      const clearance = Math.min(PORT_GAP, slot.clearance), cost = distance(origin, slot.point);
+      // Use the same world-facing tie break at both ends of parallel edges so their
+      // displaced paths do not cross merely because opposite sides run in reverse.
+      const tied = Math.abs(cost - bestCost) < 1e-7;
+      const first = slot.point[1] < best.point[1] || (slot.point[1] === best.point[1] && slot.point[0] > best.point[0]);
+      if (clearance > bestClearance || (clearance === bestClearance && (tied ? first : cost < bestCost))) {
+        best = slot; bestCost = cost; bestClearance = clearance;
+      }
+    }
+    item.pair[item.end] = best.point;
+    for (const slot of slots) slot.clearance = Math.min(slot.clearance, distance(best.point, slot.point));
+  }
+}
+
+function allocatePorts(graph: Graph, geometry: Map<string, NodeGeometry>, previous: PortSnapshot): PortSnapshot {
+  const pairs: PortSnapshot = new Map(), lanes = returnLanes(graph);
+  const endsByNode = new Map<string, Attachment[]>();
+  for (const source of graph.nodes) for (const edge of source.edges) {
+    const a = geometry.get(source.id), b = geometry.get(edge.target);
+    if (!a || !b) continue;
+    const preferred = previous.get(edge.id) ?? (edge.start && edge.end ? { start: edge.start, end: edge.end } : undefined);
+    const loopPort = (end: 'start' | 'end') => {
+      const point = edge[end];
+      if (!point) return cardinalPorts(a.shape)[end === 'start' ? 1 : 3];
+      if (end === 'start' ? edge.fixedStart : edge.fixedEnd) return fixedOutlinePort(a, a.shape, point);
+      return nearestNodePort(a, a.shape, { x: a.width * point[0], y: a.height * point[1] });
+    };
+    const pair = source.id === edge.target
+      ? { start: loopPort('start'), end: loopPort('end') }
+      : choosePorts(edge, a, b, lanes.get(edge.id), preferred);
+    pairs.set(edge.id, pair);
+    for (const end of ['start', 'end'] as const) {
+      const id = end === 'start' ? source.id : edge.target;
+      const ends = endsByNode.get(id) ?? [];
+      ends.push({ source: a, edge, end, pair });
+      endsByNode.set(id, ends);
+    }
+  }
+  for (const [id, ends] of endsByNode) chooseIncomingFaces(geometry.get(id)!, ends);
+  for (const [id, ends] of endsByNode) spreadAttachments(geometry.get(id)!, ends);
+  return pairs;
+}
+
 /** Display attachments are frozen throughout a node gesture. Coordinates still follow
  * the nodes; only the choice of sides waits for the final measured, collision-free layout.
  * Floating reading geometry is intentionally kept outside the source document.
@@ -76,15 +217,7 @@ export class AutomaticPorts {
   restore(snapshot: PortSnapshot) { this.pairs = structuredClone(snapshot); }
   sync(graph: Graph, geometry: Map<string, NodeGeometry>, dragging = false): boolean {
     if (dragging) return false;
-    const next: PortSnapshot = new Map(), lanes = returnLanes(graph);
-    for (const source of graph.nodes) for (const edge of source.edges) {
-      // A self-loop has no relative node direction. Keep its explicit ports and outside route.
-      if (source.id === edge.target) continue;
-      const a = geometry.get(source.id), b = geometry.get(edge.target);
-      if (!a || !b) continue;
-      const preferred = this.pairs.get(edge.id) ?? (edge.start && edge.end ? { start: edge.start, end: edge.end } : undefined);
-      next.set(edge.id, choosePorts(edge, a, b, lanes.get(edge.id), preferred));
-    }
+    const next = allocatePorts(graph, geometry, this.pairs);
     const changed = next.size !== this.pairs.size || [...next].some(([id, pair]) => !this.pairs.has(id) || !samePair(pair, this.pairs.get(id)!));
     this.pairs = next;
     return changed;
@@ -93,11 +226,12 @@ export class AutomaticPorts {
 
 /** Save the settled base layout, never temporary expanded-card positions or sizes. */
 export function graphWithAutomaticPorts(graph: Graph, geometry: Map<string, NodeGeometry>, preferred: PortSnapshot): Graph {
-  const lanes = returnLanes(graph);
+  const pairs = allocatePorts(graph, geometry, preferred);
   return { ...graph, nodes: graph.nodes.map(source => ({ ...source, edges: source.edges.map(edge => {
-    const a = geometry.get(source.id), b = geometry.get(edge.target);
-    if (!a || !b || source.id === edge.target) return { ...edge };
-    const pair = choosePorts(edge, a, b, lanes.get(edge.id), preferred.get(edge.id) ?? (edge.start && edge.end ? { start: edge.start, end: edge.end } : undefined));
+    const pair = pairs.get(edge.id);
+    // Self-loop coordinates are the original candidate positions. Reopen derives the
+    // same spacing from them, even when the source is a legacy loop with explicit ports.
+    if (!pair || source.id === edge.target) return { ...edge };
     return { ...edge, start: [...pair.start], end: [...pair.end] };
   }) })) };
 }

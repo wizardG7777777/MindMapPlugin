@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
+import { edgeColor } from './edge-crossings.ts';
 import { AutoTextarea } from './auto-textarea.tsx';
 import { pasteEdgeLabel, type EdgeLabelLayout } from './edge-label.ts';
 import { blank, length } from './model.ts';
@@ -63,8 +64,8 @@ function EdgeLabel({ id, layout, pathKey, path, value, selected, editing, obstac
   </foreignObject>;
 }
 
-export function EdgeView({ id, kind, path, title, scale, selected, located, editing, value, layout, obstacles, onSelect, onEdit, onChange, onComposition, onReveal }: {
-  id: string; kind: string; path: string; title: string; scale: number; selected: boolean; located?: boolean; editing: boolean;
+export function EdgeView({ id, kind, path, color, title, scale, selected, located, editing, value, layout, obstacles, onSelect, onEdit, onChange, onComposition, onReveal }: {
+  id: string; kind: string; path: string; color: number; title: string; scale: number; selected: boolean; located?: boolean; editing: boolean;
   value: string; layout: EdgeLabelLayout; obstacles: Bounds[]; onSelect(): void; onEdit(): void; onChange(value: string): void;
   onComposition(active: boolean, value: string): void; onReveal(bounds: Bounds): void;
 }) {
@@ -77,8 +78,9 @@ export function EdgeView({ id, kind, path, title, scale, selected, located, edit
         if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); onSelect(); }
         if (event.key === 'F2') { event.preventDefault(); event.stopPropagation(); onEdit(); }
       }}>
-      <path ref={line} className="edge-visible" d={path} fill="none" stroke={selected || located ? '#2878e8' : '#627ba5'} strokeWidth={selected || located ? 4 : 2}
-        markerEnd={selected || located ? 'url(#mm-arrow-selected)' : 'url(#mm-arrow)'} />
+      <path className="edge-focus-outline" d={path} fill="none" aria-hidden="true" />
+      <path ref={line} className="edge-visible" d={path} fill="none" stroke={edgeColor(color)} strokeWidth={2}
+        markerEnd={`url(#mm-arrow-${color})`} />
       <path className="edge-hit" d={path} fill="none" stroke="transparent" strokeWidth={12 / scale} />
     </g>
     {(editing || !blank(value)) && <EdgeLabel id={id} layout={layout} pathKey={path} path={line} value={value} selected={selected} editing={editing}

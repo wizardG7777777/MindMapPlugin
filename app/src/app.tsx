@@ -24,6 +24,7 @@ import { chooseNodeShape, createNode, NODE_SHAPES, nodeSidePort } from './node-t
 import { changeEdgeKind, connectEndpoint, reconnectEdge, undoReconnect, type EdgeEnd, type Reconnection, edgePath, findEdge, fixedOutlinePort, nearestNodePort, type Endpoint, type ConnectionDraft } from './edge-tools.ts';
 import { AutomaticPorts, graphWithAutomaticPorts, connectionGeometry, type PortSnapshot } from './automatic-ports.ts';
 import { shapeLayoutStyle } from './shape-layout.ts';
+import { EdgeCrossings, edgeColor } from './edge-crossings.ts';
 import { bezierLanes } from './bezier-routing.ts';
 import { changeEdgeLabel, EdgeLabelLayout } from './edge-label.ts';
 import { EdgeEndpoints, type EndpointPreview } from './edge-endpoints.tsx';
@@ -158,6 +159,8 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const sliderDragging = React.useRef(false);
   const zoomGesture = React.useRef<{ kind: 'slider' | 'wheel'; undo: Undo; time: number } | null>(null);
   const portLayout = React.useRef(new AutomaticPorts());
+  const crossings = React.useRef(new EdgeCrossings());
+  const [edgeColors, setEdgeColors] = useState(new Map<string, number>());
   const dragOrigin = React.useRef<{ id: string; previous: Position; offset: Position; floating: boolean; ports: PortSnapshot } | null>(null);
   const updateView = (next: View) => { fittedViewport.current = null; if (menuRef.current) closeMenu(); viewRef.current = next; setView(next); };
   const state = React.useRef({ graph: null as Graph | null, draft: null as Draft | null, focus: null as string | null,
@@ -195,6 +198,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     pendingLayoutUndo.current = null; layoutAnchor.current = null; expandedFootprints.current.clear(); floatingOffsets.current.clear();
     pendingPlacement.current = null; pendingCopyPlacement.current = null; pendingTitleFocus.current = null;
     portLayout.current.restore(new Map());
+    crossings.current = new EdgeCrossings();
     updateEdgeSelection(null); updateConnection(null);
   };
   const forceRefresh = (handle: SessionHandle, reason: string) => {
@@ -282,6 +286,15 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       fittedViewport.current = { width, height };
     }
 
+  });
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const paths = canvas.querySelectorAll<SVGPathElement>('.edge-visible');
+    const colors = crossings.current.update(Array.from(paths, measure => ({
+      id: measure.closest('g.edge')!.getAttribute('data-edge-id')!, path: measure.getAttribute('d')!, measure,
+    })));
+    if (colors !== edgeColors) setEdgeColors(colors);
   });
   useLayoutEffect(() => {
     const id = pendingTitleFocus.current;
@@ -1147,8 +1160,9 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       {marquee && <div className="node-marquee" aria-hidden="true" style={{ left: marquee.x, top: marquee.y, width: marquee.width, height: marquee.height }} />}
       <div className="world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`, visibility: fitAfterMeasure.current ? 'hidden' : 'visible' }}>
         <svg className="edges" aria-label="图连线"><defs>
-          <marker id="mm-arrow" viewBox="0 0 8 8" markerWidth="16" markerHeight="16" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L8,4 L0,8" fill="#627ba5" /></marker>
-          <marker id="mm-arrow-selected" viewBox="0 0 8 8" markerWidth="16" markerHeight="16" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L8,4 L0,8" fill="#2878e8" /></marker>
+          {[...new Set([0, ...edgeColors.values()])].map(color => <marker key={color} id={`mm-arrow-${color}`} viewBox="0 0 8 8" markerWidth="16" markerHeight="16" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M0,0 L8,4 L0,8" fill={edgeColor(color)} />
+          </marker>)}
         </defs>
           {graph?.nodes.flatMap(owner => owner.edges.map(e => {
             const preview = endpointPreview?.edgeId === e.id ? endpointPreview : null;
@@ -1167,7 +1181,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
             const x2 = target.x + end.x, y2 = target.y + end.y;
             const path = edgePath(e.kind, { x: x1, y: y1 }, { x: x2, y: y2 }, { x: n.x, y: n.y, ...sourceSize }, { x: target.x, y: target.y, ...targetSize }, n.id === target.id, lanes.get(e.id) ?? 0, ports?.outsideLane);
             const selected = selectedEdgeId === e.id;
-            return <React.Fragment key={e.id}><EdgeView id={e.id} kind={e.kind} path={path} title={`连线 ${n.title} → ${target.title}；双击或按 F2 编辑说明`}
+            return <React.Fragment key={e.id}><EdgeView id={e.id} kind={e.kind} path={path} color={edgeColors.get(e.id) ?? 0} title={`连线 ${n.title} → ${target.title}；双击或按 F2 编辑说明`}
               scale={view.scale} selected={selected} located={currentHit?.id === e.id} editing={edgeDraft.current?.id === e.id}
               value={edgeDraft.current?.id === e.id ? edgeDraft.current.value : e.label}
               layout={labelLayout.current} obstacles={labelObstacles}
