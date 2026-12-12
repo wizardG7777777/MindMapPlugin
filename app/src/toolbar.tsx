@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from 'react';
-import type { Edge, Shape } from './model.ts';
+import type { Direction, Edge, Shape } from './model.ts';
 import { NODE_SHAPES, toolbarMenuState, type SubmenuState, type SubmenuEvent } from './node-tools.ts';
-import { LINE_KINDS } from './edge-tools.ts';
+import { LINE_KINDS, type DirectionChoice } from './edge-tools.ts';
 import { shapeLayout } from './shape-layout.ts';
 
 export function ShapeIcon({ shape }: { shape: Shape }) {
@@ -13,15 +13,30 @@ export function ShapeIcon({ shape }: { shape: Shape }) {
   </svg>;
 }
 
-export function LineIcon({ kind }: { kind: Edge['kind'] }) {
+export function LineIcon({ kind, direction }: { kind: Edge['kind']; direction?: Direction }) {
   return <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false">
     <path d={kind === 'bezier' ? 'M4 22C4 10 14 7 24 7' : kind === 'orthogonal' ? 'M4 22H13V7H24' : 'M3 23 25 5'} />
-    <path d={kind === 'straight' ? 'M19 3 25 5 23 11' : 'M20 3 24 7 20 11'} />
+    {direction !== 'undirected' && <path d={kind === 'straight' ? 'M19 3 25 5 23 11' : 'M20 3 24 7 20 11'} />}
   </svg>;
 }
 
-function ToolMenu({ enabled, label, heading, context, selected, options, icon, stage, active, menu, dispatch, onChoose }: {
-  enabled: boolean; label: string; heading: string; context: string; selected?: string;
+export interface DirectionOptions { value: Direction; ends?: [string, string] }
+export function DirectionPicker({ options: { value, ends }, onChoose }: {
+  options: DirectionOptions; onChoose(choice: DirectionChoice): void;
+}) {
+  const option = (choice: DirectionChoice, title: string) =>
+    <button role="menuitemradio" aria-checked={value === choice} title={title} onClick={() => onChoose(choice)}>
+      <span>{title}</span>{choice === value && <span aria-hidden="true">✓</span>}
+    </button>;
+  return <div role="group" aria-label={ends ? '连线方向' : '新连线默认方向'} className="direction-options">
+    {option('undirected', '无向')}
+    {option('directed', ends ? `${ends[0]} → ${ends[1]}` : '有向')}
+    {ends && option('reverse', ends[0] === ends[1] ? '反向连接（交换端点）' : `${ends[1]} → ${ends[0]}`)}
+  </div>;
+}
+
+function ToolMenu({ extra, enabled, label, heading, context, selected, options, icon, stage, active, menu, dispatch, onChoose }: {
+  extra?: React.ReactNode; enabled: boolean; label: string; heading: string; context: string; selected?: string;
   options: { value: string; label: string; icon: React.ReactNode }[]; icon: React.ReactNode; stage?: string; active?: boolean;
   menu: SubmenuState; dispatch: (event: SubmenuEvent) => void; onChoose: (value: string) => void;
 }) {
@@ -47,7 +62,7 @@ function ToolMenu({ enabled, label, heading, context, selected, options, icon, s
     place(); window.addEventListener('resize', place);
     if (keyboardEntry.current) { keyboardEntry.current = false; panel.current?.querySelector<HTMLButtonElement>('button')?.focus(); }
     return () => window.removeEventListener('resize', place);
-  }, [open]);
+  }, [open, context]);
   const dismiss = () => { dispatch('dismiss'); trigger.current?.focus(); };
   return <div ref={region} className="node-tool" onPointerEnter={event => { if (enabled && event.pointerType !== 'touch') dispatch('enter'); }}
       onPointerLeave={() => dispatch('leave')}
@@ -75,6 +90,7 @@ function ToolMenu({ enabled, label, heading, context, selected, options, icon, s
             if (event.key === 'End') next = items.length - 1;
             if (next !== undefined) { event.preventDefault(); items[next]?.focus(); }
           }}>
+            {extra}
             {options.map(option => <button key={option.value} role="menuitemradio" aria-checked={selected === option.value}
               onClick={() => onChoose(option.value)}>{option.icon}<span>{option.label}</span>
               {selected === option.value && <span className="shape-check" aria-hidden="true">✓</span>}</button>)}
@@ -84,12 +100,14 @@ function ToolMenu({ enabled, label, heading, context, selected, options, icon, s
     </div>;
 }
 
-export function Toolbar({ enabled, contextMenuOpen = false, selectedShape, selectedLine, drawingLine, onShape, onLine, onOpen, onSave }: {
+export function Toolbar({ direction, onDirection, enabled, contextMenuOpen = false, selectedShape, selectedLine, drawingLine, onShape, onLine, onOpen, onSave }: {
+  direction?: DirectionOptions; onDirection(choice: DirectionChoice): void;
   enabled: boolean; contextMenuOpen?: boolean; selectedShape?: Shape; selectedLine?: Edge['kind']; drawingLine?: { kind: Edge['kind']; hasStart: boolean };
   onShape: (shape: Shape) => void; onLine: (kind: Edge['kind']) => void; onOpen: () => void; onSave: () => void;
 }) {
   const [menu, dispatch] = useReducer(toolbarMenuState, { tool: null, mode: 'closed' });
   useEffect(() => { if (contextMenuOpen && menu.tool) dispatch({ tool: menu.tool, event: 'dismiss' }); }, [contextMenuOpen, menu.tool]);
+  const neutral = direction?.value === 'undirected';
   return <nav className="toolbar" aria-label="图工具栏">
     <button className="tool-button" aria-label="打开其他图" onClick={onOpen}>
       <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 22V6h8l3 3h10v4M3 22l4-9h19l-4 9Z" /></svg><span>打开</span>
@@ -102,11 +120,15 @@ export function Toolbar({ enabled, contextMenuOpen = false, selectedShape, selec
       selected={selectedShape} icon={<ShapeIcon shape={selectedShape ?? 'round-rect'} />}
       options={NODE_SHAPES.map(shape => ({ ...shape, icon: <ShapeIcon shape={shape.value} /> }))}
       menu={menu.tool === 'node' ? menu.mode : 'closed'} dispatch={event => dispatch({ tool: 'node', event })} onChoose={value => onShape(value as Shape)} />
-    <ToolMenu enabled={enabled && !contextMenuOpen} label="连线" heading="连线类型" context={selectedLine ? '更改选中连线' : drawingLine?.hasStart ? '请点击终点；Esc 取消' : '选定线型，再依次点击起点和终点'}
-      selected={selectedLine ?? drawingLine?.kind} icon={<LineIcon kind={selectedLine ?? drawingLine?.kind ?? 'bezier'} />}
-      active={!!drawingLine || !!selectedLine} stage={drawingLine ? drawingLine.hasStart ? '选终点' : '选起点' : undefined}
-      options={LINE_KINDS.map(kind => ({ ...kind, icon: <LineIcon kind={kind.value} /> }))}
-      menu={menu.tool === 'edge' ? menu.mode : 'closed'} dispatch={event => dispatch({ tool: 'edge', event })} onChoose={value => onLine(value as Edge['kind'])} />
+    <ToolMenu enabled={enabled && !contextMenuOpen} label="连线" heading={selectedLine ? '修改连线' : '新建连线'}
+      extra={direction && <DirectionPicker options={direction} onChoose={onDirection} />}
+      context={selectedLine ? '分别选择方向和线型' : drawingLine?.hasStart ? (neutral ? '选择另一个节点' : '选择终点') : direction ? '选择默认方向，再点线型开始' : '选择线型，再依次点击起点和终点'}
+      selected={selectedLine ?? drawingLine?.kind} icon={<LineIcon direction={direction?.value} kind={selectedLine ?? drawingLine?.kind ?? 'bezier'} />}
+      active={!!drawingLine || !!selectedLine} stage={drawingLine ? (neutral ? (drawingLine.hasStart ? '选另一端' : '选一端') : drawingLine.hasStart ? '选终点' : '选起点') : undefined}
+      options={LINE_KINDS.map(kind => ({ ...kind, icon: <LineIcon direction={direction?.value} kind={kind.value} /> }))}
+      menu={menu.tool === 'edge' ? menu.mode : 'closed'} dispatch={event => dispatch({ tool: 'edge', event })} onChoose={value => {
+        onLine(value as Edge['kind']); dispatch({ tool: 'edge', event: 'dismiss' });
+      }} />
   </nav>;
 }
 

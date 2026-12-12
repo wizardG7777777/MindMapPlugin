@@ -29,6 +29,7 @@ body > section.map { display: none; }
 .edge-label.preview { cursor: pointer; }
 .edge-label.preview:not(.selected) { border-color: transparent; background: transparent; box-shadow: none; color: #000; text-align: center; }
 .edge-label-text { min-height: 1.7em; white-space: pre-wrap; overflow-wrap: anywhere; }
+.edge-label.preview:not(.selected) .edge-label-text { paint-order: stroke fill; -webkit-text-stroke: 5px #fafafa; }
 .edge-label-text:focus-visible { outline: 2px solid #2878e8; outline-offset: 3px; }
 .edge-label textarea { display: block; width: 100%; min-height: 1.7em; padding: 0; border: 0; outline: none; resize: none; overflow: hidden; color: inherit; background: transparent; font: inherit; overflow-wrap: anywhere; }
 .edge-label textarea::placeholder { color: #718099; }
@@ -49,6 +50,10 @@ button { color: #222; background: white; border: 0; cursor: pointer; font: inher
 .node-menu-heading { font-size: 14px; font-weight: 600; padding: 3px 6px; }
 .node-menu-context { font-size: 12px; color: #66758a; padding: 0 6px 8px; }
 .node-submenu button { display: flex; align-items: center; width: 100%; min-height: 42px; gap: 10px; padding: 7px; border-radius: 7px; text-align: left; font-size: 14px; }
+.direction-options { display: flex; flex-direction: column; border-bottom: 1px solid #dfe5ec; padding-bottom: 6px; margin-bottom: 6px; }
+.direction-options button { justify-content: space-between; }
+.direction-options button span:first-child { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.direction-options button span:last-child:not(:first-child) { color: #2465bd; }
 .node-submenu button:hover, .node-submenu button:focus-visible { background: #f0f5fc; }
 .node-submenu button[aria-checked="true"] { background: #e8f1ff; color: #2465bd; }
 .shape-check { margin-left: auto; }
@@ -169,6 +174,6 @@ button:disabled { opacity: .4; cursor: default; }
 .graph-search output { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .graph-search button { background: transparent; border: 0; border-radius: 5px; color: inherit; font-size: 16px; min-width: 26px; min-height: 26px; cursor: pointer; }
 .graph-search button:hover:enabled, .navigation-tools button:hover:enabled { background: #eef5ff; }
-.edge[data-located] .edge-label.preview { border-color: #2878e8; }
+[data-edge-id][data-located] .edge-label.preview { border-color: #2878e8; }
 
 .node-marquee { position: fixed; z-index: 4; pointer-events: none; border: 1px solid #2878e8; background: rgb(40 120 232 / 10%); }

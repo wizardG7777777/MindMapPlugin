@@ -4,7 +4,7 @@ import { constants, accessSync, closeSync, fstatSync, fsyncSync, fchmodSync, ope
 import { createServer } from 'node:http';
 import { basename, dirname, extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { parseGraph, RELEASE, serializeGraph } from '../src/model.ts';
+import { parseGraph, LEGACY_RELEASE, RELEASE, serializeGraph } from '../src/model.ts';
 
 const digest = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
 
@@ -28,11 +28,14 @@ export async function bindFile(input: string) {
         revision: '"' + digest(bytes) + ':' + after.mtimeMs + '"' };
     } finally { closeSync(fd); }
   }
-  const original = parseGraph(snapshot().source).graph;
-  if (!original || original.resources.scripts.length !== 1 ||
-      !original.resources.scripts[0].endsWith(`runtime/${RELEASE}/app.js`)) {
-    throw new Error('此文件未引用当前版本的 MindMap 编辑器。');
+  const { graph: original, diagnostics } = parseGraph(snapshot().source);
+  if (!original) throw new Error(diagnostics.map(d => d.object + ' ' + d.message).join(' '));
+  const releases = original.format ? [RELEASE] : [RELEASE, LEGACY_RELEASE];
+  if (original.resources.scripts.length !== 1 || !releases.some(version =>
+    original.resources.scripts[0].endsWith(`runtime/${version}/app.js`))) {
+    throw new Error('图文件与 MindMap 运行资源版本不匹配。');
   }
+  const format = original.format;
   const references = JSON.stringify(original.resources);
   const fileURL = pathToFileURL(path);
   const encodedFile = encodeURIComponent(fileURL.href);
@@ -41,7 +44,7 @@ export async function bindFile(input: string) {
   const temp = join(dirname(path), '.mindmap-' + digest(basename(path)).slice(0, 24) + '.saving');
   function replace(source: string, expected: string) {
     const graph = parseGraph(source, false);
-    if (!graph.graph || graph.diagnostics.length || JSON.stringify(graph.graph.resources) !== references ||
+    if (!graph.graph || graph.graph.format !== format || graph.diagnostics.length || JSON.stringify(graph.graph.resources) !== references ||
         serializeGraph(graph.graph) !== source) return 422;
     const fd = openSync(temp, 'wx', 0o600);
     let moved = false;

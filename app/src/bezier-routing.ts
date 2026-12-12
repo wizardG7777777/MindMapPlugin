@@ -5,33 +5,46 @@ import type { Position } from './node-position.ts';
  * opposite sides. Stable edge IDs prevent a redraw or source reorder from swapping arcs.
  */
 export function bezierLanes(graph: Graph): Map<string, number> {
-  const groups = new Map<string, { forward: Edge[]; reverse: Edge[] }>();
+  return bezierLayout(graph).lanes;
+}
+
+export function bezierLayout(graph: Graph) {
+  const mixed = new Set<string>();
+  const groups = new Map<string, { forward: Edge[]; reverse: Edge[]; neutral: { edge: Edge; sign: number }[] }>();
   for (const source of graph.nodes) for (const edge of source.edges) {
     if (edge.kind !== 'bezier' || edge.target === source.id) continue;
     const forward = source.id < edge.target;
     const key = JSON.stringify(forward ? [source.id, edge.target] : [edge.target, source.id]);
     let group = groups.get(key);
-    if (!group) { group = { forward: [], reverse: [] }; groups.set(key, group); }
-    group[forward ? 'forward' : 'reverse'].push(edge);
+    if (!group) { group = { forward: [], reverse: [], neutral: [] }; groups.set(key, group); }
+    if (edge.direction === 'undirected') group.neutral.push({ edge, sign: forward ? 1 : -1 });
+    else group[forward ? 'forward' : 'reverse'].push(edge);
   }
   const lanes = new Map<string, number>();
   for (const group of groups.values()) {
+    // Center undirected lanes in canonical node order. Convert to path-relative signs
+    // only after allocation, so swapping endpoints never moves another curve.
+    const count = group.neutral.length;
+    group.neutral.sort((a, b) => a.edge.id < b.edge.id ? -1 : a.edge.id > b.edge.id ? 1 : 0);
+    group.neutral.forEach(({ edge, sign }, i) => lanes.set(edge.id, (i - (count - 1) / 2) * sign || 0));
     const reciprocal = !!group.forward.length && !!group.reverse.length;
     for (const edges of [group.forward, group.reverse]) {
       edges.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-      edges.forEach((edge, index) => lanes.set(edge.id, reciprocal ? index + 1 : index - (edges.length - 1) / 2));
+      edges.forEach((edge, index) => {
+        if (count) mixed.add(edge.id);
+        lanes.set(edge.id, count ? index + (count + 1) / 2 : reciprocal ? index + 1 : index - (edges.length - 1) / 2);
+      });
     }
   }
-  return lanes;
+  return { lanes, mixed };
 }
 
 const middle = (a: Position, b: Position): Position => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const coord = (p: Position) => `${p.x},${p.y}`;
 
-/** Split the original cubic at its midpoint, bow the middle outward, and retain
- * the original endpoint tangents. Both halves share a tangent at their junction.
- */
-export function separatedBezier(start: Position, first: Position, second: Position, end: Position, lane: number): string {
+/** Split the cubic at its midpoint. Mixed groups splay directed curves at
+ * the shared ports so arrows do not appear to belong to the neutral line. */
+export function separatedBezier(start: Position, first: Position, second: Position, end: Position, lane: number, splay = false): string {
   if (!lane) return `M${coord(start)} C${coord(first)} ${coord(second)} ${coord(end)}`;
   const distance = Math.hypot(end.x - start.x, end.y - start.y);
   const dx = distance > .001 ? end.x - start.x : second.x - first.x;
@@ -42,5 +55,13 @@ export function separatedBezier(start: Position, first: Position, second: Positi
   const shift = (point: Position) => ({ x: point.x + normal.x * offset, y: point.y + normal.y * offset });
   const a = middle(start, first), b = middle(first, second), c = middle(second, end);
   const d = middle(a, b), e = middle(b, c), center = shift(middle(d, e));
-  return `M${coord(start)} C${coord(a)} ${coord(shift(d))} ${coord(center)} C${coord(shift(e))} ${coord(c)} ${coord(end)}`;
+  const handle = (port: Position, control: Position) => {
+    if (!splay) return control;
+    const reach = Math.hypot(control.x - port.x, control.y - port.y);
+    const delta = Math.sign(offset) * Math.min(reach, Math.abs(offset) * .85);
+    // Slide parallel to the side, preserving the outward component.
+    return control.x === port.x ? { x: control.x + normal.x * delta, y: control.y }
+      : { x: control.x, y: control.y + normal.y * delta };
+  };
+  return `M${coord(start)} C${coord(handle(start, a))} ${coord(shift(d))} ${coord(center)} C${coord(shift(e))} ${coord(handle(end, c))} ${coord(end)}`;
 }

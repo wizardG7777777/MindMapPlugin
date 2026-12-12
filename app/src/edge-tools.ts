@@ -1,4 +1,4 @@
-import type { Edge, Graph, GraphNode, Point, Shape } from './model.ts';
+import type { Direction, Edge, Graph, GraphNode, Point, Shape } from './model.ts';
 import type { Bounds, Position, Size } from './node-position.ts';
 import { orthogonalPoints } from './orthogonal-path.ts';
 import { separatedBezier } from './bezier-routing.ts';
@@ -7,7 +7,7 @@ export const LINE_KINDS: { value: Edge['kind']; label: string }[] = [
   { value: 'bezier', label: '贝塞尔曲线' }, { value: 'orthogonal', label: '折线' }, { value: 'straight', label: '直线' },
 ];
 export interface Endpoint { nodeId: string; point: Point }
-export interface ConnectionDraft { kind: Edge['kind']; start: Endpoint | null }
+export interface ConnectionDraft { direction?: Direction; kind: Edge['kind']; start: Endpoint | null }
 export function findEdge(graph: Graph, id: string | null): { source: GraphNode; edge: Edge } | undefined {
   for (const source of graph.nodes) {
     const edge = source.edges.find(e => e.id === id);
@@ -19,6 +19,51 @@ export function changeEdgeKind(graph: Graph, id: string, kind: Edge['kind']): Ed
   if (!found || found.edge.kind === kind) return null;
   const previous = found.edge.kind; found.edge.kind = kind; return previous;
 }
+/** Storage ownership determines endpoint order, not reachability. Yield loops once. */
+export function* connectionsFrom(graph: Graph, id: string) {
+  for (const source of graph.nodes) for (const edge of source.edges) {
+    if (source.id === id) yield { edge, neighbor: edge.target };
+    else if (edge.direction === 'undirected' && edge.target === id) yield { edge, neighbor: source.id };
+  }
+}
+
+export type DirectionChoice = Direction | 'reverse';
+export interface DirectionChange { previous: Direction; index: number; reversed: boolean }
+
+function flip(source: GraphNode, target: GraphNode, edge: Edge, index: number) {
+  if (source !== target) {
+    source.edges.splice(source.edges.indexOf(edge), 1);
+    target.edges.splice(index, 0, edge);
+    edge.target = source.id;
+  }
+  const { start, end } = edge;
+  if (end) edge.start = end; else delete edge.start;
+  if (start) edge.end = start; else delete edge.end;
+}
+
+export function changeDirection(graph: Graph, id: string, choice: DirectionChoice): DirectionChange | null {
+  const found = findEdge(graph, id);
+  if (!graph.format || !found || !found.edge.direction || found.edge.direction === choice) return null;
+  const { source, edge } = found;
+  const target = graph.nodes.find(n => n.id === edge.target);
+  if (!target) return null;
+  const change = { previous: found.edge.direction, index: source.edges.indexOf(edge), reversed: choice === 'reverse' };
+  if (change.reversed) flip(source, target, edge, target.edges.length);
+  edge.direction = choice === 'undirected' ? 'undirected' : 'directed';
+  return change;
+}
+
+export function undoDirection(graph: Graph, id: string, change: DirectionChange): boolean {
+  const found = findEdge(graph, id);
+  if (!found) return false;
+  const { source, edge } = found;
+  const target = graph.nodes.find(n => n.id === edge.target);
+  if (!target) return false;
+  if (change.reversed) flip(source, target, edge, change.index);
+  edge.direction = change.previous;
+  return true;
+}
+
 export type EdgeEnd = 'start' | 'end';
 export interface Reconnection {
   end: EdgeEnd;
@@ -65,9 +110,10 @@ export function connectEndpoint(graph: Graph, draft: ConnectionDraft, endpoint: 
   const valid = (end: Endpoint) => graph.nodes.some(n => n.id === end.nodeId)
     && end.point.length === 2 && end.point.every(value => Number.isFinite(value) && value >= 0 && value <= 1);
   if (!valid(endpoint) || (draft.start && !valid(draft.start))) return { draft: null };
-  if (!draft.start) return { draft: { kind: draft.kind, start: { nodeId: endpoint.nodeId, point: [...endpoint.point] } } };
+  if (!draft.start) return { draft: { ...draft, start: { nodeId: endpoint.nodeId, point: [...endpoint.point] } } };
   const source = graph.nodes.find(n => n.id === draft.start!.nodeId)!;
   const edge: Edge = { id: id(), target: endpoint.nodeId, kind: draft.kind, label: '', start: [...draft.start.point], end: [...endpoint.point] };
+  if (graph.format) edge.direction = draft.direction ?? graph.defaultDirection ?? 'directed';
   if (graph.nodes.some(n => n.id === edge.id || n.edges.some(e => e.id === edge.id))) throw new Error('连线标识重复。');
   source.edges.push(edge);
   return { draft: null, created: { source, edge } };
@@ -131,7 +177,7 @@ function polyline(points: Position[], rounded: boolean): string {
   }
   return `${path} L${coord(clean.at(-1)!)}`;
 }
-export function edgePath(kind: Edge['kind'], start: Position, end: Position, source: Bounds, target: Bounds, self: boolean, lane = 0): string {
+export function edgePath(kind: Edge['kind'], start: Position, end: Position, source: Bounds, target: Bounds, self: boolean, lane = 0, splay = false): string {
   const sourceSide = side(start, source), targetSide = side(end, target);
   if (self) {
     // A same-node connection must leave the card to stay visible, including the straight preset.
@@ -149,5 +195,5 @@ export function edgePath(kind: Edge['kind'], start: Position, end: Position, sou
   const distance = Math.sqrt(distance2(start, end));
   const reach = lane ? Math.min(120, Math.max(1, distance / 3)) : Math.max(32, Math.min(120, distance / 3));
   const a = add(start, normals[sourceSide], reach), b = add(end, normals[targetSide], reach);
-  return separatedBezier(start, a, b, end, lane);
+  return separatedBezier(start, a, b, end, lane, splay);
 }

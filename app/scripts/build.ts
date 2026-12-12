@@ -3,7 +3,7 @@ import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { serializeGraph, RELEASE, type Graph } from '../src/model.ts';
+import { serializeGraph, FORMAT, RELEASE, type Graph } from '../src/model.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const output = resolve(root, '../dist/html');
@@ -16,7 +16,7 @@ await build({ entryPoints: [resolve(root, 'src/app.tsx')], bundle: true, outfile
 await build({ entryPoints: ['bind-file', 'open-editable'].map(name => resolve(root, `scripts/${name}.ts`)), bundle: true,
   outdir: output, outExtension: { '.js': '.mjs' }, platform: 'node', format: 'esm', target: ['node24'] });
 const graph: Graph = {
-  lang: 'zh-CN', title: '最小图文件', classes: ['map', 'default'],
+  format: FORMAT, lang: 'zh-CN', title: '最小图文件', classes: ['map', 'default'],
   resources: { css: [`../runtime/${RELEASE}/app.css`], scripts: [`../runtime/${RELEASE}/app.js`] },
   nodes: [{ id: 'node-1', classes: ['basic'], shape: 'round-rect', x: 0, y: 0,
     title: '最小图文件', card: '在页面中编辑，手动保存后写回这个 HTML。\n\n公式：$x^2 + y^2 = 1$。',
@@ -27,7 +27,7 @@ await mkdir(resolve(output, 'maps'), { recursive: true });
 await writeFile(resolve(output, 'maps/minimal.html'), serializeGraph(graph));
 const packageReadme = await readFile(resolve(root, 'PACKAGE-README.md'), 'utf8');
 await writeFile(resolve(output, 'README.md'), packageReadme.replaceAll('{{RELEASE}}', RELEASE));
-const manifest: Record<string, unknown> = { release: RELEASE, format: 'mindmap/1', transport: 'local relative classic script', files: {} };
+const manifest: Record<string, unknown> = { release: RELEASE, format: FORMAT, transport: 'local relative classic script', files: {} };
 for (const filename of ['app.js', 'app.css']) {
   const bytes = await readFile(resolve(runtime, filename));
   (manifest.files as Record<string, unknown>)[filename] = { bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') };

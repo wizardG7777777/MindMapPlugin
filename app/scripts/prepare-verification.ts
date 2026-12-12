@@ -14,4 +14,12 @@ for (const host of ['chrome', 'codex']) {
   graph.nodes[0].title = `${host} 初始图`;
   await writeFile(resolve(destination, `maps/${host}.html`), serializeGraph(graph));
 }
-console.log(JSON.stringify({ directory: destination, chrome: resolve(destination, 'maps/chrome.html'), codex: resolve(destination, 'maps/codex.html') }, null, 2));
+for (const name of ['undirected', 'mixed']) {
+  const fixture = await readFile(resolve(repo, 'verification/undirected-edges', name + '.html'), 'utf8');
+  const { graph, diagnostics } = parseGraph(fixture, false);
+  if (!graph || diagnostics.length) throw new Error('测试图无效 ' + name);
+  graph.resources = parseGraph(source).graph!.resources;
+  await writeFile(resolve(destination, 'maps', name + '.html'), serializeGraph(graph));
+}
+console.log(JSON.stringify({ undirected: resolve(destination, 'maps/undirected.html'), mixed: resolve(destination, 'maps/mixed.html'),
+  directory: destination, chrome: resolve(destination, 'maps/chrome.html'), codex: resolve(destination, 'maps/codex.html') }, null, 2));

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="format" content="mindmap/2">
+  <title>纯无向图 · 河畔步行网</title>
+  <link rel="stylesheet" href="../../dist/html/runtime/1.0.0-alpha.43/app.css">
+  <script defer src="../../dist/html/runtime/1.0.0-alpha.43/app.js"></script>
+</head>
+<body>
+  <section class="map default" data-default-direction="undirected">
+    <article id="garden" class="basic round-rect" data-x="40" data-y="0">
+      <h2 class="title">植物园</h2>
+      <div class="card">温室 · 林荫道</div>
+      <div class="notes">纯无向图。每条路都可往返，距离只记一次。试着把植物园拖到广场上，观察避让，再撤销。</div>
+      <ul class="links">
+        <li><a id="north" href="#museum" class="straight" data-direction="undirected">绿道  650 m</a></li>
+      </ul>
+    </article>
+    <article id="museum" class="basic rect" data-x="565" data-y="0">
+      <h2 class="title">美术馆</h2>
+      <div class="card">展厅 · 雕塑庭院</div>
+      <div class="notes">双击路程说明，改好后保存并刷新。</div>
+      <ul class="links">
+        <li><a id="east" href="#pier" class="bezier" data-direction="undirected">石阶  250 m</a></li>
+      </ul>
+    </article>
+    <article id="square" class="basic round-rect" data-x="0" data-y="300">
+      <h2 class="title">河滨广场</h2>
+      <div class="card">西岸换乘点</div>
+      <div class="notes">同一对节点间有两条独立路线。长按半秒后移动，检查两条曲线和说明。</div>
+      <ul class="links">
+        <li><a id="west" href="#garden" class="orthogonal" data-direction="undirected">林道  300 m</a></li>
+        <li><a id="bridge" href="#pier" class="bezier" data-direction="undirected">拱桥  460 m</a></li>
+        <li><a id="lane" href="#market" class="bezier" data-direction="undirected">小巷  220 m</a></li>
+      </ul>
+    </article>
+    <article id="pier" class="basic round-rect" data-x="605" data-y="300">
+      <h2 class="title">游船码头</h2>
+      <div class="card">东岸换乘点</div>
+      <div class="notes">右键新建节点，延伸的连线也应无箭头。</div>
+      <ul class="links">
+        <li><a id="ferry" href="#square" class="bezier" data-direction="undirected">渡船  320 m</a></li>
+      </ul>
+    </article>
+    <article id="market" class="basic rect" data-x="40" data-y="600">
+      <h2 class="title">周末市集</h2>
+      <div class="card">花摊 · 旧书摊</div>
+      <div class="notes">点击连线并拖动任一端点，检查能否改接和撤销。</div>
+      <ul class="links">
+        <li><a id="south" href="#cafe" class="straight" data-direction="undirected">步道  600 m</a></li>
+      </ul>
+    </article>
+    <article id="cafe" class="basic round-rect" data-x="565" data-y="600">
+      <h2 class="title">湖畔咖啡</h2>
+      <div class="card">露台 · 观景台</div>
+      <div class="notes">保存后重新打开，检查节点位置、线型和路线名称。</div>
+      <ul class="links">
+        <li><a id="walk" href="#pier" class="orthogonal" data-direction="undirected">栈道  380 m</a></li>
+      </ul>
+    </article>
+  </section>
+</body>
+</html>

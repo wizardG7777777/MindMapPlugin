@@ -1,11 +1,10 @@
-// Standalone characterization of alpha.42, outside the product test suite.
-// The injected direction property exists only in these in-memory graphs.
+// Regression checks for the alpha.42 findings. Historical behavior is recorded in 5023a04.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseGraph, serializeGraph, RELEASE, finishNode } from '../../app/src/model.ts';
+import { parseGraph, serializeGraph, FORMAT, RELEASE, finishNode } from '../../app/src/model.ts';
 import { checkSource } from '../../app/src/check-source.ts';
 import { createNode } from '../../app/src/node-tools.ts';
 import { copyNodes, deleteNodes, restoreDeletedNodes } from '../../app/src/object-commands.ts';
@@ -19,7 +18,7 @@ import { preboundFile } from '../../app/src/prebound-file.ts';
 import { readSnapshot } from '../../app/src/file-session.ts';
 
 function sample() {
-  const graph = { lang: 'zh-CN', title: 'A — B', classes: ['map'], nodes: [],
+  const graph = { format: FORMAT, lang: 'zh-CN', title: 'A — B', classes: ['map'], nodes: [],
     resources: { scripts: ['./runtime/' + RELEASE + '/app.js'], css: [] } };
   for (const [i, id] of ['a', 'b', 'c'].entries()) {
     createNode(graph, 'rect', { x: i * 400, y: 0 }, () => id).title = id;
@@ -28,25 +27,22 @@ function sample() {
   return graph;
 }
 const search = graph => searchGraph(graph, { text: '相邻', nodes: false, edges: true });
-const inV1 = () => serializeGraph(sample()).replace('id="u"', 'id="u" data-direction="undirected"');
-
-test('v1 accepts the unknown attribute, then drops it. An unknown format blocks loading', () => {
-  const html = inV1();
+test('v2 preserves the direction and a v1 document cannot carry a v2 direction', () => {
+  const html = serializeGraph(sample());
   assert.match(html, /data-direction="undirected"/);
   assert.equal(checkSource(html).valid, true);
   const parsed = parseGraph(html, false);
   assert.deepEqual(parsed.diagnostics, []);
-  assert.equal(serializeGraph(parsed.graph), serializeGraph(sample()));
-  assert.doesNotMatch(serializeGraph(parsed.graph), /data-direction/);
-  const next = html.replace('mindmap/1', 'mindmap/2');
-  assert.equal(checkSource(next).valid, false);
-  assert.equal(parseGraph(next).graph, null);
+  assert.deepEqual(parsed.graph, sample());
+  const old = html.replace('mindmap/2', 'mindmap/1');
+  assert.equal(checkSource(old).valid, false);
+  assert.equal(parseGraph(old).graph, null);
 });
 
-test('alpha.42 binder rejects a noncanonical PUT but accepts the old, lossy round trip', async t => {
+test('binder rejects a lossy PUT and accepts a canonical update without changing direction', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'mindmap-direction-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const file = join(dir, 'sample.html'), html = inV1();
+  const file = join(dir, 'sample.html'), html = serializeGraph(sample());
   await writeFile(file, html);
   const binding = await openEditable(file);
   t.after(binding.close);
@@ -61,19 +57,21 @@ test('alpha.42 binder rejects a noncanonical PUT but accepts the old, lossy roun
   });
   const handle = preboundFile(binding.panel.target.url);
   const before = await readSnapshot(handle);
-  await assert.rejects(handle.replaceIfCurrent(before, html));
+  await assert.rejects(handle.replaceIfCurrent(before, html.replace(' data-direction="undirected"', '')));
   assert.equal(await readFile(file, 'utf8'), html);
-  const rewritten = serializeGraph(parseGraph(before.source).graph);
+  const model = parseGraph(before.source).graph;
+  changeEdgeLabel(model, 'u', '步道');
+  const rewritten = serializeGraph(model);
   assert.equal(await handle.replaceIfCurrent(before, rewritten), true);
   assert.deepEqual(statuses, [422, 204]);
-  assert.doesNotMatch(await readFile(file, 'utf8'), /data-direction/);
+  assert.deepEqual(parseGraph(await readFile(file, 'utf8')).graph, model);
 });
 
 test('one edge yields one search hit. Two opposite records yield two independent hits', () => {
   const graph = sample();
   assert.deepEqual(search(graph), [{ kind: 'edge', id: 'u' }]);
   const edge = graph.nodes[0].edges[0];
-  delete edge.direction;
+  edge.direction = 'directed';
   graph.nodes[1].edges.push({ ...edge, id: 'back', target: 'a' });
   assert.deepEqual(search(graph).map(hit => hit.id), ['u', 'back']);
   changeEdgeLabel(graph, 'u', '更改');
@@ -121,10 +119,10 @@ test('reconnect, undo, change line style and compute ports retain an in-memory f
   }
 });
 
-test('swapping the storage owner of A — B currently changes the lane of A → B', () => {
+test('swapping the storage owner of A — B does not change the lane of A → B', () => {
   const graph = sample(), [a, b] = graph.nodes;
-  a.edges.push({ id: 'd', target: 'b', kind: 'bezier', label: '依赖' });
-  assert.equal(bezierLanes(graph).get('d'), -.5);
+  a.edges.push({ id: 'd', target: 'b', direction: 'directed', kind: 'bezier', label: '依赖' });
+  assert.equal(bezierLanes(graph).get('d'), 1);
   b.edges.push({ ...a.edges.shift(), target: 'a' });
   assert.equal(bezierLanes(graph).get('d'), 1);
 });

@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { once } from 'node:events';
 import { tmpdir } from 'node:os';
-import { join, relative, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -14,10 +14,18 @@ const repo = fileURLToPath(new URL('../../../', import.meta.url));
 const work = await realpath(await mkdtemp(join(tmpdir(), 'mindmap-save-')));
 const target = join(work, '测试图.html');
 const runtime = resolve(repo, 'dist/html/runtime', RELEASE);
-const graph = parseGraph(await readFile(join(repo, 'verification/context-menu-editing/shape-fixture.html'), 'utf8')).graph;
-graph.resources = { css: [relative(work, join(runtime, 'app.css'))], scripts: [relative(work, join(runtime, 'app.js'))] };
+const mixed = process.argv.includes('--mixed');
+const fixturePath = mixed ? 'undirected-edges/mixed.html' : 'context-menu-editing/shape-fixture.html';
+const graph = parseGraph(await readFile(join(repo, 'verification', fixturePath), 'utf8')).graph;
+const selector = '[data-edge-id="' + (mixed ? 'review' : 'plan-current') + '"] .edge-label-text';
+graph.resources = { css: [pathToFileURL(join(runtime, 'app.css')).href], scripts: [pathToFileURL(join(runtime, 'app.js')).href] };
 await writeFile(target, serializeGraph(graph));
-const diskLabel = source => parseGraph(source).graph.nodes[0].edges[0].label;
+const diskLabel = source => {
+  const saved = parseGraph(source).graph;
+  if (mixed) assert.deepEqual(saved.nodes.flatMap(n => n.edges.map(e => [e.id, e.direction])),
+    graph.nodes.flatMap(n => n.edges.map(e => [e.id, e.direction])));
+  return saved.nodes[0].edges[0].label;
+};
 const launcher = spawn(process.execPath, [resolve(repo, 'dist/html/open-editable.mjs'), target], { stdio: ['ignore', 'pipe', 'inherit'] });
 const lines = createInterface({ input: launcher.stdout });
 let browser;
@@ -28,7 +36,7 @@ try {
   browser = await chromium.launch({ channel: 'chrome' });
   const page = await browser.newPage();
   const edit = async (tab, value) => {
-    await tab.locator('[data-edge-id="plan-current"] .edge-label-text').dblclick();
+    await tab.locator(selector).dblclick();
     await tab.getByRole('textbox', { name: '连线说明' }).fill(value);
   };
   const save = async (tab, shortcut) => {
@@ -36,7 +44,7 @@ try {
     if (shortcut) await tab.keyboard.press('Meta+s');
     else await tab.getByRole('button', { name: '保存', exact: true }).click();
     await saved;
-    await tab.locator('[data-edge-id="plan-current"] .edge-label-text').waitFor();
+    await tab.locator(selector).waitFor();
     assert.equal(await tab.locator('.warnings').count(), 0);
   };
   await page.addInitScript(() => {
@@ -110,7 +118,7 @@ try {
     const copy = join(otherDir, '自选名称.html');
     await writeFile(copy, savedHTML); // Reopen the exact saved bytes outside the original folder.
     await tab.goto(pathToFileURL(copy).href);
-    await tab.locator('[data-edge-id="plan-current"] .edge-label-text').filter({ hasText: '继续原地保存' }).waitFor();
+    await tab.locator(selector).filter({ hasText: '继续原地保存' }).waitFor();
     assert.ok(await tab.locator('article.node').first().evaluate(el => getComputedStyle(el).position === 'absolute'));
     await tab.close();
   }

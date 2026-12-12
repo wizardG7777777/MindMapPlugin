@@ -2,10 +2,10 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import type { Edge, Shape } from './model.ts';
 import type { ContextTarget } from './context-target.ts';
 import { NODE_SHAPES } from './node-tools.ts';
-import { LINE_KINDS } from './edge-tools.ts';
-import { ShapeIcon, LineIcon } from './toolbar.tsx';
+import { LINE_KINDS, type DirectionChoice } from './edge-tools.ts';
+import { ShapeIcon, LineIcon, DirectionPicker, type DirectionOptions } from './toolbar.tsx';
 
-export type ContextAction = { kind: 'delete' | 'copy' | 'expand' | 'extend' } | { kind: 'shape' | 'create'; shape: Shape } | { kind: 'line'; line: Edge['kind'] };
+export type ContextAction = { kind: 'delete' | 'copy' | 'expand' | 'extend' } | { kind: 'shape' | 'create'; shape: Shape } | { kind: 'direction'; choice: DirectionChoice } | { kind: 'line'; line: Edge['kind'] };
 export { contextTarget, type ContextTarget } from './context-target.ts';
 function ActionIcon({ kind }: { kind: 'copy' | 'delete' | 'expand' }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={kind === 'copy'
@@ -13,12 +13,12 @@ function ActionIcon({ kind }: { kind: 'copy' | 'delete' | 'expand' }) {
     : 'M4 20 20 4M12 4h8v8M4 12v8h8'} /></svg>;
 }
 interface Props {
-  target: ContextTarget; x: number; y: number; shape?: Shape; line?: Edge['kind']; expanded: boolean; canCopy: boolean;
+  direction?: DirectionOptions; target: ContextTarget; x: number; y: number; shape?: Shape; line?: Edge['kind']; expanded: boolean; canCopy: boolean;
   onAction(action: ContextAction): void; onClose(): void;
 }
 
 /** A view-only shell: menu focus never selects an object in the graph. */
-export function ContextMenu({ target, x, y, shape, line, expanded, canCopy, onAction, onClose }: Props) {
+export function ContextMenu({ direction, target, x, y, shape, line, expanded, canCopy, onAction, onClose }: Props) {
   const root = useRef<HTMLDivElement>(null), main = useRef<HTMLDivElement>(null), child = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null), keyboardChild = useRef(false), restore = useRef(true);
   const latestClose = useRef(onClose); latestClose.current = onClose;
@@ -106,6 +106,7 @@ export function ContextMenu({ target, x, y, shape, line, expanded, canCopy, onAc
           onPointerEnter={() => openChild(false)} onClick={event => openChild(event.detail === 0)}>
           <ShapeIcon shape="round-rect" /><span>新建节点</span><span className="mm-context-end" aria-hidden="true">›</span>
         </button> : <>
+        {target.kind === 'edge' && direction && <DirectionPicker options={direction} onChoose={choice => execute({ kind: 'direction', choice })} />}
         {target.kind === 'node' && <>
           <button role="menuitem" onPointerEnter={() => setSubmenu(false)} onClick={() => execute({ kind: 'extend' })}>
             <ShapeIcon shape="round-rect" /><span>新建</span>
@@ -115,7 +116,7 @@ export function ContextMenu({ target, x, y, shape, line, expanded, canCopy, onAc
         </>}
         <button ref={trigger} role="menuitem" aria-haspopup="menu" aria-expanded={submenu} aria-controls={submenu ? childId : undefined}
           onPointerEnter={() => openChild(false)} onClick={event => openChild(event.detail === 0)}>
-          {target.kind === 'node' ? <ShapeIcon shape={shape ?? 'round-rect'} /> : <LineIcon kind={line ?? 'bezier'} />}
+          {target.kind === 'node' ? <ShapeIcon shape={shape ?? 'round-rect'} /> : <LineIcon direction={direction?.value} kind={line ?? 'bezier'} />}
           <span>{target.kind === 'node' ? '修改节点形状' : '修改连线线型'}</span><span className="mm-context-end" aria-hidden="true">›</span>
         </button>
         <div role="separator" className="mm-context-divider" />
@@ -130,7 +131,7 @@ export function ContextMenu({ target, x, y, shape, line, expanded, canCopy, onAc
       {target.kind !== 'edge' ? NODE_SHAPES.map(option => <button key={option.value} role={target.kind === 'canvas' ? 'menuitem' : 'menuitemradio'} aria-checked={target.kind === 'node' ? shape === option.value : undefined}
         onClick={() => execute({ kind: target.kind === 'canvas' ? 'create' : 'shape', shape: option.value })}><ShapeIcon shape={option.value} /><span>{option.label}</span>{shape === option.value && <span className="mm-context-end" aria-hidden="true">✓</span>}</button>)
         : LINE_KINDS.map(option => <button key={option.value} role="menuitemradio" aria-checked={line === option.value}
-          onClick={() => execute({ kind: 'line', line: option.value })}><LineIcon kind={option.value} /><span>{option.label}</span>{line === option.value && <span className="mm-context-end" aria-hidden="true">✓</span>}</button>)}
+          onClick={() => execute({ kind: 'line', line: option.value })}><LineIcon direction={direction?.value} kind={option.value} /><span>{option.label}</span>{line === option.value && <span className="mm-context-end" aria-hidden="true">✓</span>}</button>)}
     </div>}
   </div>;
 }

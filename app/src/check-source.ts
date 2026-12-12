@@ -1,5 +1,5 @@
 import { parse, type DefaultTreeAdapterMap } from 'parse5';
-import { FORMAT, LIMITS, validZoom, length, blank, type Diagnostic } from './model.ts';
+import { FORMAT, validDirection, validEdgeDirection, validFormat, LIMITS, validZoom, length, blank, type Diagnostic } from './model.ts';
 type Node = DefaultTreeAdapterMap['node'];
 type Element = DefaultTreeAdapterMap['element'];
 const element = (n: Node): n is Element => 'tagName' in n;
@@ -19,9 +19,12 @@ export function checkSource(source: string) {
   const tags = all(doc);
   const formats = tags.filter(e => e.tagName === 'meta' && attr(e, 'name') === 'format');
   const maps = tags.filter(e => e.tagName === 'section' && hasClass(e, 'map'));
-  if (formats.length !== 1 || attr(formats[0], 'content') !== FORMAT) warn('文档', 'format', '格式标识缺失、重复或不支持。');
+  const version = formats.length === 1 ? attr(formats[0], 'content') : undefined;
+  if (!validFormat(version)) warn('文档', 'format', '格式标识缺失、重复或不支持。');
   if (maps.length !== 1) warn('文档', 'map', '需要唯一的 section.map。');
   for (const map of maps) {
+    const preference = attr(map, 'data-default-direction');
+    if (preference !== undefined && (version !== FORMAT || !validDirection(preference))) warn('文档', 'data-default-direction', '默认方向无效。');
     const zoom = attr(map, 'data-zoom');
     if (zoom !== undefined && !validZoom(Number(zoom))) warn('文档', 'data-zoom', '缩放比例无效。');
   }
@@ -59,7 +62,9 @@ export function checkSource(source: string) {
       if (li.tagName !== 'li' || anchors.length !== 1 || anchors[0].tagName !== 'a') { warn(id, 'links', '每条关系需要 li 内唯一的 a。'); continue; }
       const a = anchors[0], edgeId = attr(a, 'id') ?? '(无标识边)';
       if (!attr(a, 'id')) warn(id, 'links.id', '缺少边标识。');
-      inspectText(a, `${id} → ${edgeId}`, index + 1, 'label');
+      const direction = attr(a, 'data-direction');
+      if (!validEdgeDirection(version, direction)) warn(edgeId, 'data-direction', '连线方向与格式不符。');
+      inspectText(a, `${id} ${direction === 'undirected' ? '—' : '→'} ${edgeId}`, index + 1, 'label');
       try {
         const href = attr(a, 'href') ?? '';
         if (!href.startsWith('#') || !nodeIds.has(decodeURIComponent(href.slice(1)))) warn(edgeId, 'href', '目标不是本图中已声明的节点。');

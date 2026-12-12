@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="format" content="mindmap/2">
+  <title>混合图 · 样机联调</title>
+  <link rel="stylesheet" href="../../dist/html/runtime/1.0.0-alpha.43/app.css">
+  <script defer src="../../dist/html/runtime/1.0.0-alpha.43/app.js"></script>
+</head>
+<body>
+  <section class="map default" data-default-direction="directed">
+    <article id="design" class="basic round-rect" data-x="40" data-y="0">
+      <h2 class="title">产品设计</h2>
+      <div class="card">定义接口和尺寸</div>
+      <div class="notes">混合图。产品与工艺共同评审，设计向研发下发图纸。</div>
+      <ul class="links">
+        <li><a id="review" href="#process" class="straight" data-direction="undirected">共同评审</a></li>
+        <li><a id="drawing" href="#dev" class="orthogonal" data-direction="directed">下发图纸</a></li>
+      </ul>
+    </article>
+    <article id="process" class="basic rect" data-x="565" data-y="0">
+      <h2 class="title">工艺设计</h2>
+      <div class="card">确定装配流程</div>
+      <div class="notes">右键共同评审，试着把它改成任一方向，再按 Ctrl+Z。</div>
+      <ul class="links">
+        <li><a id="procedure" href="#qa" class="bezier" data-direction="directed">验收要求</a></li>
+      </ul>
+    </article>
+    <article id="dev" class="basic round-rect" data-x="0" data-y="310">
+      <h2 class="title">研发组</h2>
+      <div class="card">制作并修订样机</div>
+      <div class="notes">研发与测试之间同时有两条反向有向边和一条无向边。它们应可独立编辑、查找和撤销。</div>
+      <ul class="links">
+        <li><a id="submit" href="#qa" class="bezier" data-direction="directed">送测样机</a></li>
+        <li><a id="joint" href="#qa" class="bezier" data-direction="undirected">联合排查</a></li>
+      </ul>
+    </article>
+    <article id="qa" class="basic round-rect" data-x="605" data-y="310">
+      <h2 class="title">测试组</h2>
+      <div class="card">复现并记录问题</div>
+      <div class="notes">拖动测试组，观察送测、反馈和联合排查三条线有没有重叠。</div>
+      <ul class="links">
+        <li><a id="return" href="#dev" class="bezier" data-direction="directed">反馈缺陷</a></li>
+        <li><a id="sync" href="#field" class="orthogonal" data-direction="undirected">现场联调</a></li>
+      </ul>
+    </article>
+    <article id="parts" class="basic rect" data-x="40" data-y="620">
+      <h2 class="title">供应组</h2>
+      <div class="card">备料与替换件</div>
+      <div class="notes">试着新增一条无向边，修改线型后保存。</div>
+      <ul class="links">
+        <li><a id="supply" href="#dev" class="bezier" data-direction="directed">提供配件</a></li>
+        <li><a id="logistics" href="#field" class="straight" data-direction="directed">配送备件</a></li>
+      </ul>
+    </article>
+    <article id="field" class="basic round-rect" data-x="565" data-y="620">
+      <h2 class="title">现场组</h2>
+      <div class="card">安装与试用</div>
+      <div class="notes">刷新后检查箭头方向、连线说明和节点位置。</div>
+      <ul class="links"></ul>
+    </article>
+  </section>
+</body>
+</html>

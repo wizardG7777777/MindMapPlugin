@@ -11,8 +11,8 @@ interface Drag {
   clientY: number;
 }
 
-export function EdgeEndpoints({ canvas, edgeId, start, end, onDrop }: {
-  canvas: HTMLElement; edgeId: string; start: Position; end: Position;
+export function EdgeEndpoints({ canvas, edgeId, start, end, undirected, onDrop }: {
+  canvas: HTMLElement; undirected?: boolean; edgeId: string; start: Position; end: Position;
   onDrop(end: EdgeEnd, nodeId: string): void;
 }) {
   const drag = useRef<Drag | null>(null);
@@ -68,7 +68,7 @@ export function EdgeEndpoints({ canvas, edgeId, start, end, onDrop }: {
     // Even a legacy loop with coincident ports needs two separately draggable controls.
     const x = near ? point.x + (side === 'start' ? -10 : 10) : point.x;
     return <circle className="edge-endpoint" data-end={side} cx={x} cy={point.y} r={7}
-      onPointerDown={e => down(e, side)}><title>{side === 'start' ? '拖动改接起点' : '拖动改接终点'}</title></circle>;
+      onPointerDown={e => down(e, side)}><title>{undirected ? (side === 'start' ? '拖动改接端点一' : '拖动改接端点二') : side === 'start' ? '拖动改接起点' : '拖动改接终点'}</title></circle>;
   };
   const fixed = drag.current?.end === 'start' ? end : start;
   return createPortal(<svg className="edge-controls" data-edge-id={edgeId}

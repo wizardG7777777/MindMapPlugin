@@ -5,7 +5,7 @@ import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
-import { parseGraph, serializeGraph, finishNode, LIMITS, MAX_ZOOM, RELEASE, length, normalize, truncate, type Edge, type Graph, type GraphNode, type Field, type Shape } from './model.ts';
+import { parseGraph, serializeGraph, finishNode, LIMITS, MAX_ZOOM, RELEASE, length, normalize, truncate, type Direction, type Edge, type Graph, type GraphNode, type Field, type Shape } from './model.ts';
 import { FileSession, FileReadError, readSnapshot, type FileHandle, type SessionHandle, type Snapshot } from './file-session.ts';
 import { prepareHandle, recall } from './handles.ts';
 import { preboundFile } from './prebound-file.ts';
@@ -17,14 +17,14 @@ import { bindNodeDrag, type ScreenPoint } from './node-drag.ts';
 import { freeGroupDelta, nearestFreePosition, positionAtCenter, screenToGraph, type Bounds, type Position, type Size } from './node-position.ts';
 import { HoldProgress, type HoldProgressState } from './hold-progress.tsx';
 import { AutoTextarea } from './auto-textarea.tsx';
-import { Toolbar, NodeOutline, ShapeIcon } from './toolbar.tsx';
+import { Toolbar, NodeOutline, ShapeIcon, type DirectionOptions } from './toolbar.tsx';
 import { ContextMenu, contextTarget, type ContextAction, type ContextTarget } from './context-menu.tsx';
 import { changeNodeShape, copyContent, copyNodes, deleteNodes, deleteObject, objectExists, restoreDeletedNodes, type DeletedNodes, type ObjectTarget } from './object-commands.ts';
 import { chooseNodeShape, createNode, NODE_SHAPES, nodeSidePort } from './node-tools.ts';
-import { changeEdgeKind, connectEndpoint, reconnectEdge, undoReconnect, type EdgeEnd, type Reconnection, edgePath, findEdge, nearestNodePort, type ConnectionDraft } from './edge-tools.ts';
+import { changeDirection, undoDirection, type DirectionChange, type DirectionChoice, changeEdgeKind, connectEndpoint, reconnectEdge, undoReconnect, type EdgeEnd, type Reconnection, edgePath, findEdge, nearestNodePort, type ConnectionDraft } from './edge-tools.ts';
 import { AutomaticPorts, graphWithAutomaticPorts, type NodeGeometry, type PortSnapshot } from './automatic-ports.ts';
 import { shapeLayoutStyle } from './shape-layout.ts';
-import { bezierLanes } from './bezier-routing.ts';
+import { bezierLayout } from './bezier-routing.ts';
 import { changeEdgeLabel, EdgeLabelLayout } from './edge-label.ts';
 import { EdgeEndpoints } from './edge-endpoints.tsx';
 import { emptyQuery, nextResult, searchGraph, type SearchQuery } from './graph-search.ts';
@@ -93,6 +93,8 @@ type Undo = ({ kind: 'text'; id: string; field: Field; previous: string } | { ki
   | { kind: 'copy'; copies: Set<string>; previousSelection?: Set<string> }
   | { kind: 'group-move'; changes: Relocation[] }
   | { kind: 'selection'; previous: Set<string> }
+  | { kind: 'direction'; id: string; change: DirectionChange }
+  | { kind: 'default-direction'; previous?: Direction }
   | { kind: 'reconnect'; id: string; change: Reconnection }
   | { kind: 'edge-create'; id: string } | { kind: 'edge-kind'; id: string; previous: Edge['kind'] }
   | { kind: 'edge-label'; id: string; previous: string }
@@ -124,6 +126,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const selectedEdgeRef = React.useRef<string | null>(null);
   const edgeDraft = React.useRef<{ id: string; value: string; composing: boolean } | null>(null);
+  const [labelLayer, setLabelLayer] = useState<SVGGElement | null>(null);
   const labelLayout = React.useRef(new EdgeLabelLayout());
   const [connection, setConnection] = useState<ConnectionDraft | null>(null);
   const connectionRef = React.useRef<ConnectionDraft | null>(null);
@@ -642,6 +645,27 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     if (!found) return;
     edgeDraft.current = { id, value: found.edge.label, composing: false }; render();
   };
+  const chooseDirection = (choice: DirectionChoice, id = selectedEdgeRef.current) => {
+    const s = state.current, model = s.graph;
+    if (!model?.format || s.busy) return;
+    if (!id) {
+      if (choice === 'reverse' || choice === (model.defaultDirection ?? 'directed')) return;
+      s.history.push({ kind: 'default-direction', previous: model.defaultDirection });
+      model.defaultDirection = choice;
+      if (connectionRef.current) updateConnection({ ...connectionRef.current, direction: choice });
+    } else {
+      const change = changeDirection(model, id, choice);
+      if (!change) return;
+      const pair = change.reversed && portLayout.current.get(id);
+      if (pair) {
+        const ports = portLayout.current.snapshot();
+        ports.set(id, { start: pair.end, end: pair.start });
+        portLayout.current.restore(ports);
+      }
+      s.history.push({ kind: 'direction', id, change, ports: pair ? new Map([[id, pair]]) : undefined });
+    }
+    render();
+  };
   const chooseLine = (kind: Edge['kind']) => {
     const model = state.current.graph;
     if (!model || state.current.busy) return;
@@ -653,7 +677,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       render(); return;
     }
     updateSelection(new Set()); finish(); updateEdgeSelection(null);
-    updateConnection({ kind, start: null });
+    updateConnection({ kind, start: null, direction: model.defaultDirection ?? 'directed' });
   };
   const dropEndpoint = (model: Graph, id: string, end: EdgeEnd, nodeId: string) => {
     if (state.current.graph !== model || state.current.busy || selectedEdgeRef.current !== id) return;
@@ -729,7 +753,8 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     if ('sourceId' in placement) {
       // Finalizing an empty source draft can remove it. Only surviving nodes own edges.
       const source = model.nodes.find(n => n.id === placement.sourceId);
-      source?.edges.push({ id: `edge-${crypto.randomUUID()}`, target: node.id, kind: 'bezier', label: '' });
+      source?.edges.push({ id: `edge-${crypto.randomUUID()}`, target: node.id, kind: 'bezier', label: '',
+        ...(model.format ? { direction: model.defaultDirection ?? 'directed' } : {}) });
     }
     pendingPlacement.current = { id: node.id, ...placement };
     pendingTitleFocus.current = node.id;
@@ -766,6 +791,8 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
         const undo: Undo = { kind: 'shape', id: node.id, previous };
         s.history.push(undo); pendingLayoutUndo.current = undo; layoutAnchor.current = node.id; render();
       }
+    } else if (action.kind === 'direction') {
+      chooseDirection(action.choice, target.id);
     } else if (action.kind === 'line') {
       const previous = changeEdgeKind(model, target.id, action.line);
       if (previous) { s.history.push({ kind: 'edge-kind', id: target.id, previous }); render(); }
@@ -915,6 +942,11 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
           }
           if (item.kind === 'view') { updateView(item.previous); break; }
           if (!s.graph) break;
+          if (item.kind === 'default-direction') {
+            if (item.previous) s.graph.defaultDirection = item.previous;
+            else delete s.graph.defaultDirection;
+            render(); break;
+          }
           if (item.kind === 'selection') {
             finish(); updateEdgeSelection(null);
             const previous = item.previous;
@@ -962,8 +994,10 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
             restoreRelocations(s.graph.nodes, item.relocations ?? []); render(); break;
           }
           if (s.deleted.has(item.id)) continue;
-          if (item.kind === 'reconnect') {
-            if (!undoReconnect(s.graph, item.id, item.change)) continue;
+          if (item.kind === 'reconnect' || item.kind === 'direction') {
+            const restored = item.kind === 'reconnect' ? undoReconnect(s.graph, item.id, item.change)
+              : undoDirection(s.graph, item.id, item.change);
+            if (!restored) continue;
             if (item.ports) portLayout.current.restore(new Map([...portLayout.current.snapshot(), ...item.ports]));
             render(); break;
           }
@@ -1032,8 +1066,14 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey);
   });
   const nodeById = new Map(graph?.nodes.map(n => [n.id, n]));
-  const lanes = graph ? bezierLanes(graph) : new Map<string, number>();
+  const curves = graph && bezierLayout(graph);
   const selectedLine = graph ? findEdge(graph, selectedEdgeId)?.edge.kind : undefined;
+  const directionOptions = (id: string | null): DirectionOptions | undefined => {
+    if (!graph?.format) return;
+    const found = id && findEdge(graph, id);
+    if (!found) return { value: graph.defaultDirection ?? 'directed' };
+    return { value: found.edge.direction!, ends: [found.source.title, nodeById.get(found.edge.target)!.title] };
+  };
   const visualPosition = (node: GraphNode) => {
     const size = nodeSizes.get(node.id);
     return expanded.has(node.id) && size
@@ -1084,7 +1124,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
         { x: origin.left, y: origin.top }, previous);
     } else if (hit) {
       const edge = canvas.querySelector(`g.edge[data-edge-id="${CSS.escape(hit.id)}"]`);
-      const label = edge?.querySelector<SVGForeignObjectElement>('.edge-label-host[visibility="visible"]');
+      const label = canvas.querySelector<SVGForeignObjectElement>(`[data-edge-id="${CSS.escape(hit.id)}"] .edge-label-host[visibility="visible"]`);
       if (label) {
         const b = label.getBBox();
         point = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
@@ -1110,6 +1150,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const menuEdge = menuTarget?.kind === 'edge' && graph ? findEdge(graph, menuTarget.id)?.edge : undefined;
   return <>
     <Toolbar contextMenuOpen={!!menu} enabled={!!graph && !state.current.busy} selectedShape={graph?.nodes.find(n => n.id === focus)?.shape}
+      direction={directionOptions(selectedEdgeId)} onDirection={chooseDirection}
       selectedLine={selectedLine} drawingLine={connection ? { kind: connection.kind, hasStart: !!connection.start } : undefined}
       onOpen={() => void open()} onSave={() => void save()} onShape={chooseShape} onLine={chooseLine} />
     <div className="viewport-tools">
@@ -1140,6 +1181,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
         onClose={() => { setQuery(null); setLocated(null); searchButton.current?.focus(); }} onLocate={navigate} />}
     </div>
     {menu && (menu.target.kind === 'canvas' || menuNode || menuEdge) && <ContextMenu key={menu.serial} target={menu.target} x={menu.x} y={menu.y}
+      direction={menuEdge && directionOptions(menuEdge.id)}
       shape={menuNode?.shape} line={menuEdge?.kind} expanded={!!menuNode && expanded.has(menuNode.id)}
       canCopy={!!menuNode && !composing.current && !!copyContent(menuNode, state.current.focus === menuNode.id ? state.current.draft : suspendedDrafts.current.get(menuNode.id))}
       onAction={action => performContextAction(menu, action)} onClose={closeMenu} />}
@@ -1169,19 +1211,21 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
             const end = ep ? { x: ep[0] * targetSize.width, y: ep[1] * targetSize.height } : nodeSidePort(targetSize, target.shape, false, expanded.has(target.id));
             const x1 = sourcePosition.x + start.x, y1 = sourcePosition.y + start.y;
             const x2 = targetPosition.x + end.x, y2 = targetPosition.y + end.y;
-            const path = edgePath(e.kind, { x: x1, y: y1 }, { x: x2, y: y2 }, { ...sourcePosition, ...sourceSize }, { ...targetPosition, ...targetSize }, n.id === target.id, lanes.get(e.id) ?? 0);
+            const path = edgePath(e.kind, { x: x1, y: y1 }, { x: x2, y: y2 }, { ...sourcePosition, ...sourceSize }, { ...targetPosition, ...targetSize }, n.id === target.id, curves?.lanes.get(e.id) ?? 0, curves?.mixed.has(e.id));
             const selected = selectedEdgeId === e.id;
-            return <React.Fragment key={e.id}><EdgeView id={e.id} kind={e.kind} path={path} title={`连线 ${n.title} → ${target.title}；双击或按 F2 编辑说明`}
+            return <React.Fragment key={e.id}><EdgeView id={e.id} kind={e.kind} direction={e.direction} labelLayer={labelLayer} path={path}
+              title={`连线 ${n.title} ${e.direction === 'undirected' ? '与' : '→'} ${target.title}，双击或按 F2 编辑说明`}
               scale={view.scale} selected={selected} located={currentHit?.id === e.id} editing={edgeDraft.current?.id === e.id}
               value={edgeDraft.current?.id === e.id ? edgeDraft.current.value : e.label}
               layout={labelLayout.current} obstacles={labelObstacles}
               onSelect={() => selectEdge(e.id)} onEdit={() => beginEdgeEditing(e.id)} onChange={value => editEdgeText(e.id, value)}
               onComposition={(active, value) => composeEdgeText(e.id, active, value)} onReveal={revealBounds} />
               {selected && canvasRef.current && !state.current.busy &&
-                <EdgeEndpoints canvas={canvasRef.current} edgeId={e.id} start={{ x: x1, y: y1 }} end={{ x: x2, y: y2 }}
+                <EdgeEndpoints undirected={e.direction === 'undirected'} canvas={canvasRef.current} edgeId={e.id} start={{ x: x1, y: y1 }} end={{ x: x2, y: y2 }}
                   onDrop={(side, nodeId) => dropEndpoint(graph, e.id, side, nodeId)} />}
             </React.Fragment>;
           }))}
+          <g ref={setLabelLayer} className="edge-label-layer" />
         </svg>
         {graph?.nodes.map(node => {
           const isExpanded = expanded.has(node.id), editing = focus === node.id;
@@ -1203,7 +1247,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
           const shaped = ['diamond', 'parallelogram', 'circle'].includes(node.shape) && !isExpanded;
           return <article key={node.id} data-node-id={node.id} data-selected={selection.has(node.id) ? '' : undefined} data-shape={node.shape} data-located={currentHit?.id === node.id ? '' : undefined} data-source-x={node.x} data-source-y={node.y}
             data-connection-start={connectionStart ? '' : undefined} className={`node ${shaped ? 'shaped' : ''} ${editing ? 'focused' : ''} ${isExpanded ? 'expanded' : ''}`}
-            aria-label={`节点 ${node.id}${connectionStart ? '，已选为连线起点' : ''}`} style={{ left: position.x, top: position.y,
+            aria-label={`节点 ${node.id}${connectionStart ? (connection?.direction === 'undirected' ? '，已选为连线端点' : '，已选为连线起点') : ''}`} style={{ left: position.x, top: position.y,
               ...(shaped ? shapeLayoutStyle(node.shape) : {}),
               ...(reader ? { ...reader, '--reader-height': `${reader.maxHeight}px`,
                 // The floating reader keeps screen-space type sizes inside the scaled world.

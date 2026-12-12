@@ -3,17 +3,25 @@ import { parse, type DefaultTreeAdapterMap } from 'parse5';
 
 type Element = DefaultTreeAdapterMap['element'];
 type TreeNode = DefaultTreeAdapterMap['node'];
-export const FORMAT = 'mindmap/1';
-export const RELEASE = '1.0.0-alpha.42';
+export const LEGACY_FORMAT = 'mindmap/1';
+export const FORMAT = 'mindmap/2';
+export const RELEASE = '1.0.0-alpha.43';
+export const LEGACY_RELEASE = '1.0.0-alpha.42';
+export type Direction = 'directed' | 'undirected';
+export const validDirection = (value: unknown): value is Direction => value === 'directed' || value === 'undirected';
+export const validFormat = (value: unknown) => value === FORMAT || value === LEGACY_FORMAT;
+// Legacy records omit direction. V2 requires it even on directed edges.
+export const validEdgeDirection = (version: string | undefined, value: unknown) =>
+  version === FORMAT ? validDirection(value) : value === undefined;
 export const MAX_ZOOM = 4;
 export const validZoom = (zoom: number) => zoom > 0 && zoom <= MAX_ZOOM;
 export const LIMITS = { title: 1024, card: 1024, notes: 32768, label: 1024 } as const;
 export type Field = 'title' | 'card' | 'notes';
 export type Point = [number, number];
 export type Shape = 'round-rect' | 'rect' | 'diamond' | 'parallelogram' | 'circle';
-export interface Edge { id: string; target: string; label: string; kind: 'bezier' | 'orthogonal' | 'straight'; start?: Point; end?: Point }
+export interface Edge { direction?: Direction; id: string; target: string; label: string; kind: 'bezier' | 'orthogonal' | 'straight'; start?: Point; end?: Point }
 export interface GraphNode { id: string; classes: string[]; shape: Shape; x: number; y: number; title: string; card: string; notes: string; edges: Edge[] }
-export interface Graph { assetBase?: string; zoom?: number; lang: string; title: string; classes: string[]; nodes: GraphNode[]; resources: { css: string[]; scripts: string[] } }
+export interface Graph { format?: typeof FORMAT; defaultDirection?: Direction; assetBase?: string; zoom?: number; lang: string; title: string; classes: string[]; nodes: GraphNode[]; resources: { css: string[]; scripts: string[] } }
 export interface Diagnostic { object: string; field: string; message: string }
 export interface Parsed { graph: Graph | null; diagnostics: Diagnostic[] }
 export const normalize = (s: string) => s.replace(/\r\n?/g, '\n');
@@ -39,8 +47,9 @@ export function parseGraph(source: string, repair = true): Parsed {
   const tags = all(doc);
   const format = tags.filter(e => e.tagName === 'meta' && attr(e, 'name') === 'format');
   const maps = tags.filter(e => e.tagName === 'section' && classes(e).includes('map'));
-  if (format.length !== 1 || attr(format[0], 'content') !== FORMAT || maps.length !== 1) {
-    warn('文档', 'format', '需要唯一的 mindmap/1 格式标识和 section.map，未将无法识别的文件当作空图。');
+  const version = format.length === 1 ? attr(format[0], 'content') : undefined;
+  if (!validFormat(version) || maps.length !== 1) {
+    warn('文档', 'format', '需要唯一的 mindmap/1 或 mindmap/2 格式标识和 section.map，未将无法识别的文件当作空图。');
     return { graph: null, diagnostics };
   }
   const map = maps[0];
@@ -53,6 +62,15 @@ export function parseGraph(source: string, repair = true): Parsed {
       scripts: tags.filter(e => e.tagName === 'script' && attr(e, 'src')).map(e => attr(e, 'src')!),
     },
   };
+  if (version === FORMAT) graph.format = version;
+  const preference = attr(map, 'data-default-direction');
+  if (preference !== undefined) {
+    if (version !== FORMAT || !validDirection(preference)) {
+      warn('文档', 'data-default-direction', '默认连线方向无效或文件格式不支持。');
+      return { graph: null, diagnostics };
+    }
+    graph.defaultDirection = preference;
+  }
   const assetBase = attr(map, 'data-asset-base');
   if (assetBase && URL.canParse(assetBase) && ['file:', 'http:', 'https:'].includes(new URL(assetBase).protocol)) graph.assetBase = assetBase;
   const storedZoom = attr(map, 'data-zoom');
@@ -110,9 +128,15 @@ export function parseGraph(source: string, repair = true): Parsed {
       let target = '';
       try { if (href.startsWith('#')) target = decodeURIComponent(href.slice(1)); } catch { /* Diagnostic below. */ }
       if (!target) { warn(edgeId, 'href', '目标必须是本图的有效片段标识。'); continue; }
+      const direction = attr(a, 'data-direction');
+      if (!validEdgeDirection(version, direction)) {
+        warn(edgeId, 'data-direction', '连线方向缺失、无效或文件格式不支持，已停止载入以保护原图。');
+        return { graph: null, diagnostics };
+      }
       const label = readText(a, 'label', edgeId);
       const kinds = classes(a).filter(c => ['bezier', 'orthogonal', 'straight'].includes(c));
       const edge: Edge = { id: edgeId, target, label: label ?? '', kind: kinds.length === 1 ? kinds[0] as Edge['kind'] : 'bezier' };
+      if (validDirection(direction)) edge.direction = direction;
       for (const end of ['start', 'end'] as const) {
         const raw = attr(a, `data-${end}`);
         if (raw === undefined) continue;
@@ -134,15 +158,22 @@ export function parseGraph(source: string, repair = true): Parsed {
 
 export function serializeGraph(graph: Graph): string {
   if (graph.zoom !== undefined && !validZoom(graph.zoom)) throw new Error('缩放比例无效');
+  const version = graph.format ?? LEGACY_FORMAT;
+  if (!validFormat(version) || (graph.defaultDirection !== undefined &&
+    (version !== FORMAT || !validDirection(graph.defaultDirection)))) throw new Error('文件格式或默认连线方向无效。');
+  const preference = graph.defaultDirection ? ` data-default-direction="${graph.defaultDirection}"` : '';
   const zoomAttribute = graph.zoom === undefined ? '' : ` data-zoom="${graph.zoom}"`;
   const rows = graph.nodes.map(n => {
     if (blank(n.title)) throw new Error(`节点 ${n.id} 标题为空`);
     for (const field of ['title', 'card', 'notes'] as const) if (length(n[field]) > LIMITS[field]) throw new Error(`节点 ${n.id} ${field} 超限`);
-    for (const edge of n.edges) if (length(edge.label) > LIMITS.label) throw new Error(`连线 ${edge.id} label 超限`);
-    const links = n.edges.map(e => `        <li><a id="${esc(e.id)}" href="#${esc(encodeURIComponent(e.target))}" class="${e.kind}"${e.start ? ` data-start="${e.start.join(' ')}"` : ''}${e.end ? ` data-end="${e.end.join(' ')}"` : ''}>${esc(e.label)}</a></li>`).join('\n');
+    for (const edge of n.edges) {
+      if (!validEdgeDirection(version, edge.direction)) throw new Error(`连线 ${edge.id} 的方向与文件格式不符`);
+      if (length(edge.label) > LIMITS.label) throw new Error(`连线 ${edge.id} label 超限`);
+    }
+    const links = n.edges.map(e => `        <li><a id="${esc(e.id)}" href="#${esc(encodeURIComponent(e.target))}" class="${e.kind}"${e.direction ? ` data-direction="${e.direction}"` : ''}${e.start ? ` data-start="${e.start.join(' ')}"` : ''}${e.end ? ` data-end="${e.end.join(' ')}"` : ''}>${esc(e.label)}</a></li>`).join('\n');
     return `    <article id="${esc(n.id)}" class="${esc([...n.classes, n.shape].join(' '))}" data-x="${n.x}" data-y="${n.y}">\n      <h2 class="title">${esc(n.title)}</h2>\n      <div class="card">${esc(n.card)}</div>\n      <div class="notes">${esc(n.notes)}</div>\n      <ul class="links">${links ? `\n${links}\n      ` : ''}</ul>\n    </article>`;
   });
-  return `<!doctype html>\n<html lang="${esc(graph.lang)}">\n<head>\n  <meta charset="utf-8">\n  <meta name="format" content="${FORMAT}">\n  <title>${esc(graph.title)}</title>\n${graph.resources.css.map(url => `  <link rel="stylesheet" href="${esc(url)}">`).join('\n')}\n${graph.resources.scripts.map(url => `  <script defer src="${esc(url)}"></script>`).join('\n')}\n</head>\n<body>\n  <section class="${esc(graph.classes.join(' '))}"${zoomAttribute}${graph.assetBase ? ` data-asset-base="${esc(graph.assetBase)}"` : ''}>\n${rows.join('\n')}\n  </section>\n</body>\n</html>\n`;
+  return `<!doctype html>\n<html lang="${esc(graph.lang)}">\n<head>\n  <meta charset="utf-8">\n  <meta name="format" content="${version}">\n  <title>${esc(graph.title)}</title>\n${graph.resources.css.map(url => `  <link rel="stylesheet" href="${esc(url)}">`).join('\n')}\n${graph.resources.scripts.map(url => `  <script defer src="${esc(url)}"></script>`).join('\n')}\n</head>\n<body>\n  <section class="${esc(graph.classes.join(' '))}"${zoomAttribute}${preference}${graph.assetBase ? ` data-asset-base="${esc(graph.assetBase)}"` : ''}>\n${rows.join('\n')}\n  </section>\n</body>\n</html>\n`;
 }
 
 export function finishNode(graph: Graph, id: string, draft: Pick<GraphNode, Field>): boolean {
