@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { launchBrowser, useFirefox } from './launch.mjs';
 
 const root=fileURLToPath(new URL('../../../dist/html/',import.meta.url));
-const cli=join(root,'mindmap.mjs');
+const cli=process.env.MINDMAP_TEST_CLI??join(root,'mindmap.mjs');
 const dir=await mkdtemp(join(tmpdir(),'mindmap-interface-'));
 const file=join(dir,'maps','统一接口 #1.html');
 function run(args,input,expected=0) {
@@ -24,14 +24,15 @@ const read=()=>run(['read',file]);
 async function session(callback) {
   const server=spawn(process.execPath,[cli,'open',file,'--url','--stdio'],{windowsHide:true});
   const lines=createInterface({input:server.stdout});
-  const done=once(server,'exit');
+  let status='';
+  server.stderr.setEncoding('utf8').on('data',chunk=>{status+=chunk;});
+  const done=once(server,'close');
   try{
     const {value}=await lines[Symbol.asyncIterator]().next();
     const entry=JSON.parse(value);
     assert.deepEqual(Object.keys(entry).sort(),['mode','url']);
     assert.equal(entry.mode,'edit');
-    const port=new URL(entry.url).port;
-    assert.equal(spawnSync(process.execPath,[cli,'check',port],{windowsHide:true,timeout:10000}).status,0);
+    assert.ok(!status.includes('MindMap connected'));
     await callback(entry.url);
   } finally {
     lines.close();
@@ -41,6 +42,8 @@ async function session(callback) {
     clearTimeout(timeout);
     assert.equal(code,0,'close should release the session');
   }
+  assert.equal(status.match(/MindMap connected/g)?.length,1,'missing or repeated browser sync confirmation');
+  assert.ok(!/mindmap-session|https?:|[a-f0-9]{64}/i.test(status),'status contained private data');
 }
 let browser;
 const label='跨宿主原地保存';

@@ -1,8 +1,9 @@
 {
   "name": "mindmap-html",
-  "version": "1.0.0-alpha.65",
+  "version": "1.0.0-alpha.67",
   "private": true,
   "type": "module",
+  "engines": { "node": ">=22.18.0" },
   "scripts": {
     "build": "node scripts/build.ts",
     "check": "tsc --noEmit",

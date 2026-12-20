@@ -4,7 +4,9 @@ HTML 是唯一持久化的图表数据源。用户仍能双击文件，开发者
 
 ## 快速使用
 
-仓库根目录先执行 `npm --prefix app ci`、`npm run build`。独立包在包含 `mindmap.mjs` 的目录使用下面的命令。仓库内也可把 `node mindmap.mjs` 换为 `npm run --silent mindmap --`，安装命令行入口后可直接使用 `mindmap`。
+CLI 要求 Node.js 22.18.0 或更新版本。使用本地 npm 安装包时，在安装包所在目录运行 `npm install -g ./mindmap-1.0.0-alpha.67.tgz`，下列命令中的 `node mindmap.mjs` 换成 `mindmap`。Windows 也可用 `mindmap.cmd`。安装包已经包含编辑器和编译后的 CLI，不依赖系统安装的 TypeScript 或 esbuild。
+
+仓库根目录先执行 `npm --prefix app ci`、`npm run build`。独立包在包含 `mindmap.mjs` 的目录使用下面的命令。仓库内也可把 `node mindmap.mjs` 换为 `npm run --silent mindmap --`。
 
 ```sh
 node mindmap.mjs create "项目管理.html" "项目管理"
@@ -12,6 +14,8 @@ node mindmap.mjs open "项目管理.html"
 ```
 
 默认在系统浏览器中原地编辑，编辑时保留进程，结束时按 Ctrl+C。用户可以通过 `open "项目管理.html" --view` 走普通 HTML 打开流程。普通打开也可编辑，`--view` 不构成只读权限。只打开可信来源的图表。移动文件时保留运行资源的相对位置或使用升级副本。
+
+Windows 使用 PowerShell 打开浏览器，macOS 调用 `open`，Linux 桌面调用 `xdg-open`。没有桌面环境时可使用读写命令，或让能访问同一本机回环地址的浏览器宿主接收 `--url` 的输出。请勿分享带凭据的地址。通过 npm 创建的文件引用安装目录下的版本化运行资源，直接打开需要保留这些文件。
 
 ## 保存方式
 
@@ -50,11 +54,15 @@ $request = @{
 $request | ConvertTo-Json -Depth 10 -Compress | node mindmap.mjs update "项目管理.html"
 ```
 
-## 内置浏览器
+## 浏览器与 Agent
+
+直接打开本地 HTML 无需常驻进程。支持文件句柄时，点击“关联原文件”并选中当前图。浏览器允许校验文件名和内容，不提供完整本地路径。关联不会写盘或重建草稿。此后通过文件观察、每 500 毫秒检查和窗口重新聚焦检查接收变化。首次写回仍需浏览器授权。只支持下载时，使用下述绑定模式可获得连续保存与外部刷新。
+
+默认方式为 `mindmap open "项目管理.html"`，由系统打开浏览器。编辑器通过回环地址访问指定文件。启动进程与浏览器必须能通过该地址彼此通信。要指定浏览器时可以使用以下流程。
 
 1. 由宿主启动 `node mindmap.mjs open "项目管理.html" --url --stdio`，捕获标准输出首行的 `{mode,url}`。编辑模式应为 `edit`。普通打开返回 `view` 与本地文件地址，无常驻进程。
 2. 编辑地址包含本次会话的访问凭据。只在内存中传递，禁止打印到日志、消息、命令参数或文件。无法私密接收地址时，不加 `--url` 即可在默认浏览器中打开。
-3. 在浏览器所在宿主启动另一进程，使用 URL 片段中的数字 port 执行 `check`。确认返回 0 和 `MindMap host preflight OK` 后，将原始地址交给浏览器导航接口。需要面板对象的宿主自行包装地址。旧调用方仍可使用 `open-editable.mjs`。
+3. 直接把完整地址交给浏览器。初始快照读入后，编辑器发起版本检查。首次经授权返回 304 时，服务在标准错误输出一次 `MindMap connected`。调用方也可等待编辑会话的 `session.watching`。该信号仅确认已开始同步，实际写回应以保存后读回为准。等待超过 15 秒会提示排查，进程继续等待。`check` 仅供诊断，旧调用方可继续使用 `open-editable.mjs`。
 4. 浏览器中“保存”且没有断连提示表示原文件已绑定。“保存…”和“下载保存”表示尚未绑定。断开后保留页面，点“重试连接”。避免刷新未保存的草稿。
 5. 使用 `--stdio` 时保持标准输入开启。结束编辑时写入一行 `close` 或关闭输入管道。宿主无法保留管道时省略 `--stdio`，保留启动进程，完成后停止该进程。
 

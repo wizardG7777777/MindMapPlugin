@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { mkdir, writeFile, readFile } from 'node:fs/promises';
+import { chmod, mkdir, writeFile, readFile } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -12,13 +12,20 @@ import { reviewData, subset } from './review-data.ts';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const output = resolve(root, '../dist/html');
 const runtime = resolve(output, 'runtime', RELEASE);
+const pkg = JSON.parse(await readFile(resolve(root, '../package.json'), 'utf8'));
+const runtimeFiles = ['app.js', 'app.css', 'app.js.LEGAL.txt', 'manifest.json'];
+if (pkg.version !== RELEASE || runtimeFiles.some(name => !pkg.files.includes(`dist/html/runtime/${RELEASE}/${name}`))) {
+  throw Error('请同步 npm 包版本及 files 中的编辑器资源路径。');
+}
 await mkdir(runtime, { recursive: true });
 await build({ entryPoints: [resolve(root, 'src/app.tsx')], bundle: true, outfile: resolve(runtime, 'app.js'),
   platform: 'browser', format: 'iife', target: ['chrome120', 'firefox140'], minify: true, legalComments: 'linked',
   loader: { '.woff': 'dataurl', '.woff2': 'dataurl', '.ttf': 'dataurl', '.svg': 'dataurl' },
   define: { 'process.env.NODE_ENV': '"production"' } });
 await build({ entryPoints: ['bind-file', 'open-editable', 'mindmap'].map(name => resolve(root, `scripts/${name}.ts`)), bundle: true,
-  outdir: output, outExtension: { '.js': '.mjs' }, platform: 'node', format: 'esm', target: ['node24'] });
+  outdir: output, outExtension: { '.js': '.mjs' }, platform: 'node', format: 'esm', target: ['node22.18'] });
+// npm links the executable directly on macOS and Linux.
+await chmod(resolve(output, 'mindmap.mjs'), 0o755);
 const graph: Graph = {
   format: FORMAT, lang: 'zh-CN', title: '最小图文件', classes: ['map', 'default'],
   resources: { css: [`../runtime/${RELEASE}/app.css`], scripts: [`../runtime/${RELEASE}/app.js`] },

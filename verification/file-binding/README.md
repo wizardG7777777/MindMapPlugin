@@ -31,7 +31,7 @@ Windows 隔离环境启动的绑定服务在本进程可用，另一个 Windows 
 
 ## 回归检查
 
-使用 Node.js 24.15 以上和本机 Chrome，先在根目录执行 `npm --prefix app ci` 安装依赖。各构建命令顺序运行。
+使用 Node.js 22.18.0 以上和本机 Chrome，先在根目录执行 `npm --prefix app ci` 安装依赖。各构建命令顺序运行。
 
 | 入口 | 覆盖范围 |
 |---|---|

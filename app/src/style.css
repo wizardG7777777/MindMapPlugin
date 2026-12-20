@@ -82,6 +82,13 @@ button { color: #222; background: white; border: 0; cursor: pointer; font: inher
 .shape-check { margin-left: auto; }
 button:focus-visible { outline: 3px solid #2878e8; outline-offset: 2px; }
 button:disabled { opacity: .4; cursor: default; }
+.mm-navigation .link-original, .warnings .link-original {
+  flex: none; padding: 4px 8px; border-radius: 7px; font-size: 12px;
+  color: var(--mm-accent, #1854b1); background: var(--mm-soft, #edf5ff);
+  border: 1px solid var(--mm-rule, #c4daf7); white-space: nowrap;
+}
+.warnings .link-original { margin-top: 5px; }
+.link-original:hover { text-decoration: underline; }
 .viewport-tools { position: absolute; z-index: 10; right: 20px; top: 20px; max-width: min(560px, calc(100vw - 120px)); display: grid; justify-items: end; gap: 8px; pointer-events: none; }
 .viewport-tools > * { pointer-events: auto; }
 .zoom-control { display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 6px 12px; min-height: 36px; font-size: 13px; }

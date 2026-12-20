@@ -29,6 +29,11 @@ export async function bindFile(input: string, transport: BindingTransport = 'fil
     }
   }
   const secret = randomBytes(32).toString('hex');
+  // A real editor reads the initial snapshot, then starts checking its revision.
+  // Listening, loading static assets and unauthenticated OPTIONS are not evidence
+  // that a browser can reach this document from its own network namespace.
+  let confirmWatch!: () => void;
+  const watching = new Promise<void>(resolve => { confirmWatch = resolve; });
   let port: number;
   function pageSource() {
     const source = snapshot().source;
@@ -100,7 +105,10 @@ export async function bindFile(input: string, transport: BindingTransport = 'fil
     try {
       if (req.method === 'GET') {
         const { source, size, modified, revision } = snapshot();
-        if (req.headers['if-none-match'] === revision) return end(304);
+        if (req.headers['if-none-match'] === revision) {
+          res.once('finish', confirmWatch);
+          return end(304);
+        }
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
         res.end(JSON.stringify({ source, size, modified, revision }));
       } else if (req.method === 'PUT') {
@@ -124,7 +132,7 @@ export async function bindFile(input: string, transport: BindingTransport = 'fil
   port = address.port;
   fileURL.hash = new URLSearchParams({ 'mindmap-session': secret, port: String(port) }).toString();
   const url = transport === 'http' ? `http://127.0.0.1:${port}/${secret}${fileURL.pathname}${fileURL.hash}` : fileURL.href;
-  return { url, close: () => server.close() };
+  return { url, watching, close: () => server.close() };
 }
 if (process.argv[1] && /^bind-file\.(?:ts|mjs)$/.test(basename(process.argv[1])) && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (process.argv.length !== 3) { console.error('Usage: node bind-file.mjs <graph.html>'); process.exitCode = 2; }

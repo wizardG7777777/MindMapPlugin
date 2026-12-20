@@ -34,7 +34,7 @@ import './pets.css';
 interface WorkspaceProps {
   manuallyMoved:boolean; base:string|null;
   doc:DocumentModel; apply:Apply; reading:boolean; onReading:(next:boolean)=>void;
-  onSave():void; onOpen():void; onUndo():void; canUndo:boolean;
+  onSave():void; onOpen():void; onLinkOriginal?():void; onUndo():void; canUndo:boolean;
   error?:string; onError:(message:string)=>void; temporary:boolean; download:boolean; busy:boolean;
   bindingIssue?:BindingIssue['reason'];
 }
@@ -68,7 +68,7 @@ const canEdit=(v:ChartView)=>v.editable && v.editPolicy!=='readonly';
 const connectionMode=(v:ChartView)=>v.kind==='line'&&v.encoding.series?'both':chartTools(v).link;
 const planning=['gantt','hierarchy','network','sankey','treemap','kanban'];
 
-export function Workspace({doc,apply,onSave,onOpen,onUndo,canUndo,error,onError,temporary,download,busy,reading,onReading,bindingIssue,manuallyMoved,base}:WorkspaceProps) {
+export function Workspace({doc,apply,onSave,onOpen,onLinkOriginal,onUndo,canUndo,error,onError,temporary,download,busy,reading,onReading,bindingIssue,manuallyMoved,base}:WorkspaceProps) {
   const view=activeView(doc);
   const [selection,setSelection]=useState<Selection|null>(null);
   const [run,setRun]=useState<EditRun|null>(null);
@@ -570,6 +570,8 @@ export function Workspace({doc,apply,onSave,onOpen,onUndo,canUndo,error,onError,
         {visibleViews.map(v=><button key={v.id} data-view={v.id} aria-current={v.id===view.id?'page':undefined}
           title={names[v.kind]} onClick={()=>changeView(v.id)} onDoubleClick={e=>rename(e.currentTarget,v)}>{v.name}</button>)}
       </nav>
+      {onLinkOriginal && <button type="button" className="link-original" disabled={busy}
+        onClick={onLinkOriginal} title="选择当前 HTML，启用原地保存和外部修改自动刷新">关联原文件</button>}
       <label className="mm-all">全部视图 <span aria-hidden="true">⌄</span>
         <select aria-label="全部视图" value={view.id} onChange={e=>changeView(e.target.value)}>
           {doc.datasets.map(d=><optgroup label={d.name} key={d.id}>{doc.views.filter(v=>v.dataset===d.id).map(v=>

@@ -1,12 +1,12 @@
 # mindmap/3 多视图文档格式
 
-适用于 MindMap 1.0.0-alpha.65。文档仍以一个 UTF-8 HTML 文件保存，编辑器资源按运行版本共用。生成文件请使用 [document-codec.ts](../../app/src/document-codec.ts)，字段定义见 [document.ts](../../app/src/document.ts)。普通卡片图继续支持 `mindmap/1` 和 `mindmap/2`。
+适用于 MindMap 1.0.0-alpha.67。文档仍以一个 UTF-8 HTML 文件保存，编辑器资源按运行版本共用。生成文件请使用 [document-codec.ts](../../app/src/document-codec.ts)，字段定义见 [document.ts](../../app/src/document.ts)。普通卡片图继续支持 `mindmap/1` 和 `mindmap/2`。
 
 ## 从一组住宅观测生成两张图
 
 下面的脚本用两条示例记录生成并排显示的散点图和气泡图。修改单价后，两个视图共享新值，总价重新计算。文件保存距离、单价、面积和总价公式，计算出的总价仅在运行时读取。
 
-在仓库根目录使用 Node.js 24.15 或更高版本。首次使用先执行 `npm --prefix app ci` 和 `npm run build`。将代码保存为根目录的 `housing.ts`，运行 `node housing.ts housing.html`。参数是根目录中的新文件名，已有文件会被拒绝覆盖。省略参数可只运行内存检查。
+在仓库根目录使用 Node.js 22.18.0 或更高版本。首次使用先执行 `npm --prefix app ci` 和 `npm run build`。将代码保存为根目录的 `housing.ts`，运行 `node housing.ts housing.html`。参数是根目录中的新文件名，已有文件会被拒绝覆盖。省略参数可只运行内存检查。
 
 ```ts
 import assert from 'node:assert/strict';
@@ -74,7 +74,7 @@ if (process.argv[2]) await writeFile(process.argv[2], html, { flag: 'wx' });
 
 JSON 使用双引号，禁止重复键。序列化时 `<`、`>`、`&` 分别转义为 `\u003c`、`\u003e`、`\u0026`，使正文中的 `</script>` 等文字安全留在数据块内。只打开来源可信的 HTML 和运行资源。
 
-运行资源路径分别以 `runtime/1.0.0-alpha.65/app.css` 和 `runtime/1.0.0-alpha.65/app.js` 结尾。优先使用相对于 HTML 的路径，使整个目录可以离线移动。复制单个文件到别处时需维持资源引用有效。`assetBase` 可为 `file:`、`http:` 或 `https:` 的绝对 URL，供内容中的相对素材使用。运行包路径单独解析。
+运行资源路径分别以 `runtime/1.0.0-alpha.67/app.css` 和 `runtime/1.0.0-alpha.67/app.js` 结尾。优先使用相对于 HTML 的路径，使整个目录可以离线移动。复制单个文件到别处时需维持资源引用有效。`assetBase` 可为 `file:`、`http:` 或 `https:` 的绝对 URL，供内容中的相对素材使用。运行包路径单独解析。
 
 ## 标识、数据集与字段
 

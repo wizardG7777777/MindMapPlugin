@@ -4,7 +4,7 @@ import { charts, checkBinding } from './chart-api.ts';
 export { checkBinding };
 import { bindFile, type BindingTransport } from './bind-file.ts';
 
-/** Payload for the host's open_in_codex tool. The caller passes it through privately. */
+/** Legacy panel payload for integrations predating the host-neutral open command. */
 export async function openEditable(path: string, transport: BindingTransport = 'file') {
   const binding = await bindFile(path, transport);
   return { panel: { placement: 'right', target: { type: 'browser', url: binding.url } }, close: binding.close };

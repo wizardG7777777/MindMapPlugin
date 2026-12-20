@@ -5,10 +5,10 @@ import { Preview, ExpandIcon } from './node-preview.tsx';
 import { PetFrame } from './pet-shapes.tsx';
 import { PetRoom } from './pet-room.tsx';
 import { supportsEditor, parseGraph, serializeGraph, finishNode, LIMITS, MAX_ZOOM, RELEASE, length, normalize, truncate, type Direction, type Edge, type Graph, type GraphNode, type Field, type Shape } from './model.ts';
-import { FileSession, FileReadError, type FileHandle, type SessionHandle, type Snapshot } from './file-session.ts';
+import { FileSession, FileReadError, readSnapshot, sameSnapshot, type FileHandle, type SessionHandle, type Snapshot } from './file-session.ts';
 import { prepareHandle, recall } from './handles.ts';
 import { BindingError, preboundFile } from './prebound-file.ts';
-import { bindingReason, recoverBinding, type BindingIssue } from './binding-recovery.ts';
+import { bindingReason, recoverBinding, sameEntry, type BindingIssue } from './binding-recovery.ts';
 import { resumeFile } from './resume-file.ts';
 import { saveTemporaryGraph } from './first-save.ts';
 import { openHTML, downloadHTML, prepareCopy } from './browser-files.ts';
@@ -907,7 +907,9 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     return () => document.removeEventListener('pointerdown', outside, true);
   });
   const clearCanvasSelection = () => { updateSelection(new Set()); closeMenu(); updateConnection(null); updateEdgeSelection(null); finish(); };
-  const open = async () => {
+  // A file: URL alone does not grant access. Link the selected original without
+  // loading its contents over a draft, or use the usual open-and-replace path.
+  const open = async (linkOriginal=false) => {
     if (state.current.busy) return;
     closeMenu(); updateConnection(null);
     const token = ++state.current.switching;
@@ -917,6 +919,22 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       if (!opened || !state.current.alive || token !== state.current.switching) return;
       const { handle, snapshot, importedName } = opened;
       const { source } = snapshot;
+      if (linkOriginal) {
+        if (!handle || handle.name !== decodeURIComponent(new URL(initialBase).pathname.split('/').pop()!))
+          throw new Error('请选择当前打开的同名 HTML 文件。草稿已保留。');
+        if (!sameEntry(bootSource, source))
+          throw new Error('所选文件与打开时的内容不同，未关联。请先将草稿保存到其他位置。');
+        prepared = await prepareHandle(handle);
+        const latest = await readSnapshot(handle);
+        if (!state.current.alive || token !== state.current.switching) return;
+        if (!sameSnapshot(snapshot,latest)) throw new Error('关联期间文件已变化，未关联。草稿已保留。');
+        prepared.commit();
+        setWarnings([]);
+        await attach(handle, latest);
+        if (state.current.alive && state.current.session?.handle === handle)
+          setDownloadNotice('已关联 '+handle.name+'，外部修改会自动刷新。首次保存时请允许写入。');
+        return;
+      }
       const candidate = isDocumentSource(source) ? transact(parseDocument(source),()=>{}) : parseGraph(source).graph;
       if (!candidate) throw new Error('无法识别此图，当前图保持不变。');
       if (!supportsEditor(candidate.format, candidate.resources)) throw new Error('目标图的运行资源版本尚不受当前版本支持，当前图保持不变。');
@@ -1333,6 +1351,8 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const issue=state.current.bindingIssue;
   const temporary = !!(graph || book) && !state.current.session && !issue;
   const download = temporary && !window.showSaveFilePicker;
+  const linkOriginal = temporary && !state.current.importedName && !liveHandle &&
+    location.protocol === 'file:' && window.showOpenFilePicker ? () => void open(true) : undefined;
   const locked=!!issue && issue.reason!=='offline';
   const menuTarget = menu?.target;
   const labelObstacles = graph?.nodes.flatMap(node => {
@@ -1358,7 +1378,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
         if(state.current.graph)projectDocument();
         else render();
       }}
-      onSave={()=>void save()} onOpen={()=>void open()} busy={state.current.busy}
+      onSave={()=>void save()} onOpen={()=>void open()} onLinkOriginal={linkOriginal} busy={state.current.busy}
       canUndo={book.canUndo || !!state.current.history.length} manuallyMoved={state.current.history.some(movedNodes)}
       onUndo={()=>{if(state.current.graph)window.dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true}));else undoDocument()}}
       error={warnings.at(-1)} onError={message=>setWarnings(message?[message]:[])} temporary={temporary} download={download}
@@ -1390,6 +1410,8 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       </div>
       {!book && (temporary || warnings.length > 0) && <aside className="warnings" aria-label="警告栏" role="status">
         {temporary && <div>{download?'保存或按 Ctrl+S 会下载 HTML 副本，原文件不会自动更新。':'这是一个临时图，需要选定一个位置保存。'}</div>}
+        {linkOriginal && <button type="button" className="link-original" disabled={state.current.busy}
+          onClick={linkOriginal} title="选择当前 HTML，启用原地保存和外部修改自动刷新">关联原文件</button>}
         {warnings.map((w, i) => <div key={i}>{w}</div>)}
       </aside>}
       {query && <SearchBar query={query} count={hits.length} index={currentIndex} inputRef={searchInput}

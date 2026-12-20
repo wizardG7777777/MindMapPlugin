@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
 import { charts } from './chart-api.ts';
+import { RELEASE } from '../src/model.ts';
 
 const usage = `mindmap create <file.html> [title]
 mindmap open <file.html> [--view] [--url] [--stdio]
@@ -10,6 +11,7 @@ mindmap read|validate|watch <file.html>
 mindmap save|update <file.html>   # JSON on stdin
 mindmap upgrade <file.html> <copy.html>
 mindmap check <port>
+mindmap --help | --version
 Keep the open process running. Stop with Ctrl+C, or send close on stdin with --stdio.
 --url emits private JSON for the caller. Do not log or share the address.`;
 const print=(value:unknown)=>console.log(JSON.stringify(value));
@@ -28,8 +30,16 @@ async function openBrowser(url:string) {
         '$ErrorActionPreference="Stop"; Start-Process -FilePath ([Console]::ReadLine())'],
         {stdio:['pipe','ignore','ignore'],windowsHide:true})
     : spawn(process.platform==='darwin'?'open':'xdg-open',[url],{stdio:'ignore'});
-  child.stdin?.end(url+'\n');
-  if ((await once(child,'exit'))[0]!==0) throw Error('无法打开默认浏览器，请改用 --url 交给浏览器宿主。');
+  try {
+    const done=once(child,'exit');
+    const sent=child.stdin && once(child.stdin,'finish');
+    child.stdin?.end(url+'\n');
+    const [[code]]=await Promise.all([done,sent]);
+    if (code===0) return;
+  } catch {
+    // Do not include the private URL or spawn arguments in diagnostics.
+  }
+  throw Error('无法打开默认浏览器。请检查系统的浏览器启动工具，或用 --url 将地址交给浏览器宿主。');
 }
 
 function keepAlive(close:()=>void,stdio:boolean) {
@@ -48,7 +58,10 @@ function keepAlive(close:()=>void,stdio:boolean) {
 }
 
 async function main([action,path,...args]:string[]) {
-  if (action==='--help'||action==='help') {console.log(usage);return;}
+  const [major,minor]=process.versions.node.split('.').map(Number);
+  if (major<22 || major===22&&minor<18) throw Error('MindMap CLI 需要 Node.js 22.18.0 或更高版本。');
+  if (action==='--version'||action==='-v') {console.log(RELEASE);return;}
+  if (action==='--help'||action==='-h'||action==='help') {console.log(usage);return;}
   if (!path || (args.length && !['create','open','upgrade'].includes(action))) throw Error(usage);
   switch(action){
     case 'open': {
@@ -57,7 +70,17 @@ async function main([action,path,...args]:string[]) {
       try {
         if (args.includes('--url')) print({mode:session.mode,url:session.url});
         else await openBrowser(session.url);
-        if (session.mode==='edit') keepAlive(()=>charts.close(session),args.includes('--stdio'));
+        if (session.mode==='edit') {
+          // Keep stdout reserved for the private --url descriptor.
+          const pending = setTimeout(() => console.error(
+            '尚未收到编辑器的文件检查请求。请确认浏览器可访问启动进程的本机回环地址，或直接打开 HTML 并关联原文件。'
+          ), 15000).unref();
+          void session.watching.then(() => {
+            clearTimeout(pending);
+            console.error('MindMap connected · 编辑器已开始检查原文件变化');
+          });
+          keepAlive(() => { clearTimeout(pending); charts.close(session); },args.includes('--stdio'));
+        }
       } catch(e) { charts.close(session);throw e; }
       break;
     }

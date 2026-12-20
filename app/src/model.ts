@@ -5,11 +5,11 @@ type Element = DefaultTreeAdapterMap['element'];
 type TreeNode = DefaultTreeAdapterMap['node'];
 export const LEGACY_FORMAT = 'mindmap/1';
 export const FORMAT = 'mindmap/2';
-export const RELEASE = '1.0.0-alpha.65';
+export const RELEASE = '1.0.0-alpha.67';
 export const EARLY_DOCUMENT_RELEASE = '1.0.0-alpha.49';
 export const LEGACY_GRAPH_VIEW_RELEASES = ['1.0.0-alpha.53','1.0.0-alpha.52','1.0.0-alpha.51','1.0.0-alpha.50',EARLY_DOCUMENT_RELEASE];
 export const LEGACY_PALETTE_RELEASES = ['1.0.0-alpha.64','1.0.0-alpha.63','1.0.0-alpha.62','1.0.0-alpha.61','1.0.0-alpha.60','1.0.0-alpha.59','1.0.0-alpha.58','1.0.0-alpha.57','1.0.0-alpha.56','1.0.0-alpha.55','1.0.0-alpha.54',...LEGACY_GRAPH_VIEW_RELEASES];
-export const DOCUMENT_RELEASES = [RELEASE,...LEGACY_PALETTE_RELEASES];
+export const DOCUMENT_RELEASES = [RELEASE,'1.0.0-alpha.66','1.0.0-alpha.65',...LEGACY_PALETTE_RELEASES];
 export const LEGACY_RELEASE = '1.0.0-alpha.42';
 export function supportsEditor(format: string|undefined, resources: Graph['resources']) {
   const mixed='1.0.0-alpha.48.mixed.2';

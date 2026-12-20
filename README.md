@@ -1,6 +1,25 @@
 # MindMap
 
-## 多视图编辑器 · 1.0.0-alpha.65
+## 多视图编辑器 · 1.0.0-alpha.67
+
+### 安装命令行工具
+
+在 Windows、macOS 或 Linux 上使用 Node.js 22.18.0 及以上版本。当前仅分发本地安装包。在安装包所在目录运行以下命令。
+
+```sh
+npm install --global ./mindmap-1.0.0-alpha.67.tgz
+mindmap --version
+mindmap create "项目管理.html" "项目管理"
+mindmap open "项目管理.html"
+```
+
+Windows PowerShell 限制脚本时可以使用 `npm.cmd` 和 `mindmap.cmd`。未加入全局命令路径时，也可在项目目录执行 `npm install ./mindmap-1.0.0-alpha.67.tgz`，再用 `npm exec -- mindmap --help`。请使用本地安装包的明确路径，避免从公共仓库下载同名程序。
+
+编辑期间保留启动进程。桌面环境下默认打开系统浏览器，使用 `--url` 可交由宿主浏览器打开。双击 HTML 仍然可用。图表会引用安装目录下对应版本的脚本和样式，卸载、更新或跨机器移动前请保留对应资源。安装包内的操作说明位于 `dist/html/file-interface.md`。
+
+从源码打包时，在仓库根目录运行 `npm --prefix app ci`，然后运行 `npm pack`。打包前自动构建。运行 `npm run test:package` 可在临时目录离线安装并验证。工作区保留 `private: true`，不向 npm 发布。
+
+### 编辑器
 
 在“格式 → 配色”中为当前视图选择晴空、碧湖、林间、暖阳、迈阿密 · 白天、迈阿密 · 黑夜或猫狗小窝。全部 18 种视图共用这七套主题。节点关系图初始使用晴空，其他视图初始使用碧湖。
 
@@ -14,7 +33,7 @@
 
 一份本地 HTML 可以保存多个数据集和视图。节点关系图、统计图和排期图共享数据。视图可以并排对照。单击文字或图形直接修改，Tab 在同一对象上切换，Enter 提交，Esc 放弃当前输入。切到阅读模式可锁定编辑。可用范围见[架构与交互](docs/design/multiple-views.md)、[数据格式](docs/design/document-format.md)及[审查步骤](verification/multiple-views/README.md)。
 
-使用 Node.js 24.15 及以上版本。在根目录运行 `npm --prefix app ci` 安装依赖，然后运行 `npm run prepare:verification`。输出的 `studio` 是五组示例数据和 24 个视图，`starter` 从一个新节点开始。每次生成新的独立目录，单次构建不会覆盖这些测试副本。
+使用 Node.js 22.18.0 及以上版本。在根目录运行 `npm --prefix app ci` 安装依赖，然后运行 `npm run prepare:verification`。输出的 `studio` 是五组示例数据和 24 个视图，`starter` 从一个新节点开始。每次生成新的独立目录，单次构建不会覆盖这些测试副本。
 
 要保留旧图并创建新版副本，运行 `npm run upgrade:copy -- --v3 "原图.html" "多视图副本.html"`。普通保存保留旧格式。请勿直接修改版本标记。开发验证使用 `npm run check`、`npm test`、`npm run test:workspace` 和[旧版回归](verification/undirected-edges/README.md)。
 
@@ -26,9 +45,11 @@
 
 所有宿主使用相同的 [文件接口](docs/design/file-interface.md)。支持创建、读取、局部更新、完整保存、校验、监听和副本升级。需要侧栏时用 `open --url` 的私密输出，避免在会话或日志中暴露地址。用 `npm run test:interface` 验证独立交付包和旧图兼容。
 
-### Windows 原地保存
+### 关联原文件与自动刷新
 
-在 Codex 中按 [mindmap-open](skills/mindmap-open/SKILL.md) 从浏览器所在宿主启动，并从另一个宿主进程检查读写连通性。未连接原文件时页面持续提示，重试连接会保留草稿。直接打开 HTML 时的首次选址行为保持不变。[断连与跨进程验证](verification/file-binding/README.md)
+双击新版 HTML，在支持文件句柄的浏览器中点击“关联原文件”，选择当前文件。无需运行后台服务，也能在首次保存前看到外部修改。关联会核对文件名和初始内容，保留当前草稿。请选对目录，浏览器无法核实两个同名同内容文件是否位于同一路径。首次写回时按提示授权。
+
+Agent 可按 [mindmap-open](skills/mindmap-open/SKILL.md) 用默认浏览器直接绑定。看到 `MindMap connected` 表示编辑器已开始核对磁盘版本。编辑期间保留进程。两种方式下，外部改盘均会刷新页面内容并清空本地撤销记录，请先保存草稿。[跨平台验证](verification/portable-open/README.md)
 
 ## 兼容旧版节点关系图
 

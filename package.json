@@ -1,17 +1,27 @@
 {
   "name": "mindmap",
-  "version": "1.0.0-alpha.65",
+  "version": "1.0.0-alpha.67",
   "private": true,
   "description": "Offline HTML graph editing with manual save and disk-change refresh.",
   "type": "module",
   "engines": {
-    "node": ">=24.15.0"
+    "node": ">=22.18.0"
   },
-  "bin": { "mindmap": "app/scripts/mindmap.ts" },
+  "bin": { "mindmap": "dist/html/mindmap.mjs" },
+  "files": [
+    "dist/html/mindmap.mjs",
+    "dist/html/file-interface.md",
+    "dist/html/runtime/1.0.0-alpha.67/app.js",
+    "dist/html/runtime/1.0.0-alpha.67/app.css",
+    "dist/html/runtime/1.0.0-alpha.67/app.js.LEGAL.txt",
+    "dist/html/runtime/1.0.0-alpha.67/manifest.json"
+  ],
   "scripts": {
+    "prepack": "npm run build",
+    "test:package": "node app/test/npm-package.mjs",
     "mindmap": "node app/scripts/mindmap.ts",
     "test:firefox": "npm run build && node app/test/browser/firefox-files.mjs && node app/test/browser/file-interface.mjs --firefox && node app/test/browser/binding.mjs --firefox && node app/test/browser/edge-directions.mjs --firefox && node app/test/browser/editable-save.mjs --firefox && node app/test/browser/editable-save.mjs --firefox --mixed && node app/test/browser/workspace.mjs --firefox",
-    "test:interface": "npm run build && node app/test/browser/file-interface.mjs",
+    "test:interface": "npm run build && node app/test/browser/file-interface.mjs && node app/test/browser/native-link.mjs",
     "test:node-scroll": "npm run build && node app/test/browser/node-scroll.mjs",
     "test:binding": "npm run build && node app/test/browser/binding.mjs",
     "test:host-binding": "npm run build && node app/test/browser/host-binding.mjs",

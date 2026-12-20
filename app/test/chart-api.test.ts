@@ -9,6 +9,7 @@ import {serializeDocument} from '../src/document-codec.ts';
 import {DOCUMENT_FORMAT} from '../src/document.ts';
 import {preboundFile} from '../src/prebound-file.ts';
 import {openEditable} from '../scripts/open-editable.ts';
+import {bindFile} from '../scripts/bind-file.ts';
 import {readSnapshot} from '../src/file-session.ts';
 
 async function fixture(t:TestContext,source:string){
@@ -18,6 +19,22 @@ async function fixture(t:TestContext,source:string){
   await writeFile(file,source);
   return file;
 }
+test('watch confirmation requires an authenticated version check, not a launch or snapshot read',{timeout:5000},async t=>{
+  const path=await fixture(t,serializeDocument(await reviewData()));
+  const session=await bindFile(path);
+  t.after(session.close);
+  let watching=false;
+  void session.watching.then(()=>{watching=true;});
+  await charts.check(new URLSearchParams(new URL(session.url).hash.slice(1)).get('port')!);
+  assert.equal(watching,false);
+  const handle=preboundFile(session.url)!;
+  await readSnapshot(handle);
+  assert.equal(watching,false);
+  await readSnapshot(handle);
+  await session.watching;
+  assert.equal(watching,true);
+});
+
 test('read, transactional update, full save and direct HTML share the same document',async t=>{
   const doc=await reviewData();
   const path=await fixture(t,serializeDocument(doc));
