@@ -1,36 +1,42 @@
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import Markdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
-import { parseGraph, serializeGraph, finishNode, LIMITS, MAX_ZOOM, RELEASE, length, normalize, truncate, type Direction, type Edge, type Graph, type GraphNode, type Field, type Shape } from './model.ts';
-import { FileSession, FileReadError, readSnapshot, type FileHandle, type SessionHandle, type Snapshot } from './file-session.ts';
+import { Preview, ExpandIcon } from './node-preview.tsx';
+import { PetFrame } from './pet-shapes.tsx';
+import { PetRoom } from './pet-room.tsx';
+import { supportsEditor, parseGraph, serializeGraph, finishNode, LIMITS, MAX_ZOOM, RELEASE, length, normalize, truncate, type Direction, type Edge, type Graph, type GraphNode, type Field, type Shape } from './model.ts';
+import { FileSession, FileReadError, type FileHandle, type SessionHandle, type Snapshot } from './file-session.ts';
 import { prepareHandle, recall } from './handles.ts';
-import { preboundFile } from './prebound-file.ts';
+import { BindingError, preboundFile } from './prebound-file.ts';
+import { bindingReason, recoverBinding, type BindingIssue } from './binding-recovery.ts';
 import { resumeFile } from './resume-file.ts';
 import { saveTemporaryGraph } from './first-save.ts';
+import { openHTML, downloadHTML, prepareCopy } from './browser-files.ts';
 import { bindCanvasPan, type View } from './canvas-pan.ts';
-import { bindNodeMarquee } from './node-marquee.ts';
+import { bindNodeMarquee, isSelectionToggle, toggleSelection } from './node-marquee.ts';
 import { bindNodeDrag, type ScreenPoint } from './node-drag.ts';
 import { freeGroupDelta, nearestFreePosition, positionAtCenter, screenToGraph, type Bounds, type Position, type Size } from './node-position.ts';
 import { HoldProgress, type HoldProgressState } from './hold-progress.tsx';
 import { AutoTextarea } from './auto-textarea.tsx';
 import { Toolbar, NodeOutline, ShapeIcon, type DirectionOptions } from './toolbar.tsx';
 import { ContextMenu, contextTarget, type ContextAction, type ContextTarget } from './context-menu.tsx';
-import { changeNodeShape, copyContent, copyNodes, deleteNodes, deleteObject, objectExists, restoreDeletedNodes, type DeletedNodes, type ObjectTarget } from './object-commands.ts';
+import { changeNodeShape, copyContent, copyNodes, deleteNodes, deleteObject, objectExists, objectShortcut, restoreDeletedNodes, type DeletedNodes, type ObjectTarget } from './object-commands.ts';
+import { styleObjects } from './visual-actions.ts';
 import { chooseNodeShape, createNode, NODE_SHAPES, nodeSidePort } from './node-tools.ts';
 import { changeDirection, undoDirection, type DirectionChange, type DirectionChoice, changeEdgeKind, connectEndpoint, reconnectEdge, undoReconnect, type EdgeEnd, type Reconnection, ARROW_SIZE, edgePath, findEdge, fixedOutlinePort, nearestNodePort, type Endpoint, type ConnectionDraft } from './edge-tools.ts';
 import { AutomaticPorts, graphWithAutomaticPorts, connectionGeometry, type PortSnapshot } from './automatic-ports.ts';
 import { shapeLayoutStyle } from './shape-layout.ts';
-import { EdgeCrossings, edgeColor } from './edge-crossings.ts';
+import { EdgeCrossings, edgeColor, natureEdgeColor, nightEdgeColor, petEdgeColor } from './edge-crossings.ts';
+import { isNature, paletteFor } from './chart-palettes.ts';
 import { bezierLayout } from './bezier-routing.ts';
 import { changeEdgeLabel, EdgeLabelLayout } from './edge-label.ts';
 import { EdgeEndpoints, type EndpointPreview } from './edge-endpoints.tsx';
 import { emptyQuery, nextResult, searchGraph, type SearchQuery } from './graph-search.ts';
 import { SearchBar } from './search-bar.tsx';
 import { EdgeView } from './edge-view.tsx';
+import { isDocumentSource, parseDocument, serializeDocument, fromGraph, syncNodeGraph, toGraph } from './document-codec.ts';
+import { DocumentHistory, activeView, transact, type Mutation } from './document-engine.ts';
+import { Workspace } from './workspace.tsx';
 import { floatingCardPosition, layoutNodeSizes, readerLimits, fitMeasuredNodes, measureNodeSizes, mergeRelocations, resolveMeasuredLayout, restoreRelocations, sameSizes, type Relocation } from './card-geometry.ts';
 import './style.css';
 import 'katex/dist/katex.min.css';
@@ -46,12 +52,13 @@ declare global {
 }
 const bootSource = '<!doctype html>\n' + document.documentElement.outerHTML;
 const initialBase = location.href.split('#')[0];
+const script = document.currentScript as HTMLScriptElement | null;
+const runtimeScript = script?.dataset.mindmapRuntime ?? script?.src ?? '';
 const host = document.createElement('main');
 host.id = 'mindmap-editor';
 document.body.append(host);
 document.querySelectorAll('section.map').forEach(el => el.setAttribute('hidden', ''));
 const log = (event: string, details: object = {}) => console.info('[mindmap]', JSON.stringify({ event, at: new Date().toISOString(), release: RELEASE, ...details }));
-const imageWarning = '图片无法显示：此处应有一张图片，但资源已失效或无法加载。';
 const errorText = (error: unknown) => error instanceof Error ? error.message : String(error);
 const errorDetails = (error: unknown) => error instanceof FileReadError
   ? { message: error.message, originalName: error.originalName, phase: error.phase, permission: error.permission, cause: errorText(error.cause) }
@@ -64,21 +71,6 @@ function readingViewport() {
   const toolbar = host.querySelector('.toolbar')?.getBoundingClientRect();
   const leftClearance = toolbar ? toolbar.right + 12 : 16;
   return { width, height, topClearance, leftClearance };
-}
-
-function ImagePreview({ src, alt }: { src?: string; alt?: string }) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [src]);
-  return failed || !src ? <span className="image-warning">{imageWarning}</span> : <img src={src} alt={alt ?? ''} onError={() => setFailed(true)} />;
-}
-function Preview({ source, hideImages, base }: { source: string; hideImages: boolean; base: string | null }) {
-  return <Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}
-    components={{ img: ({ src, alt }) => {
-      if (hideImages) return null;
-      let resolved: string | undefined;
-      try { resolved = /^(https?:|data:image\/)/i.test(src ?? '') ? src : base ? new URL(src ?? '', base).href : undefined; } catch { /* Fixed failure preview. */ }
-      return <ImagePreview src={resolved} alt={alt} />;
-    } }}>{source}</Markdown>;
 }
 
 type Draft = Pick<GraphNode, Field>;
@@ -112,6 +104,12 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const searchInput = React.useRef<HTMLInputElement>(null);
   const searchButton = React.useRef<HTMLButtonElement>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
+  const [downloadNotice, setDownloadNotice] = useState('');
+  useEffect(() => {
+    if (!downloadNotice) return;
+    const timer = setTimeout(() => setDownloadNotice(''), 5500);
+    return () => clearTimeout(timer);
+  }, [downloadNotice]);
   const [focus, setFocus] = useState<string | null>(null);
   const [selection, setSelection] = useState(new Set<string>());
   const selectionRef = React.useRef(selection);
@@ -167,7 +165,9 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const dragOrigin = React.useRef<{ id: string; previous: Position; offset: Position; floating: boolean; ports: PortSnapshot } | null>(null);
   const updateView = (next: View) => { fittedViewport.current = null; if (menuRef.current) closeMenu(); viewRef.current = next; setView(next); };
   const state = React.useRef({ graph: null as Graph | null, draft: null as Draft | null, focus: null as string | null,
+    book: null as DocumentHistory | null, copies: new Map<string,string>(), frames:new Map<Undo,Graph>(), reading:false,
     history: [] as Undo[], deleted: new Set<string>(), session: null as FileSession | null,
+    bindingIssue: null as BindingIssue|null, importedName: null as string|null,
     stopWatch: () => {}, base: sessionBase, busy: false, switching: 0, alive: true });
   const render = () => redraw(n => n + 1);
   const warn = (message: string) => setWarnings(existing => [...existing.filter(m => m !== message), message]);
@@ -195,7 +195,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     closeMenu(); suspendedDrafts.current.clear(); composing.current = false;
     dragRef.current?.cancel();
     panRef.current?.reset();
-    state.current.draft = null; state.current.focus = null; state.current.history = [];
+    state.current.draft = null; state.current.focus = null; state.current.history = []; state.current.frames.clear();
     state.current.deleted.clear(); setFocus(null);
     expandedRef.current = new Set(); setExpanded(expandedRef.current);
     pendingLayoutUndo.current = null; layoutAnchor.current = null; expandedFootprints.current.clear(); floatingOffsets.current.clear();
@@ -208,20 +208,37 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     if (!state.current.alive) return;
     log('refresh', { reason });
     state.current.stopWatch(); state.current.session?.stop(); discard();
-    state.current.alive = false; state.current.graph = null; setGraph(null);
+    state.current.alive = false; state.current.graph = null; state.current.book = null; setGraph(null);
     // Remount the complete editor session. Only the capability survives, never its data.
     // Navigating file:// then restoring a serialized handle can lose its browser grant.
     reload(handle, state.current.base);
   };
-  const applySource = (source: string, base: string | null): Graph => {
+  const projectDocument = () => {
+    const doc = state.current.book!.current;
+    const model = activeView(doc).kind === 'nodeGraph' ? toGraph(doc) : null;
+    discard();
+    state.current.copies.clear();
+    state.current.graph = model;
+    fitAfterMeasure.current = !!model;
+    sizesRef.current = new Map(); baseSizes.current = new Map();
+    setGraph(model); render();
+  };
+  const applySource = (source: string, base: string | null) => {
+    if (isDocumentSource(source)) {
+      const doc = parseDocument(source);
+      state.current.book = new DocumentHistory(doc);
+      state.current.base = doc.assetBase ?? base;
+      setWarnings([]); projectDocument();
+      log('loaded', { datasets: doc.datasets.length, views: doc.views.length });
+      return;
+    }
     const parsed = parseGraph(source);
     if (!parsed.graph) throw new Error(parsed.diagnostics.map(d => d.message).join(' '));
-    const model = parsed.graph;
-    // Switching resources across releases is not implemented in this first file milestone.
-    if (model.resources.scripts.some(url => !url.endsWith(`/runtime/${RELEASE}/app.js`) && !url.endsWith(`runtime/${RELEASE}/app.js`))) {
+    const model = toGraph(fromGraph(parsed.graph), 'free', !parsed.graph.format);
+    if (!supportsEditor(model.format, model.resources)) {
       throw new Error('此图引用其他运行资源版本，当前版本尚不能安全切换。原图未替换。');
     }
-    discard(); state.current.graph = model; state.current.base = model.assetBase ?? base;
+    discard(); state.current.book = null; state.current.reading=false; state.current.graph = model; state.current.base = model.assetBase ?? base;
     fitAfterMeasure.current = true;
     sizesRef.current = new Map(); baseSizes.current = new Map();
     setWarnings(parsed.diagnostics.map(d => `${d.object} · ${d.field}：${d.message}`)); setGraph(model);
@@ -276,6 +293,12 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     baseSizes.current = layoutSizes;
     const portsChanged = portLayout.current.sync(model, connectionGeometry(model, layoutSizes), !!dragOrigin.current || !!groupDrag.current);
     if (changedSizes || changes.length || portsChanged) render();
+    const s=state.current, last=s.history.at(-1);
+    if (s.book && last && !s.frames.has(last) &&
+        !['selection','view','navigate','float','expand'].includes(last.kind)) {
+      if(s.frames.size>=100)s.frames.delete(s.frames.keys().next().value!);
+      s.frames.set(last,structuredClone({...model,zoom:viewRef.current.scale}));
+    }
     const { width, height } = host.getBoundingClientRect();
     const lastFit = fittedViewport.current;
     // A queued tab can mount before its split pane has a layout. ResizeObserver
@@ -283,7 +306,9 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     if (width > 1 && height > 1 && (fitAfterMeasure.current ||
         (lastFit && (width !== lastFit.width || height !== lastFit.height)))) {
       fitAfterMeasure.current = false;
-      const fitted = fitMeasuredNodes(model.nodes, layoutSizes, { width, height }, model.zoom);
+      const top = state.current.book ? 96 : 0;
+      const fitted = fitMeasuredNodes(model.nodes, layoutSizes, { width, height: Math.max(1,height-top) }, model.zoom);
+      fitted.y += top;
       minimumZoom.current = Math.min(0.01, fitted.scale);
       updateView(fitted);
       fittedViewport.current = { width, height };
@@ -330,13 +355,26 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     canvas.querySelectorAll('article[data-node-id]').forEach(node => observer.observe(node));
     return () => observer.disconnect();
   }, [graph, graph?.nodes.length]);
-  const attach = async (handle: SessionHandle, snapshot: Snapshot) => {
+  const interruptBinding = (issue:BindingIssue) => {
+    const s=state.current;
+    s.stopWatch(); s.session?.stop(); s.session=null;
+    s.bindingIssue=issue;
+    render();
+  };
+  const attach = async (handle: SessionHandle, snapshot: Snapshot, recovered=false) => {
     state.current.stopWatch(); state.current.session?.stop();
+    state.current.bindingIssue=null;
     const session = new FileSession(handle, snapshot, reason => forceRefresh(handle, reason), error => {
-      if (session.invalidated) { discard(); state.current.graph = null; setGraph(null); }
+      if (state.current.session!==session || !state.current.alive) return;
+      if ('replaceIfCurrent' in handle && (error instanceof BindingError || error instanceof FileReadError)) {
+        interruptBinding({handle,baseline:snapshot,reason:bindingReason(error)});
+        log('binding-lost');return;
+      }
+      if (session.invalidated) { discard(); state.current.book = null; state.current.graph = null; setGraph(null); }
       warn(errorText(error)); log('file-error', errorDetails(error));
     });
     state.current.session = session;
+    render();
     const interval = setInterval(() => void session.check(), 500);
     const onFocus = () => void session.check(); window.addEventListener('focus', onFocus);
     let observer: InstanceType<NonNullable<Window['FileSystemObserver']>> | null = null;
@@ -350,7 +388,28 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
         log('watching', { observer: true, polling: true });
       } catch (error) { observer?.disconnect(); if (watching) log('watching', { observer: false, polling: true, reason: errorText(error) }); }
     } else log('watching', { observer: false, polling: true });
-    await session.check();
+    if(!recovered)await session.check();
+  };
+  const retryBinding = async () => {
+    const s=state.current, issue=s.bindingIssue;
+    if(!issue||s.busy||!s.alive||issue.reason!=='offline')return false;
+    const token=++s.switching;
+    s.busy=true;render();
+    try {
+      const next=await recoverBinding(issue);
+      if(!s.alive || token!==s.switching || s.bindingIssue!==issue)return false;
+      // A reconnect reattaches the working copy. Re-parsing would destroy unsaved edits.
+      if(!s.graph&&!s.book)applySource(next.snapshot.source,s.base);
+      await attach(next.handle,next.snapshot,true);
+      log('binding-restored');
+      return s.alive && s.session!==null && !s.bindingIssue;
+    } catch(error) {
+      if(s.alive&&token===s.switching) {
+        s.bindingIssue={...issue,reason:bindingReason(error)};
+        log('binding-retry-failed',{reason:s.bindingIssue.reason});
+      }
+      return false;
+    } finally {s.busy=false;if(s.alive)render();}
   };
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -369,7 +428,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   }, []);
   useEffect(() => {
     const binding = bindNodeMarquee(canvasRef.current!, {
-      enabled: () => !!state.current.graph && !state.current.busy && !dragRef.current?.dragging(),
+      enabled: () => !state.current.reading && !!state.current.graph && !state.current.busy && !dragRef.current?.dragging(),
       begin: () => {
         // Marquee pointerdown prevents native blur, even for an ordinary blank click.
         const active = document.activeElement;
@@ -394,7 +453,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   }, []);
   useEffect(() => {
     const drag = bindNodeDrag(canvasRef.current!, {
-      enabled: () => state.current.alive && !!state.current.graph && !state.current.busy && !menuRef.current && !canvasRef.current?.matches('[data-reconnecting], [data-marquee]') && !connectionRef.current,
+      enabled: () => !state.current.reading && state.current.alive && !!state.current.graph && !state.current.busy && !menuRef.current && !canvasRef.current?.matches('[data-reconnecting], [data-marquee]') && !connectionRef.current,
       hold: point => setHold(point ? { point, startedAt: performance.now() } : null),
       begin: (id, point) => beginNodeDrag(id, point),
       move: point => moveNode(point),
@@ -405,14 +464,15 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   }, []);
   useEffect(() => {
     let disposed = false;
-    const mayInitialize = () => !disposed && state.current.alive && !state.current.graph;
+    const mayInitialize = () => !disposed && state.current.alive && !state.current.graph && !state.current.book;
     void (async () => {
+      let opening: SessionHandle|null=null;
       try {
-        const opening = liveHandle ?? preboundFile(location.href);
+        opening = liveHandle ?? preboundFile(location.href);
         const current = await resumeFile(opening, recall);
         if (!mayInitialize()) return;
         if (current) {
-          applySource(current.snapshot.source, opening ? sessionBase : null);
+          applySource(current.snapshot.source, opening && 'replaceIfCurrent' in opening ? opening.originalURL??sessionBase : opening ? sessionBase : null);
           await attach(current.handle, current.snapshot);
         } else {
           applySource(bootSource, initialBase);
@@ -421,9 +481,16 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
         if (!mayInitialize()) return;
         // The original entry HTML is a fallback only for a dead launch binding.
         // A later Open or Save may have switched this tab to a different file.
-        if (!liveHandle && new URLSearchParams(location.hash.slice(1)).has('mindmap-session')) {
-          try { applySource(bootSource, initialBase); }
-          catch (sourceError) { warn(errorText(sourceError)); }
+        if ((!liveHandle && new URLSearchParams(location.hash.slice(1)).has('mindmap-session')) ||
+            (opening && 'replaceIfCurrent' in opening)) {
+          const handle=opening && 'replaceIfCurrent' in opening ? opening : null;
+          if(!liveHandle) {
+            try { applySource(handle?.restoreEntry?.(bootSource)??bootSource, handle?.originalURL??initialBase); }
+            catch (sourceError) { warn(errorText(sourceError)); }
+          }
+          interruptBinding({handle,entry:liveHandle?undefined:bootSource,reason:handle?bindingReason(error):'expired'});
+          log('binding-unavailable');
+          return;
         }
         warn(errorText(error)); log('startup-error', errorDetails(error));
       }
@@ -738,12 +805,17 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     const copied = copyNodes(model, ids, kind => kind + '-' + crypto.randomUUID(), drafts);
     if (!copied) return;
     const copies = new Set(copied.byOriginal.values());
+    if (s.book) {
+      for (const [oldId, newId] of copied.byOriginal) s.copies.set(newId, s.copies.get(oldId) ?? oldId);
+      for (const [newId, oldId] of copied.edgeSources) s.copies.set(newId, s.copies.get(oldId) ?? oldId);
+    }
     pendingCopyPlacement.current = copies;
     const undo: Undo = { kind: 'copy', copies, previousSelection: selectCopies ? selectionRef.current : undefined };
     if (selectCopies) updateSelection(copies);
     s.history.push(undo); pendingLayoutUndo.current = undo; render();
   };
   const showContextMenu = (event: React.MouseEvent<HTMLElement>) => {
+    if(state.current.reading)return;
     const model = state.current.graph, element = event.target instanceof Element ? event.target : null;
     const target = contextTarget(element);
     if (!model || !target || (target.kind !== 'canvas' && !objectExists(model, target))) { closeMenu(); return; }
@@ -785,12 +857,25 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     const { target } = request;
     if (target.kind === 'canvas') {
       if (action.kind === 'create') createAt(model, action.shape, { center: request.creationCenter });
+      if (s.book&&action.kind==='restore') applyDocument(doc=>{delete activeView(doc).exclude});
       return;
     }
     if (!objectExists(model, target)) return;
     if (action.kind === 'delete') { removeTarget(target); return; }
     if (target.kind === 'node') {
       const node = model.nodes.find(n => n.id === target.id)!;
+      if(s.book&&action.kind==='connect'){
+        const size=sizesRef.current.get(node.id);
+        if(!size)return;
+        const point=nearestNodePort(size,node.shape,{x:request.creationCenter.x-node.x,y:request.creationCenter.y-node.y},expandedRef.current.has(node.id));
+        clearCanvasSelection();
+        if(objectExists(model,target))updateConnection({kind:'bezier',direction:action.directed?'directed':'undirected',start:{nodeId:node.id,point}});
+        return;
+      }
+      if(s.book&&(action.kind==='hide'||action.kind==='color')){
+        applyDocument(doc=>styleObjects(activeView(doc),[node.id],action.kind==='hide'?'hide':'color',action.kind==='color'?action.value:undefined));
+        return;
+      }
       if (action.kind === 'extend') extendNode(model, node.id);
       if (action.kind === 'copy') duplicateTargets(new Set([node.id]), false);
       if (action.kind === 'expand') toggleExpanded(node, false);
@@ -825,23 +910,28 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const open = async () => {
     if (state.current.busy) return;
     closeMenu(); updateConnection(null);
-    if (!window.showOpenFilePicker) { warn('当前宿主不提供文件选择能力。'); return; }
     const token = ++state.current.switching;
     let prepared: Awaited<ReturnType<typeof prepareHandle>> | undefined;
     try {
-      const [handle] = await window.showOpenFilePicker({ multiple: false, types: [{ description: 'MindMap HTML', accept: { 'text/html': ['.html'] } }] });
-      const snapshot = await readSnapshot(handle);
-      if (!state.current.alive || token !== state.current.switching) return;
-      const candidate = parseGraph(snapshot.source);
-      if (!candidate.graph) throw new Error('无法识别此图，当前图保持不变。');
-      if (candidate.graph.resources.scripts.some(url => !url.endsWith(`runtime/${RELEASE}/app.js`))) throw new Error('目标图的运行资源版本尚不受当前版本支持，当前图保持不变。');
+      const opened = await openHTML();
+      if (!opened || !state.current.alive || token !== state.current.switching) return;
+      const { handle, snapshot, importedName } = opened;
+      const { source } = snapshot;
+      const candidate = isDocumentSource(source) ? transact(parseDocument(source),()=>{}) : parseGraph(source).graph;
+      if (!candidate) throw new Error('无法识别此图，当前图保持不变。');
+      if (!supportsEditor(candidate.format, candidate.resources)) throw new Error('目标图的运行资源版本尚不受当前版本支持，当前图保持不变。');
       // Prepare durable storage without changing what an old-file refresh will restore.
-      prepared = await prepareHandle(handle);
+      if (handle) prepared = await prepareHandle(handle);
       if (!state.current.alive || token !== state.current.switching) return;
-      prepared.commit();
+      prepared?.commit();
       if (new URLSearchParams(location.hash.slice(1)).has('mindmap-session')) history.replaceState(null, '', initialBase);
       state.current.stopWatch(); state.current.session?.stop();
-      applySource(snapshot.source, null); await attach(handle, snapshot);
+      state.current.session = null;
+      state.current.bindingIssue = null;
+      state.current.importedName = importedName;
+      setDownloadNotice('');
+      applySource(source, null);
+      if (handle) await attach(handle, snapshot);
     } catch (error) {
       if ((error as { name?: string }).name !== 'AbortError') warn(errorText(error));
       log('open-failed', errorDetails(error));
@@ -849,40 +939,98 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       await prepared?.discard().catch(error => log('capability-cleanup-error', { message: errorText(error) }));
     }
   };
-  const save = async () => {
-    if (state.current.busy || !state.current.graph) return;
+  // Only committed node drags leave an automatic arrangement. Panning, floating
+  // previews and measured collision adjustments do not change the chosen mode.
+  const movedNodes=(step:Undo)=>step.kind==='move'||step.kind==='group-move';
+  const recordGraph=(frame:Graph,manual:boolean):Mutation=>doc=>{
+    syncNodeGraph(doc,doc.active,frame,state.current.copies);
+    if(manual)activeView(doc).layout!.mode='free';
+  };
+  // Keep legacy graph operations as a working projection of the current node graph.
+  // Flush before data inspection or switching, never feed statistical pixels into card geometry.
+  const captureGraph = () => {
+    flushSync(() => { finish(); for (const [id,draft] of suspendedDrafts.current) finalizeDraft(id,draft); });
+    const model = state.current.graph!;
+    const geometry = connectionGeometry(model, layoutNodeSizes(measureNodeSizes(canvasRef.current!), expandedFootprints.current));
+    return { ...graphWithAutomaticPorts(model, geometry, portLayout.current.snapshot()), zoom: viewRef.current.scale };
+  };
+  const prepareDocument = () => {
+    const s=state.current;
+    if (!s.alive || !s.book || s.busy) return false;
+    if (!s.graph || s.reading) return true;
+    try {
+      dragRef.current?.finish(); panRef.current?.finish(); marqueeRef.current?.cancel();
+      const snapshot=captureGraph();
+      let manual=false;
+      const edits=s.history.flatMap(step=>{
+        manual ||= movedNodes(step);
+        const frame=s.frames.get(step);
+        return frame?[{frame,manual}]:[];
+      });
+      const previous=edits.slice(0,-1).filter(e=>!e.frame.nodes.some(n=>s.deleted.has(n.id)));
+      s.book.flush(previous.map(e=>recordGraph(e.frame,e.manual)),recordGraph(snapshot,manual),edits.length>0,s.deleted);
+      s.history=[];s.frames.clear();s.deleted.clear();
+      s.copies.clear();
+      render();
+      return true;
+    } catch(error) { setWarnings([errorText(error)]); return false; }
+  };
+  const applyDocument = (action:Mutation, remember=true) => {
+    if (state.current.reading && remember || !prepareDocument()) return false;
+    try {
+      const s=state.current;
+      if (s.book!.apply(action,remember)) projectDocument();
+      setWarnings([]);
+      return true;
+    } catch(error) { setWarnings([errorText(error)]); return false; }
+  };
+  const undoDocument = () => {
+    if (!state.current.busy && state.current.book?.undo()) {
+      setWarnings([]); projectDocument();
+    }
+  };
+  const save = async (copy=false) => {
+    if (state.current.busy || (!state.current.graph && !state.current.book)) return;
+    if(state.current.bindingIssue && !copy && !(await retryBinding()))return;
     closeMenu(); updateConnection(null);
     dragRef.current?.finish();
     panRef.current?.finish(); marqueeRef.current?.cancel();
-    const session = state.current.session;
-    const savingGraph = state.current.graph, token = ++state.current.switching;
-    const active = () => state.current.alive && state.current.graph === savingGraph && state.current.switching === token;
+    const session = copy ? null : state.current.session;
+    const savingGraph = state.current.graph, book=state.current.book, token = ++state.current.switching;
+    const active = () => state.current.alive && state.current.book === book && state.current.graph === savingGraph && state.current.switching === token;
     state.current.busy = true;
+    if (book) render();
+    const { importedName, bindingIssue } = state.current;
+    const picker = window.showSaveFilePicker;
+    const base = importedName ? null : bindingIssue ? bindingIssue.handle?.originalURL ?? null : initialBase;
+    const runtime = importedName || !picker || !base ? runtimeScript : undefined;
     const source = () => {
-      // Finish editing and resolve measured geometry before serializing the saved coordinates.
-      flushSync(() => { finish(); for (const [id, draft] of [...suspendedDrafts.current]) finalizeDraft(id, draft); });
-      const model = state.current.graph!, preferred = portLayout.current.snapshot();
-      const geometry = connectionGeometry(model, layoutNodeSizes(measureNodeSizes(canvasRef.current!), expandedFootprints.current));
-      const graph = graphWithAutomaticPorts(model, geometry, preferred);
-      if (!session) {
-        // Native file handles do not expose the destination directory. Anchor relative
-        // assets to their original base so the chosen HTML opens from another folder.
-        const resolveResource = (url: string) => new URL(url, initialBase).href;
-        graph.resources = { scripts: graph.resources.scripts.map(resolveResource), css: graph.resources.css.map(resolveResource) };
-        graph.assetBase = model.assetBase ?? new URL('.', state.current.base ?? initialBase).href;
+      if (book) {
+        const snapshot=savingGraph && captureGraph();
+        const doc=snapshot?transact(book.current,recordGraph(snapshot,state.current.history.some(movedNodes)),true)
+          :structuredClone(book.current);
+        if (!session) prepareCopy(doc, base, runtime);
+        return serializeDocument(doc);
       }
-      return serializeGraph({ ...graph, zoom: viewRef.current.scale });
+      const graph = captureGraph();
+      if (!session) prepareCopy(graph, base, runtime);
+      return serializeGraph(graph);
     };
     try {
       if (session) {
         const permission = session.handle.requestPermission({ mode: 'readwrite' });
         await session.save(source(), permission);
       } else {
-        const picker = window.showSaveFilePicker;
-        if (!picker) throw new Error('当前浏览器不支持选择保存位置，请在支持本地文件保存的浏览器中打开此图。');
-        const name = decodeURIComponent(new URL(initialBase).pathname.split('/').pop() || '思维导图.html');
+        const name = importedName ?? decodeURIComponent(new URL(initialBase).pathname.split('/').pop() || '思维导图.html');
+        const suggestedName = copy ? name.replace(/\.html?$/i,'-副本.html') : name;
+        if (!picker) {
+          downloadHTML(suggestedName, source());
+          setDownloadNotice('已请求下载 ' + suggestedName + '，请在浏览器下载列表中确认。原文件未自动更新。');
+          return;
+        }
         await saveTemporaryGraph({ active, source, prepare: prepareHandle,
-          pick: () => picker.call(window, { suggestedName: name, types: [{ description: 'MindMap HTML', accept: { 'text/html': ['.html', '.htm'] } }] }),
+          pick: () => picker.call(window, { suggestedName,
+            types: [{ description: 'MindMap HTML', accept: { 'text/html': ['.html', '.htm'] } }] }),
           saved: handle => {
             if (new URLSearchParams(location.hash.slice(1)).has('mindmap-session')) history.replaceState(null, '', initialBase);
             forceRefresh(handle, 'saved');
@@ -899,7 +1047,30 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   };
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.isComposing) return;
+      if (event.isComposing||event.defaultPrevented) return;
+      if (state.current.graph&&!state.current.busy&&(event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='f') {
+        event.preventDefault();openSearch();return;
+      }
+      if (state.current.book) {
+        const inWorkspace = event.target instanceof Element && event.target.closest('.mm-workspace');
+        const key=(event.metaKey || event.ctrlKey) && event.key.toLowerCase();
+        if(state.current.reading){
+          if(key==='z'||key==='s'||key==='d')event.preventDefault();
+          return;
+        }
+        if (key==='s') {
+          event.preventDefault();
+          if (inWorkspace && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+          void save(); return;
+        }
+        if (key==='z' && inWorkspace && event.target instanceof HTMLElement &&
+            (event.target.matches('input,textarea') || event.target.isContentEditable)) return;
+        if (key==='z' && !state.current.graph)return;
+        if (key==='z' && !event.shiftKey && !state.current.history.length) {
+          event.preventDefault(); undoDocument(); return;
+        }
+        if (!state.current.graph || inWorkspace) return;
+      }
       if (event.key === 'Tab' && !event.defaultPrevented && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
         const { graph, focus, busy } = state.current, target = event.target;
         if (!graph || !focus || busy || menuRef.current || composing.current || connectionRef.current ||
@@ -914,14 +1085,16 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
         if (event.key === 'Delete' || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'd')) { event.preventDefault(); return; }
         if ((event.metaKey || event.ctrlKey) && ['z', 's'].includes(event.key.toLowerCase())) closeMenu();
       }
-      const duplicating = (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'd';
-      if (duplicating && selectionRef.current.size) {
+      const duplicating = objectShortcut(event)==='copy';
+      if (duplicating && (selectionRef.current.size||state.current.focus)) {
         event.preventDefault();
-        if (!event.repeat && !dragRef.current?.dragging() && !canvasRef.current?.hasAttribute('data-marquee'))
-          duplicateTargets(selectionRef.current, true);
+        if (!event.repeat && !dragRef.current?.dragging() && !canvasRef.current?.hasAttribute('data-marquee')) {
+          if(selectionRef.current.size)duplicateTargets(selectionRef.current,true);
+          else duplicateTargets(new Set([state.current.focus!]),false);
+        }
         return;
       }
-      if (event.key === 'Delete') {
+      if (objectShortcut(event)==='delete') {
         event.preventDefault();
         if (event.repeat || dragRef.current?.dragging() || canvasRef.current?.hasAttribute('data-marquee')) return;
         if (selectionRef.current.size) { removeTargets(selectionRef.current); return; }
@@ -1147,7 +1320,20 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     setLocated(id); updateView({ ...previous, x, y });
   };
   const zoomPercent = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumSignificantDigits: 3 }).format(view.scale);
-  const temporary = !!graph && !state.current.session;
+  const book=state.current.book;
+  const currentView=book&&activeView(book.current);
+  const colors=currentView?.colors;
+  const graphPalette=graph&&currentView ? paletteFor(currentView) : undefined;
+  const nature=isNature(graphPalette);
+  const pets=graphPalette==='pets';
+  const edgeInk=nature ? (index:number)=>natureEdgeColor(graphPalette,index)
+    : pets?petEdgeColor:graphPalette==='miami-night'?nightEdgeColor:edgeColor;
+  const gridSize=pets||nature?Math.max(18,24*view.scale):24*view.scale;
+  const reading=!!book&&state.current.reading;
+  const issue=state.current.bindingIssue;
+  const temporary = !!(graph || book) && !state.current.session && !issue;
+  const download = temporary && !window.showSaveFilePicker;
+  const locked=!!issue && issue.reason!=='offline';
   const menuTarget = menu?.target;
   const labelObstacles = graph?.nodes.flatMap(node => {
     const size = baseSizes.current.get(node.id); return size ? [{ x: node.x, y: node.y, ...size }] : [];
@@ -1155,7 +1341,31 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const menuNode = menuTarget?.kind === 'node' ? graph?.nodes.find(n => n.id === menuTarget.id) : undefined;
   const menuEdge = menuTarget?.kind === 'edge' && graph ? findEdge(graph, menuTarget.id)?.edge : undefined;
   return <>
-    <Toolbar contextMenuOpen={!!menu} enabled={!!graph && !state.current.busy} selectedShape={graph?.nodes.find(n => n.id === focus)?.shape}
+    {downloadNotice && <div className="download-notice" role="status">{downloadNotice}</div>}
+    {issue && <aside className="binding-problem" role="alert" data-binding={issue.reason}>
+      <div><strong>{issue.reason==='changed'?'原文件已变化':issue.reason==='expired'?'原文件绑定已失效':'未连接到原文件'}</strong>
+        <span>{graph||book?'草稿保留在本页，尚未写回。':'暂无连接，请重试或重新打开文件。'}</span>
+      </div>
+      <div>
+        {!locked && <button type="button" disabled={state.current.busy} onClick={()=>void retryBinding()}>重试连接</button>}
+        {(graph||book)&&<button type="button" disabled={state.current.busy||reading} onClick={()=>void save(true)}>{window.showSaveFilePicker?'保存副本…':'下载副本'}</button>}
+      </div>
+    </aside>}
+    {book && <Workspace doc={book.current} base={state.current.base} apply={applyDocument} reading={reading} onReading={next=>{
+        if(next&&!prepareDocument())return;
+        clearCanvasSelection();
+        state.current.reading=next;
+        if(state.current.graph)projectDocument();
+        else render();
+      }}
+      onSave={()=>void save()} onOpen={()=>void open()} busy={state.current.busy}
+      canUndo={book.canUndo || !!state.current.history.length} manuallyMoved={state.current.history.some(movedNodes)}
+      onUndo={()=>{if(state.current.graph)window.dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true}));else undoDocument()}}
+      error={warnings.at(-1)} onError={message=>setWarnings(message?[message]:[])} temporary={temporary} download={download}
+      bindingIssue={issue?.reason} />}
+    <div className={book ? 'mm-node-graph' : undefined} data-palette={graphPalette} data-nature={nature||undefined}
+      data-reading={reading||undefined} hidden={!!book && !graph}>
+    <Toolbar contextMenuOpen={!!menu} enabled={!!graph && !state.current.busy} saveLocked={locked} download={download} selectedShape={graph?.nodes.find(n => n.id === focus)?.shape}
       direction={directionOptions(selectedEdgeId)} onDirection={chooseDirection}
       selectedLine={selectedLine} drawingLine={connection ? { kind: connection.kind, hasStart: !!connection.start } : undefined}
       onOpen={() => void open()} onSave={() => void save()} onShape={chooseShape} onLine={chooseLine} />
@@ -1178,8 +1388,8 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       <button type="button" disabled={!graph || state.current.busy} onClick={() => navigate()}>回到原点</button>
       <button type="button" ref={searchButton} aria-expanded={!!query} disabled={!graph || state.current.busy} onClick={openSearch}>查找</button>
       </div>
-      {(temporary || warnings.length > 0) && <aside className="warnings" aria-label="警告栏" role="status">
-        {temporary && <div>这是一个临时图，需要选定一个位置保存。</div>}
+      {!book && (temporary || warnings.length > 0) && <aside className="warnings" aria-label="警告栏" role="status">
+        {temporary && <div>{download?'保存或按 Ctrl+S 会下载 HTML 副本，原文件不会自动更新。':'这是一个临时图，需要选定一个位置保存。'}</div>}
         {warnings.map((w, i) => <div key={i}>{w}</div>)}
       </aside>}
       {query && <SearchBar query={query} count={hits.length} index={currentIndex} inputRef={searchInput}
@@ -1187,6 +1397,8 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
         onClose={() => { setQuery(null); setLocated(null); searchButton.current?.focus(); }} onLocate={navigate} />}
     </div>
     {menu && (menu.target.kind === 'canvas' || menuNode || menuEdge) && <ContextMenu key={menu.serial} target={menu.target} x={menu.x} y={menu.y}
+      nodeGraph={book?{hidden:!!activeView(book.current).exclude?.length}:undefined}
+      color={book&&menuNode?colors?.[menuNode.id]??null:undefined}
       direction={menuEdge && directionOptions(menuEdge.id)}
       shape={menuNode?.shape} line={menuEdge?.kind} expanded={!!menuNode && expanded.has(menuNode.id)}
       canCopy={!!menuNode && !composing.current && !!copyContent(menuNode, state.current.focus === menuNode.id ? state.current.draft : suspendedDrafts.current.get(menuNode.id))}
@@ -1198,12 +1410,13 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       }}
       onContextMenu={showContextMenu}
       onCompositionStartCapture={() => { composing.current = true; }} onCompositionEndCapture={() => { composing.current = false; }}
-      style={{ backgroundSize: `${24 * view.scale}px ${24 * view.scale}px`, backgroundPosition: `${view.x}px ${view.y}px` }}>
+      style={{ backgroundSize: `${gridSize}px ${gridSize}px`, backgroundPosition: `${view.x}px ${view.y}px` }}>
+      {graph && pets && <PetRoom/>}
       {marquee && <div className="node-marquee" aria-hidden="true" style={{ left: marquee.x, top: marquee.y, width: marquee.width, height: marquee.height }} />}
       <div className="world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`, visibility: fitAfterMeasure.current ? 'hidden' : 'visible' }}>
         <svg className="edges" aria-label="图连线"><defs>
           {[...new Set([0, ...edgeColors.values()])].map(color => <marker key={color} id={`mm-arrow-${color}`} viewBox="0 0 8 8" markerWidth={ARROW_SIZE} markerHeight={ARROW_SIZE} refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
-            <path d="M0,0 L8,4 L0,8" fill={edgeColor(color)} />
+            <path d="M0,0 L8,4 L0,8" fill={edgeInk(color)} />
           </marker>)}
         </defs>
           {graph?.nodes.flatMap(owner => owner.edges.map(e => {
@@ -1223,12 +1436,12 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
             const x2 = target.x + end.x, y2 = target.y + end.y;
             const path = edgePath(e.kind, { x: x1, y: y1 }, { x: x2, y: y2 }, { x: n.x, y: n.y, ...sourceSize }, { x: target.x, y: target.y, ...targetSize }, n.id === target.id, curves?.lanes.get(e.id) ?? 0, ports?.outsideLane, curves?.mixed.has(e.id));
             const selected = selectedEdgeId === e.id;
-            return <React.Fragment key={e.id}><EdgeView id={e.id} kind={e.kind} direction={e.direction} labelLayer={labelLayer} path={path} color={edgeColors.get(e.id) ?? 0}
+            return <React.Fragment key={e.id}><EdgeView id={e.id} kind={e.kind} direction={e.direction} labelLayer={labelLayer} path={path} color={edgeColors.get(e.id) ?? 0} edgeInk={edgeInk}
               title={`连线 ${n.title} ${e.direction === 'undirected' ? '与' : '→'} ${target.title}，双击或按 F2 编辑说明`}
               scale={view.scale} selected={selected} located={currentHit?.id === e.id} editing={edgeDraft.current?.id === e.id}
               value={edgeDraft.current?.id === e.id ? edgeDraft.current.value : e.label}
               layout={labelLayout.current} obstacles={labelObstacles}
-              onSelect={() => selectEdge(e.id)} onEdit={() => beginEdgeEditing(e.id)} onChange={value => editEdgeText(e.id, value)}
+              onSelect={() => {if(!reading)selectEdge(e.id)}} onEdit={() => {if(!reading)beginEdgeEditing(e.id)}} onChange={value => editEdgeText(e.id, value)}
               onComposition={(active, value) => composeEdgeText(e.id, active, value)} onReveal={revealBounds} />
               {selected && canvasRef.current && !state.current.busy &&
                 <EdgeEndpoints undirected={e.direction === 'undirected'} canvas={canvasRef.current} edgeId={e.id} start={{ x: x1, y: y1 }} end={{ x: x2, y: y2 }}
@@ -1237,7 +1450,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
           }))}
           <g ref={setLabelLayer} className="edge-label-layer" />
         </svg>
-        {graph?.nodes.map(node => {
+        {graph?.nodes.map((node,nodeIndex) => {
           const isExpanded = expanded.has(node.id), editing = focus === node.id;
           const connectionStart = connection?.start?.nodeId === node.id;
           const draft = editing ? state.current.draft : null;
@@ -1260,21 +1473,21 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
             {isExpanded && footprint && <div aria-hidden="true" className="node-footprint" data-footprint-id={node.id}
               data-shape={node.shape} style={{ left: node.x, top: node.y, ...footprint }} />}
             <article data-node-id={node.id} data-selected={selection.has(node.id) ? '' : undefined} data-shape={node.shape} data-located={currentHit?.id === node.id ? '' : undefined} data-source-x={node.x} data-source-y={node.y}
+            data-custom-color={colors?.[node.id]??undefined}
             data-connection-start={connectionStart ? '' : undefined} className={`node ${shaped ? 'shaped' : ''} ${editing ? 'focused' : ''} ${isExpanded ? 'expanded' : ''}`}
             aria-label={`节点 ${node.id}${connectionStart ? (connection?.direction === 'undirected' ? '，已选为连线端点' : '，已选为连线起点') : ''}`} style={{ left: position.x, top: position.y,
               ...(shaped ? shapeLayoutStyle(node.shape) : {}),
+              ...(colors?.[node.id]?{'--node-color':colors[node.id]}:{}),
               ...(reader ? { ...reader, '--reader-height': `${reader.maxHeight}px`,
                 // The floating reader keeps screen-space type sizes inside the scaled world.
                 '--card-title-size': `${26 / view.scale}px`, '--card-text-size': `${18 / view.scale}px` } : {}) }}
             onClick={event => {
-              if (event.ctrlKey || event.button !== 0) return;
+              if (reading || event.button !== 0 || (event.ctrlKey||event.metaKey)&&event.target instanceof Element&&event.target.closest('a[href]')) return;
               if (connectionRef.current) { event.preventDefault(); event.stopPropagation(); pickEndpoint(node, event); }
-              else if (event.shiftKey) {
+              else if (isSelectionToggle(event)) {
                 event.preventDefault(); finish(); updateEdgeSelection(null);
-                const next = new Set(selectionRef.current);
-                if (next.has(node.id)) next.delete(node.id);
-                else if (state.current.graph?.nodes.some(n => n.id === node.id)) next.add(node.id);
-                updateSelection(next, true);
+                if (state.current.graph?.nodes.some(n => n.id === node.id))
+                  updateSelection(toggleSelection(selectionRef.current,node.id),true);
               } else if (!selectionRef.current.has(node.id)) select(node);
             }}>
             <div className="node-sizing" aria-hidden="true">
@@ -1283,16 +1496,15 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
               </div>)}
             </div>
             {shaped && <NodeOutline shape={node.shape} />}
+            {pets&&<PetFrame index={nodeIndex}/>}
             <div className="node-content">
             {isExpanded && <span className="shape-caption" aria-label={`收起形状：${NODE_SHAPES.find(s => s.value === node.shape)!.label}`}>
               <ShapeIcon shape={node.shape} />{NODE_SHAPES.find(s => s.value === node.shape)!.label}
             </span>}
             <button className="expand" aria-label={isExpanded ? '收起节点' : '展开节点'} onClick={event => {
-              if (!event.ctrlKey && event.button === 0 && !connectionRef.current) { event.stopPropagation(); toggleExpanded(node); }
+              if (!isSelectionToggle(event) && event.button === 0 && !connectionRef.current) { event.stopPropagation(); toggleExpanded(node,!reading); }
             }}>
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M4 20 20 4M12 4h8v8M4 12v8h8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <ExpandIcon/>
             </button>
             <div className="node-heading">{fieldView('title')}</div>
             <div className="node-body">
@@ -1304,6 +1516,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
         })}
       </div>
     </section>
+    </div>
   </>;
 }
 function FileHost() {

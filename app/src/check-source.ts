@@ -1,4 +1,6 @@
 import { parse, type DefaultTreeAdapterMap } from 'parse5';
+import { DOCUMENT_FORMAT } from './document.ts';
+import { parseDocument } from './document-codec.ts';
 import { FORMAT, validDirection, validEdgeDirection, validFormat, LIMITS, parsePort, validZoom, length, blank, type Diagnostic } from './model.ts';
 type Node = DefaultTreeAdapterMap['node'];
 type Element = DefaultTreeAdapterMap['element'];
@@ -20,6 +22,20 @@ export function checkSource(source: string) {
   const formats = tags.filter(e => e.tagName === 'meta' && attr(e, 'name') === 'format');
   const maps = tags.filter(e => e.tagName === 'section' && hasClass(e, 'map'));
   const version = formats.length === 1 ? attr(formats[0], 'content') : undefined;
+  if (version === DOCUMENT_FORMAT) {
+    try {
+      const model = parseDocument(source);
+      const records = model.datasets.reduce((n,set) => n + set.rows.length, 0);
+      const graphSources = new Set(model.views.filter(v => v.kind === 'nodeGraph').map(v => v.dataset));
+      const nodes = model.datasets.reduce((n,set) => n + (graphSources.has(set.id) ? set.rows.length : 0), 0);
+      return { valid:true, format:version, nodes, records, datasets:model.datasets.length, views:model.views.length,
+        relations:model.relations.length, fields, diagnostics };
+    } catch (error) {
+      warn('文档', 'mindmap/3', error instanceof Error ? error.message : String(error));
+      return { valid:false, format:version, nodes:0, fields, diagnostics };
+    }
+  }
+  if (tags.some(e => e.tagName === 'script' && attr(e,'id') === 'mindmap-data')) warn('文档','format','多视图数据需要 mindmap/3。');
   if (!validFormat(version)) warn('文档', 'format', '格式标识缺失、重复或不支持。');
   if (maps.length !== 1) warn('文档', 'map', '需要唯一的 section.map。');
   for (const map of maps) {

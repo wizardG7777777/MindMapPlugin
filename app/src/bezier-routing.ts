@@ -9,12 +9,19 @@ export function bezierLanes(graph: Graph): Map<string, number> {
 }
 
 export function bezierLayout(graph: Graph) {
+  return connectionLanes(graph.nodes.flatMap(source=>source.edges
+    .filter(e=>e.kind==='bezier').map(edge=>({...edge,source:source.id}))));
+}
+
+type Link=Pick<Edge,'id'|'target'|'direction'> & {source:string};
+/** Both card and quantitative charts reserve the centre for neutral links. */
+export function connectionLanes(links:readonly Link[]) {
   const mixed = new Set<string>();
-  const groups = new Map<string, { forward: Edge[]; reverse: Edge[]; neutral: { edge: Edge; sign: number }[] }>();
-  for (const source of graph.nodes) for (const edge of source.edges) {
-    if (edge.kind !== 'bezier' || edge.target === source.id) continue;
-    const forward = source.id < edge.target;
-    const key = JSON.stringify(forward ? [source.id, edge.target] : [edge.target, source.id]);
+  const groups = new Map<string, { forward: Link[]; reverse: Link[]; neutral: { edge: Link; sign: number }[] }>();
+  for (const edge of links) {
+    if (edge.target === edge.source) continue;
+    const forward = edge.source < edge.target;
+    const key = JSON.stringify(forward ? [edge.source, edge.target] : [edge.target, edge.source]);
     let group = groups.get(key);
     if (!group) { group = { forward: [], reverse: [], neutral: [] }; groups.set(key, group); }
     if (edge.direction === 'undirected') group.neutral.push({ edge, sign: forward ? 1 : -1 });

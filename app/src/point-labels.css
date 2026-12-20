@@ -1,0 +1,34 @@
+.st-plot .pt-hit { fill:transparent }
+.st-plot .pt-tag, .st-plot .pt-group, .st-plot .pt-link-label { cursor:pointer }
+.st-plot .pt-tag[data-st-edit], .st-plot .pt-link-label[data-st-edit] { cursor:text }
+.st-plot :is(.pt-label,.pt-link-label) text {
+  paint-order:stroke; stroke:var(--mm-paper,#fff); stroke-width:4px; stroke-linejoin:round;
+}
+.mm-statistics .st-plot .pt-name text { font-weight:600;font-size:13px }
+.mm-statistics .st-plot .pt-size text { font-weight:650; fill:var(--mm-accent);font-size:13px }
+.mm-statistics .st-plot .pt-link-label text {
+  font-size:12px;fill:color-mix(in srgb,currentColor 80%,#112541);font-weight:500;
+}
+.mm-statistics .st-plot .pt-link-label .pt-hit {fill:var(--mm-paper,#fff);fill-opacity:.94}
+.st-plot :is(.pt-tag,.pt-group,.pt-link-label):hover > text { text-decoration:underline; text-underline-offset:3px }
+.st-plot .pt-readout { fill:var(--mm-accent) }
+.mm-statistics .st-plot :is(.pt-x,.pt-y) text { fill:white; font-weight:600 }
+.st-plot .pt-group {color:#12655f}
+.st-plot .pt-group rect {fill:#e8f6f3;stroke:#a4d1c9}
+.st-plot .pt-group:hover rect {stroke:currentColor}
+.mm-statistics .st-plot .pt-group text {stroke:none;fill:currentColor;font-weight:600}
+.st-plot [data-ambiguous] .st-mark {cursor:pointer!important}
+.st-plot .pt-guides {stroke:var(--mm-accent);stroke-width:1.6}
+.st-plot .pt-guides path {stroke-width:1.2}
+.st-plot :is(.pt-tag,.pt-group):focus-visible { outline:2px dashed var(--mm-accent);outline-offset:1px }
+.st-plot [data-mark="connector"] {color:var(--mm-accent)}
+.st-plot .pt-connector {stroke:currentColor}
+.st-plot [data-mark="connector"]:is(:hover,:focus-visible) .pt-connector {fill:#b3f3e9;stroke-width:3}
+.st-plot .pt-frame {fill:none;stroke:#4074bc;stroke-width:1.25;stroke-dasharray:4 3}
+.st-plot .pt-resize {fill:#2763b0;stroke:white;stroke-width:1.5}
+.st-plot [data-mark="area"]:is(:hover,:focus-visible) .pt-resize {fill:#143f80}
+.st-plot .pt-wire {color:#007e70}
+.st-plot[data-connecting] {cursor:crosshair}
+.st-plot [data-link-id][data-selected] path:last-child {stroke-width:3}
+.mm-statistics .st-plot .pt-link-label[data-selected] text {font-weight:700}
+.mm-statistics .st-plot .pt-link-label[data-selected] .pt-hit {stroke:currentColor;stroke-width:1;rx:3}

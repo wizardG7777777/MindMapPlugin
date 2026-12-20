@@ -3,6 +3,7 @@ import type { Direction, Edge, Shape } from './model.ts';
 import { NODE_SHAPES, toolbarMenuState, type SubmenuState, type SubmenuEvent } from './node-tools.ts';
 import { LINE_KINDS, type DirectionChoice } from './edge-tools.ts';
 import { shapeLayout } from './shape-layout.ts';
+import { LinkSample, linkNames } from './link-presentation.tsx';
 
 export function ShapeIcon({ shape }: { shape: Shape }) {
   return <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false">
@@ -21,13 +22,24 @@ export function LineIcon({ kind, direction }: { kind: Edge['kind']; direction?: 
 }
 
 export interface DirectionOptions { value: Direction; ends?: [string, string] }
-export function DirectionPicker({ options: { value, ends }, onChoose }: {
-  options: DirectionOptions; onChoose(choice: DirectionChoice): void;
+export function DirectionPicker({ options: { value, ends }, onChoose, chart=false }: {
+  options: DirectionOptions; onChoose(choice: DirectionChoice): void; chart?:boolean;
 }) {
-  const option = (choice: DirectionChoice, title: string) =>
-    <button role="menuitemradio" aria-checked={value === choice} title={title} onClick={() => onChoose(choice)}>
+  const option = (choice: DirectionChoice, title: string) => {
+    if(chart&&ends){
+      const name=choice==='reverse'?'反向连接':linkNames[choice].change;
+      const caption=choice==='undirected'?ends.join(' — '):title;
+      return <button role="menuitemradio" aria-checked={value===choice} title={name+' · '+caption}
+        aria-label={choice==='reverse'?caption:name} aria-description={choice==='reverse'?name:caption} onClick={()=>onChoose(choice)}>
+        <LinkSample direction={choice==='undirected'?'undirected':'directed'}/>
+        <span className="mm-link-text">{name}<small>{caption}</small></span>
+        {choice===value&&<span aria-hidden="true">✓</span>}
+      </button>;
+    }
+    return <button role="menuitemradio" aria-checked={value === choice} title={title} onClick={() => onChoose(choice)}>
       <span>{title}</span>{choice === value && <span aria-hidden="true">✓</span>}
     </button>;
+  };
   return <div role="group" aria-label={ends ? '连线方向' : '新连线默认方向'} className="direction-options">
     {option('undirected', '无向')}
     {option('directed', ends ? `${ends[0]} → ${ends[1]}` : '有向')}
@@ -100,9 +112,10 @@ function ToolMenu({ extra, enabled, label, heading, context, selected, options, 
     </div>;
 }
 
-export function Toolbar({ direction, onDirection, enabled, contextMenuOpen = false, selectedShape, selectedLine, drawingLine, onShape, onLine, onOpen, onSave }: {
+export function Toolbar({ direction, onDirection, enabled, saveLocked, download, contextMenuOpen = false, selectedShape, selectedLine, drawingLine, onShape, onLine, onOpen, onSave }: {
+  download?: boolean;
   direction?: DirectionOptions; onDirection(choice: DirectionChoice): void;
-  enabled: boolean; contextMenuOpen?: boolean; selectedShape?: Shape; selectedLine?: Edge['kind']; drawingLine?: { kind: Edge['kind']; hasStart: boolean };
+  enabled: boolean; saveLocked?:boolean; contextMenuOpen?: boolean; selectedShape?: Shape; selectedLine?: Edge['kind']; drawingLine?: { kind: Edge['kind']; hasStart: boolean };
   onShape: (shape: Shape) => void; onLine: (kind: Edge['kind']) => void; onOpen: () => void; onSave: () => void;
 }) {
   const [menu, dispatch] = useReducer(toolbarMenuState, { tool: null, mode: 'closed' });
@@ -112,8 +125,8 @@ export function Toolbar({ direction, onDirection, enabled, contextMenuOpen = fal
     <button className="tool-button" aria-label="打开其他图" onClick={onOpen}>
       <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 22V6h8l3 3h10v4M3 22l4-9h19l-4 9Z" /></svg><span>打开</span>
     </button>
-    <button className="tool-button" aria-label="保存" onClick={onSave} disabled={!enabled}>
-      <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 3h16l4 4v18H3V3Zm3 0v8h12V3M8 25V16h12v9" /></svg><span>保存</span>
+    <button className="tool-button" aria-label="保存" title={download?'下载 HTML 副本（Ctrl+S），不会自动写回原文件':undefined} onClick={onSave} disabled={!enabled||saveLocked}>
+      <svg viewBox="0 0 28 28" aria-hidden="true"><path d={download?'M14 3v15m-6-6 6 6 6-6M4 17v7h20v-7':'M5 3h16l4 4v18H3V3Zm3 0v8h12V3M8 25V16h12v9'} /></svg><span>{download?'下载保存':'保存'}</span>
     </button>
     <div className="tool-divider" />
     <ToolMenu enabled={enabled && !contextMenuOpen} label="节点" heading="节点形状" context={selectedShape ? '更改选中节点' : '新增节点'}

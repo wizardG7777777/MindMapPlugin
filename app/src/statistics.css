@@ -1,0 +1,69 @@
+.mm-statistics {
+  width:100%; height:100%; min-width:0; min-height:0; overflow:auto;
+  color:var(--mm-ink,#1e3146); background:var(--mm-paper,#fff);
+  font:13px/1.5 system-ui,sans-serif; font-variant-numeric:tabular-nums;
+}
+.mm-statistics figure {
+  margin:0; width:100%; height:100%; display:flex; flex-direction:column; min-height:288px;
+}
+.mm-statistics figcaption, .mm-statistics footer {
+  flex:none; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:5px 18px;
+  font-size:12px; color:var(--mm-muted,#5e7085); min-height:26px; padding:3px 10px; overflow-wrap:anywhere;
+}
+.mm-statistics figcaption:empty { min-height:10px }
+.mm-statistics footer { padding:3px 8px 5px; text-align:center }
+.mm-statistics .st-key { display:inline-flex; align-items:center; gap:6px; color:var(--mm-ink,#1e3146) }
+.mm-statistics .st-key i { width:10px; height:10px; border-radius:3px; flex:none }
+.mm-statistics figcaption input[type=number] {
+  width:4ch; padding:0; border:0; border-radius:0; color:var(--mm-accent,#14615c); background:transparent;
+  text-align:center; font-weight:600; appearance:textfield; cursor:text;
+}
+.mm-statistics figcaption input[type=number]::-webkit-inner-spin-button { appearance:none }
+.mm-statistics figcaption input[type=number]:hover { text-decoration:underline }
+.mm-statistics .st-empty { min-height:200px; padding:30px; display:grid; place-items:center; color:var(--mm-muted,#5e7085) }
+.mm-statistics .st-chart { min-height:210px; flex:1; overflow:auto }
+.mm-statistics .st-plot { display:block; margin:auto; overflow:hidden; user-select:none }
+.mm-statistics .st-plot text { font-size:12px; fill:var(--mm-ink,#1e3146); font-weight:500; pointer-events:none }
+.mm-statistics .st-mark text, .mm-statistics .st-plot [data-st-edit] { pointer-events:visiblePainted; cursor:text }
+.mm-statistics .st-axis line { stroke:var(--mm-rule,#dde5ee); stroke-dasharray:3 4 }
+.mm-statistics .st-axis .st-base { stroke:#9aaab8; stroke-dasharray:none }
+.mm-statistics .st-axis text, .mm-statistics .st-plot .st-percent { font-weight:400; fill:var(--mm-muted,#5e7085) }
+.mm-statistics .st-plot .st-reverse { fill:#fff; font-weight:600 }
+.mm-statistics .st-mark:hover { opacity:.86 }
+.mm-statistics .st-mark:focus-visible { outline:2px dashed var(--mm-accent,#14615c); outline-offset:2px }
+.mm-statistics .st-mark[data-mark="link"]:focus {outline:none}
+.mm-statistics .st-mark[data-mark="link"]:focus-visible [data-link-id] path:last-child {stroke-width:3px}
+.mm-statistics .st-mark[aria-pressed="true"]:not([data-mark="boundary"]) > :is(path,rect,circle):not([fill="transparent"],.st-bar-body) {
+  stroke:var(--mm-ink);stroke-width:2px;vector-effect:non-scaling-stroke
+}
+.mm-statistics .st-mark:has(.st-bar-edge):focus-visible {outline:none}
+.mm-statistics .st-mark:has(.st-bar-edge):hover {opacity:1}
+.mm-statistics .st-bar-edge {cursor:ew-resize}
+.mm-statistics [data-bar-edge="value"] {cursor:ns-resize}
+.mm-statistics .st-bar-rule,.mm-statistics .st-bar-grip {
+  pointer-events:none;opacity:0;vector-effect:non-scaling-stroke;
+  stroke:#116963;stroke-width:1.5;fill:white;
+}
+.mm-statistics .st-bar-rule {stroke-width:1.6}
+.mm-statistics .st-mark:is(:hover,:focus-visible,[aria-pressed=true],[data-resizing]) :is(.st-bar-grip,.st-bar-rule) {opacity:1}
+.mm-statistics .st-bar-edge:hover .st-bar-grip,
+.mm-statistics [data-resizing="left"] [data-bar-edge="left"] .st-bar-grip,
+.mm-statistics [data-resizing="right"] [data-bar-edge="right"] .st-bar-grip,
+.mm-statistics [data-resizing="value"] [data-bar-edge="value"] .st-bar-grip {stroke:#145f99;fill:#cae6ff;stroke-width:2}
+.mm-statistics .st-mark:not([data-editable])[aria-pressed=true] .st-bar-body {opacity:.78}
+.mm-statistics .st-mark[aria-pressed="true"] text {font-weight:700}
+.mm-statistics .st-mark[data-mark="legend"][aria-pressed="true"] > rect[fill="transparent"] {fill:#e3f2ef}
+.mm-workspace.is-reading .st-plot :is(text,[data-st-edit]),.mm-workspace.is-reading .pt-tag {cursor:default}
+.mm-statistics button.st-key { font:inherit; padding:1px 3px; cursor:text; background:transparent; border-radius:4px }
+.mm-statistics button.st-key:hover { background:var(--mm-soft) }
+.mm-statistics footer { flex-wrap:nowrap; gap:8px }
+.mm-statistics footer span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.mm-statistics footer button { flex:none; border-radius:6px; font:600 18px/20px system-ui; min-width:28px; background:var(--mm-soft); color:var(--mm-accent) }
+.mm-statistics footer button:hover { background:var(--mm-rule) }
+.mm-statistics .st-handle { fill:#fff; stroke-width:2.5 }
+.mm-statistics [data-mark="boundary"]:focus-visible {outline:none}
+.mm-statistics [data-mark="boundary"]:focus-visible .st-handle {stroke:var(--mm-accent);stroke-width:3;fill:var(--mm-soft)}
+.mm-statistics .st-labels text { paint-order:stroke; stroke:var(--mm-paper,#fff); stroke-width:3px; stroke-linejoin:round }
+.mm-statistics .st-plot:has([data-editable]) { touch-action:none }
+.mm-statistics .st-axis-title text { pointer-events:all; cursor:text }
+.mm-statistics .st-axis-title:hover text {fill:var(--mm-accent); text-decoration:underline}

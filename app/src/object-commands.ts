@@ -1,6 +1,16 @@
 import type { Edge, Field, Graph, GraphNode, Shape } from './model.ts';
 
 export type ObjectTarget = { kind: 'node' | 'edge'; id: string };
+/** The same object accelerators inside cards, inline chart editors and the canvas. */
+export function objectShortcut(event:Pick<KeyboardEvent,'key'|'ctrlKey'|'metaKey'|'altKey'|'shiftKey'>) {
+  if(event.key==='Delete')return 'delete';
+  if((event.ctrlKey||event.metaKey)&&!event.shiftKey&&!event.altKey&&event.key.toLowerCase()==='d')return 'copy';
+}
+
+/** Copy incident edges once. An internal connection follows both duplicated endpoints. */
+export function copiedEnds(source:string,target:string,copies:ReadonlyMap<string,string>){
+  if(copies.has(source)||copies.has(target))return {source:copies.get(source)??source,target:copies.get(target)??target};
+}
 export type NodeDraft = Pick<GraphNode, Field>;
 export interface RemovedEdge { sourceId: string; index: number; edge: Edge }
 export interface DeletedObject {
@@ -97,12 +107,16 @@ export function copyNodes(graph: Graph, selected: ReadonlySet<string>, freshId: 
     if (!content) return null;
     copies.set(node.id, { ...clone(node), ...content, id: allocate('node'), edges: [] });
   }
-  const additions = graph.nodes.flatMap(source => source.edges.flatMap(edge =>
-    selected.has(source.id) || selected.has(edge.target) ? [{ source: copies.get(source.id) ?? source,
-      edge: { ...clone(edge), id: allocate('edge'), target: copies.get(edge.target)?.id ?? edge.target } }] : []));
+  const byOriginal=new Map([...copies].map(([id,node])=>[id,node.id]));
+  const additions = graph.nodes.flatMap(source => source.edges.flatMap(edge => {
+    const ends=copiedEnds(source.id,edge.target,byOriginal);
+    return ends ? [{source:copies.get(source.id)??source,original:edge.id,
+      edge:{...clone(edge),id:allocate('edge'),target:ends.target}}]:[];
+  }));
   graph.nodes.push(...copies.values());
   for (const addition of additions) addition.source.edges.push(addition.edge);
-  return { byOriginal: new Map([...copies].map(([id, node]) => [id, node.id])), edgeIds: additions.map(a => a.edge.id) };
+  return { byOriginal, edgeIds: additions.map(a => a.edge.id),
+    edgeSources: new Map(additions.map(a => [a.edge.id,a.original])) };
 }
 
 export function undoCopy(graph: Graph, copy: CopiedNode, tombstones: ReadonlySet<string>): boolean {

@@ -1,0 +1,19 @@
+.mm-chart .chart-wire-overlay {position:absolute;inset:0;z-index:3;pointer-events:none;overflow:visible}
+.mm-chart .chart-connector {fill:white;stroke:var(--mm-accent);stroke-width:2.5;cursor:crosshair;pointer-events:all;touch-action:none}
+.mm-chart .chart-connector:is(:hover,:focus-visible) {fill:#b3f3e9;stroke-width:3}
+.mm-chart .chart-wire-preview {color:#007e70}
+.mm-chart .mm-planning .plan-task button[data-handle="progress"] {border-radius:2px}
+.mm-chart[data-reconnecting] .edge-endpoint {pointer-events:none}
+.mm-chart[data-reconnecting], .mm-chart[data-reconnecting] * {cursor:grabbing}
+.mm-chart [data-mark="link"], .mm-chart .pt-link-label {cursor:pointer}
+.mm-planning [data-plan-link][aria-pressed="true"] > path:first-of-type:not(.plan-ribbon) {stroke:var(--mm-accent);stroke-width:3}
+.mm-planning [data-plan-link][aria-pressed="true"] .plan-ribbon {stroke:var(--mm-accent);stroke-width:2}
+.mm-chart .mm-planning {position:relative}
+.mm-planning .plan-selected-relation {
+  position:absolute;right:10px;bottom:5px;max-width:calc(100% - 20px);pointer-events:none;
+  display:flex;gap:10px;align-items:center;padding:3px 8px;font-size:12px;color:var(--p-muted);
+  background:var(--mm-paper);border:1px solid var(--p-rule);border-radius:6px;z-index:4;
+}
+.mm-planning .plan-selected-relation strong {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--mm-accent)}
+.mm-planning .plan-selected-relation span {flex:none}
+.mm-planning:not(:has([data-plan-link][aria-pressed="true"])) .plan-selected-relation {display:none}

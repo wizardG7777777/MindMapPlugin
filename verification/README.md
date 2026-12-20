@@ -1,5 +1,12 @@
 # 验证记录
 
+- [Firefox 直接打开与原地编辑](firefox/README.md) · `1.0.0-alpha.64` · 下载重开、文件切换、原地写回、断线副本、SVG 框选与三浏览器回归。
+
+- [Windows 宿主绑定及断线恢复](file-binding/README.md) · `1.0.0-alpha.51` · 独立宿主连接预检、临时文件真实写回和故障恢复。
+
+- [2026-12-20 Codex 与 Kimi Code 联合回归](file-binding/README.md) · `1.0.0-alpha.63` · 统一文件接口、原地保存、旧图绑定、直接打开与跨端刷新。
+- [2026-12-18 多视图编辑与旧图兼容](multiple-views/README.md) · `1.0.0-alpha.62` · 覆盖柱宽与柱高独立调整、重合点合集、扇区百分比、连线避让、统一右键菜单、选择与复制、连线改接、详情与配色、跨视图编辑和保存重开。
+
 - [2026-12-12 往返曲线的箭头接入修复](undirected-edges/README.md#研发组的入向箭头) · `1.0.0-alpha.48.mixed.2` · `2c6cf51`
   `Smooth exterior return curves into arrowheads and verify the visible approach`
   曲线在箭头前完成转弯，线身沿箭尾中心接入。四个方向的几何测试通过。在 Chrome 中将研发组拖到远处，松手并保存重开后，箭头仍与线身对齐，五个连接点保持分离。[修复前](undirected-edges/bend-before.png) · [修复后](undirected-edges/bend-after.png)

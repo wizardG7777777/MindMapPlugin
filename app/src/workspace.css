@@ -1,0 +1,122 @@
+.mm-workspace {
+  --mm-ink:#1e3146; --mm-muted:#5e7085; --mm-accent:#14615c; --mm-rule:#dde5ee; --mm-paper:#fff; --mm-soft:#f1f6f8;
+  position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:54px 42px minmax(0,1fr);
+  background:#f2f5f8;color:var(--mm-ink);font:14px/1.45 system-ui,"Microsoft YaHei",sans-serif;
+}
+.mm-workspace.is-node-graph {pointer-events:none;background:transparent}
+.mm-workspace > * {pointer-events:auto}
+.mm-workspace[aria-busy=true] {cursor:progress}
+.mm-workspace[aria-busy=true] > * {pointer-events:none}
+.mm-node-graph .toolbar {top:160px}
+.mm-node-graph[data-reading] .toolbar {display:none}
+.mm-node-graph[data-reading] .node {cursor:default}
+.mm-node-graph .toolbar > .tool-button, .mm-node-graph .toolbar > .tool-divider {display:none}
+.mm-node-graph .viewport-tools {top:108px}
+.mm-workspace :is(input,select,button,textarea) {font:inherit;color:inherit;min-width:0}
+.mm-workspace :is(input,select,textarea) {background:white;border:1px solid #cfd9e3;border-radius:7px;padding:7px 9px}
+.mm-workspace :is(button,select,input,textarea):focus-visible {outline:2px solid #1d8f81;outline-offset:1px}
+.mm-workspace :is(input[type=checkbox],input[type=range]) {accent-color:var(--mm-accent)}
+.mm-workspace :is(select,button) {cursor:pointer}
+.mm-workspace button:disabled {opacity:.4;cursor:default}
+.mm-head,.mm-navigation {position:relative;z-index:15;background:white;display:flex;align-items:center;gap:6px;padding:0 16px}
+.mm-head {border-bottom:1px solid #edf1f4}
+.mm-head select {font-weight:650;max-width:min(32vw,320px);border:none;padding:4px 2px;background:transparent}
+.mm-logo {border-radius:9px;background:var(--mm-accent);color:white;width:30px;height:30px;display:grid;place-items:center}
+.mm-spacer {flex:1}
+.mm-head button,.mm-caption button,.mm-tabs button,.mm-message button {
+  display:inline-flex;gap:6px;align-items:center;justify-content:center;
+  border-radius:7px;padding:7px 11px;color:var(--mm-ink);font-size:13px;white-space:nowrap;background:transparent;
+}
+.mm-head button,.mm-caption button {border:1px solid var(--mm-rule)}
+.mm-head .mm-icon {border:none;padding:8px}
+.mm-workspace :is(.mm-head,.mm-caption) button:not(:disabled):is(:hover,[aria-pressed=true]) {background:#e3f2ef;color:#125f56;border-color:#a4d3c9}
+.mm-workspace .mm-cta {background:var(--mm-accent);border-color:var(--mm-accent);color:white}
+.mm-workspace .mm-danger {color:#af3939}
+.mm-navigation {border-bottom:1px solid var(--mm-rule);gap:12px}
+.mm-all {position:relative;flex:none;font-size:12px;color:var(--mm-muted);padding:4px 7px;border:1px solid var(--mm-rule);border-radius:7px}
+.mm-all:focus-within {outline:2px solid var(--mm-accent)}
+.mm-all select {position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.mm-tabs {position:relative;display:flex;align-items:stretch;flex:1;overflow-x:auto;height:100%;scrollbar-width:thin;scrollbar-color:#d1e0e5 transparent}
+.mm-tabs button {flex:none;border-bottom:2px solid transparent;border-radius:0;color:var(--mm-muted);padding:5px 14px}
+.mm-tabs button[aria-current=page] {color:var(--mm-accent);font-weight:650;border-color:var(--mm-accent)}
+.mm-tabs button:hover {background:var(--mm-soft)}
+.mm-views {display:grid;gap:12px;padding:14px;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:auto}
+.mm-views.is-paired {grid-template-columns:repeat(2,minmax(0,1fr))}
+.mm-stage {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);min-width:0;background:white;border:1px solid var(--mm-rule);border-radius:14px;overflow:hidden}
+.mm-caption select {max-width:140px;font-size:12px;padding:4px 6px}
+@media(max-width:960px) {
+  .mm-views.is-paired {grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(365px,1fr))}
+}
+@media(max-width:640px) {
+  /* Give labels room in a narrow comparison without changing scales on
+     selection or when the overlay is toggled. Scroll the pair as a unit. */
+  .mm-views.is-paired:has([data-chart="bubble"],[data-chart="pie"]) {grid-template-rows:repeat(2,minmax(auto,1fr))}
+  .mm-views.is-paired .mm-stage {min-height:365px}
+  .mm-views.is-paired .mm-stage:has([data-chart="bubble"],[data-chart="pie"]) {min-height:520px}
+}
+.mm-caption {display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:17px 20px 4px}
+.mm-caption h1 {font-size:18px;margin:0;letter-spacing:.01em;overflow-wrap:anywhere}
+.mm-caption span {font-size:12px;color:var(--mm-muted)}
+.mm-caption button {padding:4px 8px;font-size:12px}
+.mm-chart {min-height:0;min-width:0;overflow:auto;padding:4px 12px 8px}
+.mm-message {position:absolute;z-index:25;top:100px;left:50%;transform:translateX(-50%);width:max-content;
+  max-width:92%;padding:6px 14px;border-radius:8px;color:#446176;background:#edf4fc;font-size:12px;overflow-wrap:anywhere}
+.mm-message.is-error {background:#fff0eb;color:#912b19;border:1px solid #facfc2}
+.mm-message button {padding:0 2px 0 10px}
+@media(max-width:700px) {
+  .mm-head,.mm-navigation {padding:0 9px;gap:4px}
+  .mm-count {display:none}
+  .mm-head button {padding:7px}
+  .mm-views {padding:7px}
+  .mm-caption {padding:12px 12px 4px;gap:7px}
+  .mm-caption h1 {font-size:16px}
+  .mm-chart {padding:0 3px 5px}
+  .mm-navigation select {max-width:94px}
+}
+@media(max-width:500px) {
+  .mm-head .mm-logo,.mm-head button span,.mm-head .mm-cta svg,.mm-head button[aria-pressed]:not([aria-label]) svg {display:none}
+  .mm-head .mm-icon {padding:5px}
+  .mm-head {font-size:13px}
+  .mm-head select {max-width:28vw}
+  .mm-tabs button {padding:4px 10px}
+  .mm-navigation select {max-width:82px}
+}
+.mm-compare {margin-left:auto;min-height:28px}
+.mm-command {
+  position:relative;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+  font-size:13px;border:1px solid var(--mm-rule);padding:7px 10px;border-radius:7px;
+}
+.mm-command:hover {background:var(--mm-soft)}
+.mm-command:focus-within {outline:2px solid var(--mm-accent)}
+.mm-command select {position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.mm-caption h1 {max-width:100%;min-width:0}
+.mm-caption h1 .mm-title {display:block;max-width:100%;font:inherit;font-weight:inherit;padding:0;border:none;cursor:text;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.mm-workspace .mm-caption h1 .mm-title:hover {color:var(--mm-accent);background:none;box-shadow:0 1px 0 var(--mm-accent)}
+.mm-workspace.is-reading .mm-title {cursor:default}
+.mm-workspace .mm-inline {position:fixed;z-index:21;display:block}
+.mm-workspace .mm-context-root {position:absolute}
+.mm-workspace .mm-context-heading {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mm-context-impact {margin:4px 9px;padding-top:7px;color:var(--mm-muted);border-top:1px solid var(--mm-rule);font-size:12px}
+.mm-context-delete kbd {margin-left:auto;color:var(--mm-muted);font-size:12px}
+.mm-workspace .mm-inline :is(input,select) {
+  display:block;width:100%;height:100%;font-size:inherit;line-height:1.25;font-weight:500;
+  padding:0 3px;border-radius:4px;background:#fff;color:var(--mm-ink);
+  text-align:center;caret-color:var(--mm-accent);border:1.5px solid #087970;
+  box-shadow:0 0 0 2px #fff;outline:none;appearance:textfield;
+}
+.mm-inline input[type=number]::-webkit-inner-spin-button,.mm-inline input[type=number]::-webkit-outer-spin-button {appearance:none}
+.mm-inline ::selection {background:#c4e5fd;color:#12334e}
+.mm-insight {position:absolute;top:16px;left:164px;right:393px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;line-height:23px;color:var(--mm-muted);z-index:16;pointer-events:none}
+@media(max-width:780px) {
+  .mm-head .mm-logo,.mm-mode span,.mm-command span {display:none}
+  .mm-command {padding:7px}
+  .mm-insight {left:140px;right:284px}
+}
+@media(max-width:590px) {
+  .mm-workspace {grid-template-rows:54px 42px minmax(0,1fr) 24px}
+  .mm-insight {position:static;grid-row:4;text-align:center;background:#fff;border-top:1px solid var(--mm-rule);padding:0 5px}
+  .mm-head .mm-icon {padding:4px}
+  .mm-head .mm-mode,.mm-command {padding:6px}
+  .mm-head .mm-cta svg {display:none}
+  .mm-head select {max-width:min(92px,27vw)}
+}

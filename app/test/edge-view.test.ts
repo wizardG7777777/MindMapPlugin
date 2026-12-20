@@ -6,6 +6,7 @@ import { buildSync } from 'esbuild';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { EdgeLabelLayout } from '../src/edge-label.ts';
+import { edgeColor, petEdgeColor } from '../src/edge-crossings.ts';
 
 // Compile the real TSX component for this Node render test; no browser or test page is launched.
 const code = buildSync({ entryPoints: [fileURLToPath(new URL('../src/edge-view.tsx', import.meta.url))],
@@ -18,6 +19,8 @@ test('nonempty edge text is readable without selection or editing, and only edit
     scale: .5, color: 0, selected: false, editing: false, value: '**原样** <b>文字</b>\n$x$', layout: new EdgeLabelLayout(), obstacles: [],
     onSelect() {}, onEdit() {}, onChange() {}, onComposition() {}, onReveal() {} };
   const render = (extra = {}) => renderToStaticMarkup(React.createElement('svg', null, React.createElement(compiled.exports.EdgeView, { ...props, ...extra })));
+  assert.ok(render().includes(`stroke="${edgeColor(0)}"`));
+  assert.ok(render({edgeInk:petEdgeColor}).includes(`stroke="${petEdgeColor(0)}"`));
   for (const selected of [false, true]) {
     const output = render({ selected });
     assert.doesNotMatch(output, /textarea/);

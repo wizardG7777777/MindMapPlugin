@@ -4,16 +4,20 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { serializeGraph, FORMAT, RELEASE, type Graph } from '../src/model.ts';
+import { DOCUMENT_FORMAT } from '../src/document.ts';
+import { starterChart } from './chart-file.ts';
+import { serializeDocument } from '../src/document-codec.ts';
+import { reviewData, subset } from './review-data.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const output = resolve(root, '../dist/html');
 const runtime = resolve(output, 'runtime', RELEASE);
 await mkdir(runtime, { recursive: true });
 await build({ entryPoints: [resolve(root, 'src/app.tsx')], bundle: true, outfile: resolve(runtime, 'app.js'),
-  platform: 'browser', format: 'iife', target: ['chrome120'], minify: true, legalComments: 'linked',
-  loader: { '.woff': 'dataurl', '.woff2': 'dataurl', '.ttf': 'dataurl' },
+  platform: 'browser', format: 'iife', target: ['chrome120', 'firefox140'], minify: true, legalComments: 'linked',
+  loader: { '.woff': 'dataurl', '.woff2': 'dataurl', '.ttf': 'dataurl', '.svg': 'dataurl' },
   define: { 'process.env.NODE_ENV': '"production"' } });
-await build({ entryPoints: ['bind-file', 'open-editable'].map(name => resolve(root, `scripts/${name}.ts`)), bundle: true,
+await build({ entryPoints: ['bind-file', 'open-editable', 'mindmap'].map(name => resolve(root, `scripts/${name}.ts`)), bundle: true,
   outdir: output, outExtension: { '.js': '.mjs' }, platform: 'node', format: 'esm', target: ['node24'] });
 const graph: Graph = {
   format: FORMAT, lang: 'zh-CN', title: '最小图文件', classes: ['map', 'default'],
@@ -25,9 +29,17 @@ const graph: Graph = {
 await mkdir(resolve(output, 'maps'), { recursive: true });
 // Generated samples are templates. Never overwrite a file used for an ongoing test.
 await writeFile(resolve(output, 'maps/minimal.html'), serializeGraph(graph));
+const starter=starterChart('新文档',graph.resources);
+await writeFile(resolve(output,'maps/starter.html'),serializeDocument(starter));
+const review=await reviewData();
+await writeFile(resolve(output,'maps/studio.html'),serializeDocument(review));
+for(const set of review.datasets)
+  await writeFile(resolve(output,'maps',set.id+'.html'),serializeDocument(subset(review,set.id)));
+await writeFile(resolve(output,'file-interface.md'),await readFile(resolve(root,'../docs/design/file-interface.md')));
 const packageReadme = await readFile(resolve(root, 'PACKAGE-README.md'), 'utf8');
 await writeFile(resolve(output, 'README.md'), packageReadme.replaceAll('{{RELEASE}}', RELEASE));
-const manifest: Record<string, unknown> = { release: RELEASE, format: FORMAT, transport: 'local relative classic script', files: {} };
+const manifest: Record<string, unknown> = { release: RELEASE, format: DOCUMENT_FORMAT,
+  formats:['mindmap/1',FORMAT,DOCUMENT_FORMAT], transport: 'local relative classic script', files: {} };
 for (const filename of ['app.js', 'app.css']) {
   const bytes = await readFile(resolve(runtime, filename));
   (manifest.files as Record<string, unknown>)[filename] = { bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') };

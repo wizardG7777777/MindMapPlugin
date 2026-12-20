@@ -202,13 +202,13 @@ function side(point: Position, box: Bounds): number {
 const normals = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
 const add = (point: Position, normal: Position, length: number): Position => ({ x: point.x + normal.x * length, y: point.y + normal.y * length });
 const coord = (p: Position) => `${p.x},${p.y}`;
-function polyline(points: Position[], rounded: boolean): string {
+export function polyline(points: Position[], rounded: boolean, maxRadius=24): string {
   const clean = points.filter((p, i) => !i || distance2(p, points[i - 1]) > .0001);
   let path = `M${coord(clean[0])}`;
   for (let i = 1; i < clean.length - 1; i++) {
     const before = clean[i - 1], corner = clean[i], after = clean[i + 1];
     if (!rounded) { path += ` L${coord(corner)}`; continue; }
-    const a = Math.sqrt(distance2(before, corner)), b = Math.sqrt(distance2(after, corner)), r = Math.min(24, a / 3, b / 3);
+    const a = Math.sqrt(distance2(before, corner)), b = Math.sqrt(distance2(after, corner)), r = Math.min(maxRadius, a / 3, b / 3);
     const entry = { x: corner.x + (before.x - corner.x) * r / a, y: corner.y + (before.y - corner.y) * r / a };
     const exit = { x: corner.x + (after.x - corner.x) * r / b, y: corner.y + (after.y - corner.y) * r / b };
     path += ` L${coord(entry)} Q${coord(corner)} ${coord(exit)}`;
@@ -225,10 +225,16 @@ function exteriorBezier(start: Position, end: Position, a: Position, b: Position
   const shoulder = lerp(a, b, Math.min(.25, 64 / Math.sqrt(distance2(a, b))));
   const center = lerp(a, b, .5);
   const first = lerp(from, a, 2 / 3), last = lerp(to, b, 2 / 3);
+  return joinedBezier(start,from,first,shoulder,center,last,to,end);
+}
+
+/** Two smooth shoulders with straight exit and arrival stubs. The stubs carry
+ * the arrowhead and can follow different normals on circular endpoints. */
+export function joinedBezier(start:Position,from:Position,first:Position,shoulder:Position,center:Position,last:Position,to:Position,end:Position) {
   return `M${coord(start)} L${coord(from)} C${coord(first)} ${coord(shoulder)} ${coord(center)} S${coord(last)} ${coord(to)} L${coord(end)}`;
 }
 
-export function edgePath(kind: Edge['kind'], start: Position, end: Position, source: Bounds, target: Bounds, self: boolean, lane = 0, outsideLane = 0, splay = false): string {
+export function edgePath(kind: Edge['kind'], start: Position, end: Position, source: Bounds, target: Bounds, self: boolean, lane = 0, outsideLane = 0, splay = false, avoid:Bounds[]=[]): string {
   const sourceSide = side(start, source), targetSide = side(end, target);
   if (self) {
     // A same-node connection must leave the card to stay visible, including the straight preset.
@@ -255,7 +261,7 @@ export function edgePath(kind: Edge['kind'], start: Position, end: Position, sou
       return polyline([start, a, b, end], true);
     }
   }
-  if (kind === 'orthogonal') return polyline(orthogonalPoints(start, end, source, target, sourceSide, targetSide), false);
+  if (kind === 'orthogonal') return polyline(orthogonalPoints(start, end, source, target, sourceSide, targetSide, avoid), false);
   const distance = Math.sqrt(distance2(start, end));
   const reach = lane ? Math.min(120, Math.max(1, distance / 3)) : Math.max(32, Math.min(120, distance / 3));
   const a = add(start, normals[sourceSide], reach), b = add(end, normals[targetSide], reach);

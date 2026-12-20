@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="960 60 200 180">
+  <defs>
+    <linearGradient id="tiles" x2=".12" y2="1">
+      <stop stop-color="#f58346"/><stop offset=".6" stop-color="#da5934"/><stop offset="1" stop-color="#b5482e"/>
+    </linearGradient>
+    <g id="casement" stroke="#a45430" stroke-linejoin="round">
+      <path d="M0 1Q6 -4 12 1V17H0Z" fill="#fff6a4" stroke-width="2.5"/>
+      <path d="M6 0V17M0 8H12M-2 18H14" fill="none" stroke-width="1.8"/>
+    </g>
+    <g id="flowerbed">
+      <path d="M0 13Q-2 1 8 4Q12 -7 21 1Q34 -3 34 12Z" fill="#a38b42"/>
+      <path d="M3 12Q6 6 13 8Q17 2 24 6Q35 4 38 13Z" fill="#7f7d3f"/>
+      <circle cx="9" cy="7" r="2.5" fill="#ffdc67"/><circle cx="15" cy="2" r="2.5" fill="#fffbcd"/>
+      <circle cx="23" cy="7" r="3" fill="#eb6940"/><circle cx="29" cy="4" r="2" fill="#ffcf54"/>
+    </g>
+  </defs>
+  <g transform="translate(990 90)" stroke-linejoin="round">
+    <path d="M115 2C97 -12 143 -14 122 -28C156 -18 111 -10 120 2Z" fill="#fff" opacity=".83"/>
+    <path d="M108 5H124L127 45H110Z" fill="#a94f30"/>
+    <path d="M108 5H115L118 42H110Z" fill="#f69857"/>
+    <path d="M105 2H127V9H105Z" fill="#b24b30"/>
+    <path d="M13 56L49 11L89 55V109H13Z" fill="#fff1c3" stroke="#cc7841" stroke-width="2"/>
+    <path d="M89 51L138 46V104L89 108Z" fill="#efaa64"/>
+    <path d="M89 55L138 50V65L89 71Z" fill="#cf723e"/>
+    <path d="M48 7Q85 12 101 6Q119 42 149 52Q141 62 93 63Q65 45 48 7Z" fill="url(#tiles)"/>
+    <g fill="none" stroke-linecap="round">
+      <path d="M50 7Q78 12 101 6M69 20Q80 22 90 20M94 31L111 29M85 42L98 42M114 50L130 48" stroke="#faa15e" stroke-width="3"/>
+      <path d="M4 63Q30 49 49 8Q67 48 96 62Q119 62 146 55" stroke="#9d412c" stroke-width="7"/>
+      <path d="M2 59Q28 46 49 5Q67 45 98 59" stroke="#ec6534" stroke-width="7"/>
+      <path d="M2 56Q28 42 49 2" stroke="#ffc177" stroke-width="3"/>
+    </g>
+    <g fill="#ffdb65" stroke="#ac5233">
+      <circle cx="49" cy="48" r="10" stroke-width="3.5"/>
+      <path d="M39 48H59M49 38V58" stroke-width="2"/>
+    </g>
+    <path d="M35 108V80A14 14 0 0 1 63 80V108Z" fill="#a04a30"/>
+    <path d="M39 108V81A10 10 0 0 1 59 81V108Z" fill="#cc7038"/>
+    <path d="M42 81A7 7 0 0 1 56 81Z" fill="#fff19c"/>
+    <path d="M46 84V105M52 84V105" stroke="#ac4f2f" stroke-width="1.6"/>
+    <circle cx="55" cy="92" r="2" fill="#ffea80"/>
+    <use xlink:href="#casement" x="17" y="71"/><use xlink:href="#casement" x="69" y="71"/>
+    <use xlink:href="#casement" x="99" y="70"/><use xlink:href="#casement" x="120" y="67"/>
+    <use xlink:href="#flowerbed" x="0" y="95"/><use xlink:href="#flowerbed" x="65" y="91"/>
+    <use xlink:href="#flowerbed" x="108" y="84"/>
+  </g>
+  <path fill="#e08c41" d="M985 199Q1060 194 1138 182L1128 204H998Z"/>
+  <path d="M1026 197Q1058 203 1019 213Q960 227 997 240H1052Q982 229 1037 217Q1070 208 1052 192Z" fill="#ffdd90"/>
+</svg>

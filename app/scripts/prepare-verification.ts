@@ -28,6 +28,7 @@ for (const name of ['undirected', 'mixed']) {
     await writeFile(resolve(destination, 'maps/dev-fan-in.html'), serializeGraph(graph));
   }
 }
-console.log(JSON.stringify({ fanIn: resolve(destination, 'maps/dev-fan-in.html'),
+console.log(JSON.stringify({ ...Object.fromEntries(['studio','starter','cards','homes','trade','tasks','org'].map(name=>[name,resolve(destination,'maps',name+'.html')])),
+  fanIn: resolve(destination, 'maps/dev-fan-in.html'),
   undirected: resolve(destination, 'maps/undirected.html'), mixed: resolve(destination, 'maps/mixed.html'),
   directory: destination, chrome: resolve(destination, 'maps/chrome.html'), codex: resolve(destination, 'maps/codex.html') }, null, 2));

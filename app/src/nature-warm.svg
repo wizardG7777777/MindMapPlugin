@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 240" preserveAspectRatio="none">
+<defs>
+    <linearGradient id="warmth" x2="0" y2="1">
+      <stop stop-color="#ffedb0" stop-opacity="0"/><stop offset="1" stop-color="#ffdc9f"/>
+    </linearGradient>
+    <linearGradient id="sun" x2=".2" y2="1"><stop stop-color="#ffe092"/><stop offset="1" stop-color="#f99b46"/></linearGradient>
+    <linearGradient id="field"><stop stop-color="#ef9947"/><stop offset=".44" stop-color="#ffeeab"/><stop offset="1" stop-color="#f6bb65"/></linearGradient>
+    <linearGradient id="fade"><stop stop-color="#fff8ed" stop-opacity="0"/><stop offset=".4" stop-color="#fff8ed" stop-opacity=".77"/><stop offset=".62" stop-color="#fff8ed" stop-opacity=".77"/><stop offset="1" stop-color="#fff8ed" stop-opacity="0"/></linearGradient>
+    <g id="wheat" fill="#ba6b29">
+      <path d="M0 0V-67M0 -19Q-10 -38 -18 -39M0 -10Q9 -31 18 -31" stroke="#bf6926" stroke-width="2" fill="none"/>
+      <path id="pair" d="M0 -47Q-7 -48 -9 -60Q-2 -58 0 -47Q1 -58 9 -61Q7 -49 0 -47Z"/>
+      <use xlink:href="#pair" y="-10"/>
+      <use xlink:href="#pair" y="-20"/>
+      <path d="M0 -70Q-6 -77 0 -89Q6 -78 0 -70Z"/>
+    </g>
+  </defs>
+  <path d="M0 0H1200V240H0Z" fill="url(#warmth)"/>
+  <g transform="translate(155 139)">
+    <circle r="102" fill="#ffe698" opacity=".19"/><circle r="77" fill="#ffe490" opacity=".31"/><circle r="57" fill="url(#sun)"/>
+  </g>
+  <path d="M0 103 213 107 0 110ZM48 130 336 125 178 131ZM837 108H1012L920 111ZM1010 70 1200 60V65Z" fill="#fff7df"/>
+  <path fill="#eeb787" opacity=".62" d="M0 156Q84 119 185 159T441 201Q566 161 692 175T949 149T1200 106V240H0Z"/>
+  <path fill="#ffde89" d="M0 126C161 145 291 215 400 208Q630 161 774 196Q939 134 1200 139V240H0Z"/>
+  <path fill="url(#field)" d="M0 132Q137 136 373 217Q653 207 815 202Q1037 139 1200 157V240H0Z"/>
+  <g fill="none" stroke="#fff3b6" stroke-width="3.5" opacity=".85">
+    <path d="M-10 144Q176 153 350 232M-15 153Q134 180 230 240M0 168Q89 202 113 249M855 240Q1083 168 1200 163M994 240Q1110 184 1200 173M1084 248Q1147 197 1215 184"/>
+  </g>
+  <path d="M0 187Q151 169 362 219T741 240Q900 168 1094 179Q1171 184 1200 170V240H0Z" fill="#f1a45e" opacity=".8"/>
+  <path d="M0 169Q258 231 396 232L600 240H0ZM1200 151Q1140 194 1040 193T827 240H1200Z" fill="#d78046" opacity=".7"/>
+  <path d="M0 103H1200V240H0Z" fill="url(#fade)"/>
+  <path d="M842 239Q980 208 1160 165Q1193 162 1200 165V240Z" fill="#ffcb78"/>
+  <path fill="#e08c41" d="M0 202Q128 234 246 240H0ZM1200 182Q1057 173 920 238L899 240H1200Z"/>
+  <g opacity=".85">
+    <use xlink:href="#wheat" transform="translate(70 250) rotate(16) scale(1.03)"/>
+    <use xlink:href="#wheat" transform="translate(40 244) rotate(-12) scale(1.4)"/>
+    <use xlink:href="#wheat" transform="translate(103 247) rotate(23) scale(.76)"/>
+    <use xlink:href="#wheat" transform="translate(1170 240) rotate(-15) scale(1.12)"/>
+    <use xlink:href="#wheat" transform="translate(1175 242) rotate(7) scale(1.44)"/>
+  </g>
+  <path d="M203 67q13 -1 19 7q5 -10 19 -12q-14 6 -18 18q-8 -11 -20 -13M246 57q10 -5 17 0q3 -9 12 -10q-8 5 -11 15q-7 -7 -18 -5" fill="#af7141" opacity=".72" transform="translate(-122 4) scale(.87)"/>
+</svg>

@@ -41,3 +41,12 @@ test('more mutually crossing edges than palette entries still get distinct color
   const colors = new EdgeCrossings().update(routes);
   assert.equal(new Set([...colors.values()].map(edgeColor)).size, routes.length);
 });
+
+test('a point chart can distinguish parallel relationships even as they stop crossing',()=>{
+  const cache=new EdgeCrossings();
+  const a=line('a',0,0,100,0),b=line('b',0,20,100,0);
+  const lanes=cache.update([{...a,bundle:'pair'},{...b,bundle:'pair'}]);
+  assert.notEqual(lanes.get('a'),lanes.get('b'));
+  const apart=cache.update([{...a,bundle:'pair'},{...b,bundle:'other'}]);
+  assert.deepEqual([...apart.values()],[0,0]);
+});

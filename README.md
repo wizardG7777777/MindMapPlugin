@@ -1,15 +1,47 @@
 # MindMap
 
-## 实验分支 · 1.0.0-alpha.48.mixed.2
+## 多视图编辑器 · 1.0.0-alpha.65
+
+在“格式 → 配色”中为当前视图选择晴空、碧湖、林间、暖阳、迈阿密 · 白天、迈阿密 · 黑夜或猫狗小窝。全部 18 种视图共用这七套主题。节点关系图初始使用晴空，其他视图初始使用碧湖。
+
+在图形上右键可复制、展开详情、改色或隐藏，在空白处右键可新建。按住 Ctrl 或 Shift 单击增减选择，也可从空白处拖动框选。Ctrl+D 复制，Ctrl+F 查找。单击连线选中，双击或按 F2 改说明，拖动端点改接。汇总图形可逐条查看来源。
+
+节点关系图支持有向、无向和混合关系。在“格式 → 排版方式”中选择自由布局、网格布局、力导向布局或按直属关系分层。切回自由布局会保留当前节点位置。
+
+从气泡边缘的白点拖到另一个气泡可添加有向连线，按住 Shift 拖动可添加无向连线。实线带箭头表示有向，虚线表示无向。颜色帮助跟踪交叉和并行的连线。拖动圆心移动气泡，选中后拖右下角的蓝色方块缩放，也可直接点击数值修改。
+
+单击可编辑的气泡、扇区或连线后，按 Delete 删除整个对象，按 Backspace 删字。删除对象会同步到共享数据的其他视图，并一起删除它的关联线。只想在当前图中移除一项时，右键选择“仅在此图隐藏”。保存前可按 Ctrl+Z 撤销。
+
+一份本地 HTML 可以保存多个数据集和视图。节点关系图、统计图和排期图共享数据。视图可以并排对照。单击文字或图形直接修改，Tab 在同一对象上切换，Enter 提交，Esc 放弃当前输入。切到阅读模式可锁定编辑。可用范围见[架构与交互](docs/design/multiple-views.md)、[数据格式](docs/design/document-format.md)及[审查步骤](verification/multiple-views/README.md)。
+
+使用 Node.js 24.15 及以上版本。在根目录运行 `npm --prefix app ci` 安装依赖，然后运行 `npm run prepare:verification`。输出的 `studio` 是五组示例数据和 24 个视图，`starter` 从一个新节点开始。每次生成新的独立目录，单次构建不会覆盖这些测试副本。
+
+要保留旧图并创建新版副本，运行 `npm run upgrade:copy -- --v3 "原图.html" "多视图副本.html"`。普通保存保留旧格式。请勿直接修改版本标记。开发验证使用 `npm run check`、`npm test`、`npm run test:workspace` 和[旧版回归](verification/undirected-edges/README.md)。
+
+### 统一文件接口
+
+构建后运行 `npm run --silent mindmap -- open "项目管理.html"`，或在独立包中运行 `node mindmap.mjs open "项目管理.html"`。默认浏览器会打开绑定了原文件的编辑器。编辑期间保留启动进程。Firefox、Chrome 和 Edge 在该模式下均可连续保存到原文件并检测外部修改。
+
+直接打开 HTML 时，Chrome 和 Edge 可在首次保存时选择写入位置。Firefox 显示“下载保存”，点击按钮或按 Ctrl+S 会下载包含本次编辑的 HTML。每次下载独立进行，页面保留草稿和撤销历史。请在下载列表确认结果，并保留原运行资源目录。详见[浏览器兼容性与验证](verification/firefox/README.md)。
+
+所有宿主使用相同的 [文件接口](docs/design/file-interface.md)。支持创建、读取、局部更新、完整保存、校验、监听和副本升级。需要侧栏时用 `open --url` 的私密输出，避免在会话或日志中暴露地址。用 `npm run test:interface` 验证独立交付包和旧图兼容。
+
+### Windows 原地保存
+
+在 Codex 中按 [mindmap-open](skills/mindmap-open/SKILL.md) 从浏览器所在宿主启动，并从另一个宿主进程检查读写连通性。未连接原文件时页面持续提示，重试连接会保留草稿。直接打开 HTML 时的首次选址行为保持不变。[断连与跨进程验证](verification/file-binding/README.md)
+
+## 兼容旧版节点关系图
 
 `mindmap/2` 支持有向边、无向边及混合图。在左侧“连线”里选择新边的默认方向和线型，或者右键已有边改变方向。运行 `npm run prepare:verification` 可生成[两张独立审查图](verification/undirected-edges/README.md)，以输出中的 `undirected` 和 `mixed` 路径为准。
 
 旧的 `mindmap/1` 文件继续使用匹配的运行资源。要在旧图上试验无向关系，运行 `npm run upgrade:copy -- "原图.html" "新版副本.html"`。命令只创建新文件，不覆盖已有文件。副本引用本仓库 `dist/html/runtime` 下的新版资源。
 
-交付可编辑测试图时使用 [mindmap-open](skills/mindmap-open/SKILL.md) 的打开操作。直接打开未绑定的 HTML 可以立即编辑，首次保存时选择目标位置。
+交付可编辑测试图时使用 [mindmap-open](skills/mindmap-open/SKILL.md) 的打开操作。
 
 
-项目的首版产品设计基线已齐备，以 HTML、CSS 和 TypeScript 组织网页应用，固定为源文本、外观、逻辑、外壳四部分。当前已有文件流程原型；完整图编辑器继续按已定产品范围开发。
+## 首版设计与开发记录
+
+以下记录最初的节点关系图设计。当前多视图文档的适用范围以本页开头的文档为准。项目以 HTML、CSS 和 TypeScript 组织网页应用，固定为源文本、外观、逻辑、外壳四部分。
 
 2026-10-16 已完成[第一版文件流程里程碑](app/README.md)（`1.0.0-alpha.2`）：在本机 Chrome 和 Codex 中完成本地 HTML 打开、文件授权、真实保存、Agent 改盘自动刷新、未保存草稿丢弃及撤销历史清空的实际验证。页面与授权由用户操作，文件内容、哈希及代码检查由 Agent 核验，证据见[验证记录](verification/html-milestone/README.md)。先在 `app/` 中运行 `npm ci` 安装依赖，再在根目录运行 `npm run build`、`npm run check` 和 `npm test`；原 `build:html`、`check:html`、`test:html` 继续作为同义入口。以下为完整首版设计要求，实际实现范围以里程碑记录为准。
 

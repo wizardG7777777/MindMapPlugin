@@ -1,13 +1,25 @@
 import type { Position } from './node-position.ts';
 import type { PathMeasure } from './edge-label.ts';
+import { chartPalettes, natureThemes, type NaturePalette } from './chart-palettes.ts';
 
 const palette = ['#627ba5', '#b05018', '#067768', '#8551a1', '#996a08', '#286d99', '#a13c63'];
+const petEdges = ['#98563e','#297c78','#ad456d','#7160ab','#98661e','#346592','#648335'];
+export const petEdgeColor = (index:number) => petEdges[index] ?? edgeColor(index);
+const nightPalette = ['#ff54bd','#ffb336','#bf89ff','#ff574c','#f5ed3f','#9c8aff','#ff8ee9'];
 export const edgeColor = (index: number) => palette[index] ?? `hsl(${(index * 137.508) % 360} 58% 36%)`;
+export const nightEdgeColor = (index:number) => nightPalette[index] ?? `hsl(${(index * 137.508) % 360} 100% 65%)`;
+
+// Use the same ink for the path, its arrowhead and the relationship legend.
+// Thin lines need a little more contrast than a filled chart mark.
+export function natureEdgeColor(theme:NaturePalette, index:number) {
+  const color=chartPalettes[theme].colors[index] ?? edgeColor(index);
+  return `color-mix(in srgb, ${color} 78%, ${natureThemes[theme].shade})`;
+}
 
 interface Box { left: number; right: number; top: number; bottom: number }
 interface Trace { points: Position[]; box: Box }
-interface CachedTrace extends Trace { path: string; conflicts: Set<string> }
-interface RenderedLine { id: string; path: string; measure: PathMeasure }
+interface CachedTrace extends Trace { path: string; bundle?:string; conflicts: Set<string> }
+interface RenderedLine { id: string; path: string; measure: PathMeasure; bundle?:string }
 
 const bounds = (a: Position, b: Position): Box => ({
   left: Math.min(a.x, b.x), right: Math.max(a.x, b.x), top: Math.min(a.y, b.y), bottom: Math.max(a.y, b.y),
@@ -69,9 +81,9 @@ export class EdgeCrossings {
     const dirty = new Set<string>(), next = new Map<string, CachedTrace>();
     for (const line of lines) {
       const prior = this.routes.get(line.id);
-      if (prior && prior.path === line.path) next.set(line.id, prior);
+      if (prior && prior.path === line.path && prior.bundle===line.bundle) next.set(line.id, prior);
       else {
-        next.set(line.id, { ...tracePath(line.measure), path: line.path, conflicts: new Set() });
+        next.set(line.id, { ...tracePath(line.measure), path: line.path, bundle:line.bundle, conflicts: new Set() });
         dirty.add(line.id);
       }
     }
@@ -83,7 +95,11 @@ export class EdgeCrossings {
       const route = next.get(id)!;
       for (const [other, candidate] of next) {
         if (other === id || (dirty.has(other) && other < id)) continue;
-        if (intersect(route, candidate)) { route.conflicts.add(other); candidate.conflicts.add(id); }
+        // On small symbols, reciprocal and parallel edges approach the same
+        // two outlines. Distinguish their lanes as well as literal crossings.
+        if ((route.bundle!==undefined&&route.bundle===candidate.bundle)||intersect(route, candidate)) {
+          route.conflicts.add(other); candidate.conflicts.add(id);
+        }
       }
     }
     this.routes = next;

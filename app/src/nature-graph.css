@@ -1,0 +1,65 @@
+/* Keep all five node shapes on the same paper and cap colours. Only paint
+   changes here, so changing the theme does not move ports or resize cards. */
+.mm-node-graph[data-nature] {
+  --card-paper:color-mix(in srgb,var(--mm-paper) 45%,white);
+  --card-rim:color-mix(in srgb,var(--nt-cap) 65%,var(--nt-main));
+  --card-shadow:color-mix(in srgb,var(--nt-shade) 13%,transparent);
+  color:var(--mm-ink);
+
+  &[data-palette=sky] {--card-rim:var(--nt-cap)}
+
+  & .node {
+    --cap:var(--nt-cap);
+    --rim:var(--card-rim);
+    outline-color:var(--mm-accent);
+    scrollbar-color:var(--card-rim) transparent;
+  }
+  & .node[data-custom-color] {
+    --cap:color-mix(in srgb,var(--node-color) 35%,white);
+    --rim:var(--node-color);
+    --cap-light:none;
+  }
+  & .node:not(.shaped) {background:var(--card-paper);border-color:var(--rim)}
+  & .node:not(.shaped,.expanded) {box-shadow:0 5px 15px var(--card-shadow)}
+  & .node:not(.shaped) .field.title {background-color:var(--cap);background-image:var(--cap-light)}
+  & .node-outline {filter:drop-shadow(0 5px 6px var(--card-shadow))}
+  & .node-surface {fill:var(--card-paper)}
+  & .node-title-cap {fill:var(--cap)}
+  & .node.shaped .node-contour {fill:none;stroke:var(--rim)}
+  & .node:is([data-selected],[data-located],[data-connection-start],.focused) .node-contour {stroke:var(--mm-accent)}
+  & .node .field :is(td,th), & .node .notes {border-color:var(--mm-rule)}
+  & .node .field a {color:var(--nt-shade)}
+  & .node .shape-caption {color:var(--mm-ink)}
+  & .expand {color:var(--mm-accent);background:white;box-shadow:0 1px 4px var(--card-shadow)}
+  & .expand:hover {color:white;background:var(--mm-accent)}
+
+  & .edge-visible {stroke-linecap:round;stroke-linejoin:round;stroke-width:2.3}
+  & .edge:is(.selected,[data-located]) .edge-focus-outline,
+  & .edge > g[role=button]:focus-visible .edge-focus-outline {
+    stroke:color-mix(in srgb,var(--nt-main) 42%,var(--mm-paper));stroke-width:8;
+  }
+  & .edge-label {color:var(--mm-ink);background:var(--card-paper)}
+  & .edge-label.preview:not(.selected) {color:var(--mm-ink);background:transparent}
+  & .edge-label.preview:not(.selected) .edge-label-text {-webkit-text-stroke-color:var(--mm-paper)}
+  & .edge-label-layer line {stroke:var(--mm-muted)}
+  & .edge-label:is(.selected,.editing), & [data-located] .edge-label.preview {border-color:var(--mm-accent)}
+  & .edge-controls :is(.edge-endpoint,line), & .hold-progress-value {stroke:var(--mm-accent)}
+  & .node-marquee {border-color:var(--mm-accent);background:color-mix(in srgb,var(--nt-main) 12%,transparent)}
+  & .text-input textarea:not([data-drawn-caret]) {caret-color:var(--mm-accent)}
+  & .text-caret {background:var(--mm-accent)}
+
+  & :is(.toolbar,.node-submenu,.zoom-control,.navigation-tools > button,.graph-search) {
+    border-color:var(--card-rim);background:var(--card-paper);color:var(--mm-ink);
+    box-shadow:0 3px 12px var(--card-shadow);
+  }
+  & .toolbar button {background:transparent;color:var(--mm-ink)}
+  & .toolbar :is(.tool-button svg,.tool-stage,.shape-check,.submenu-chevron),
+  & .direction-options button span:last-child:not(:first-child), & .zoom-value {color:var(--mm-accent)}
+  & .node-menu-context {color:var(--mm-muted)}
+  & .direction-options {border-color:var(--mm-rule)}
+  & :is(.navigation-tools,.toolbar,.graph-search) button:is(:hover:enabled,:focus-visible,.active,[aria-checked=true],[aria-expanded=true]) {
+    color:var(--mm-accent);background:var(--mm-soft);
+  }
+  & :is(.navigation-tools,.graph-search) input {accent-color:var(--mm-accent);color:inherit}
+  & :is(.edge-label-text,button,input):focus-visible {outline-color:var(--mm-accent)}
+}

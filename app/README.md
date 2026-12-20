@@ -1,4 +1,10 @@
-# HTML 第一版：文件流程里程碑
+# MindMap 编辑器
+
+1.0.0-alpha.65 支持 [mindmap/3](../docs/design/document-format.md)。共享的类型在 `src/document.ts`，文件适配在 `src/document-codec.ts`，计算与事务在 `src/document-engine.ts`。运行 `npm run prepare:verification` 生成独立样例，运行根目录的 `npm run test:workspace` 做 Chrome 回归。详见[审查记录](../verification/multiple-views/README.md)。
+
+文件访问由 [charts](scripts/chart-api.ts) 提供。命令和宿主集成见[统一文件接口](../docs/design/file-interface.md)。
+
+## 首版文件流程里程碑
 
 alpha.48 调整多来源入边的自动端点。在馆藏目录样图中，“创作”从左侧进入作品，“描述”从底部进入作品。
 
@@ -16,7 +22,7 @@ alpha.43 将往返曲线与折线分配到两个节点的相对外侧。选中�
 
 在 `app/` 中运行 `npm ci`、`npm run check`、`npm test`、`npm run build`。
 安装依赖后，也可在仓库根目录运行 `npm run check`、`npm test`、`npm run build`，或对应的 `check:html`、`test:html`、`build:html` 同义命令。根目录仅转发到本应用，不再包含旧 CLI/WebUI 的入口或依赖。
-产物位于 `dist/html/`，包含 `maps/minimal.html` 和固定版本的 `runtime/1.0.0-alpha.25/`。
+产物位于 `dist/html/`，包含 `maps/minimal.html` 和`mindmap.mjs` 和固定版本的 `runtime/1.0.0-alpha.65/`。
 运行资源为普通 JavaScript 与 CSS；依赖和公式字体已打包，不依赖 CDN、开发服务器或先前缓存。
 从仓库根目录运行 `npm run prepare:verification` 会为本轮手动测试创建独立的 `test-results/tmp/html-manual-XXXXXX/`，输出测试 HTML 的路径，并携带本地运行资源。测试图和需保留的截图均可放在这次运行的目录中。
 
@@ -76,7 +82,7 @@ alpha.30 修复“直接打开后编辑，但保存没有句柄”的流程：�
 
 1. 运行上面的测试准备命令，使用命令输出的测试目录。
 2. 手动用目标浏览器打开 `maps/minimal.html`。
-3. 自 alpha.39 起，直接打开未绑定的 HTML 进入临时图模式，首次保存可以命名新 HTML 或覆盖选定文件。可编辑交付走 mindmap-open 的打开操作，首次保存即可写回。
+3. 直接打开未绑定的 HTML 进入临时图模式。支持文件选择器时可命名新 HTML 或覆盖选定文件。Firefox 从 alpha.64 起显示“下载保存”，每次下载保留当前草稿，不会建立文件绑定。下面的原地写回和刷新检查需先通过 mindmap-open 打开绑定页或取得写权限。
 4. 点击节点编辑标题和卡片；右上圆形按钮展开笔记。编辑只发生在内存。
 5. 点击“保存”或 Ctrl+S / Cmd+S，按浏览器提示授权。写入流关闭后销毁并重建整个编辑会话，通过当前已授权文件句柄重新读取磁盘内容。
 6. 页面保留未保存输入时，从文件系统修改图的源文本。文件观察器和 500ms 轮询检测变化后执行同一强制刷新，丢弃未保存输入、历史、焦点与视野；仅保留文件访问能力，不保留旧图数据。轮询会受宿主后台节流影响，焦点恢复时会额外检查。
@@ -86,6 +92,8 @@ alpha.30 修复“直接打开后编辑，但保存没有句柄”的流程：�
 `alpha.1` 的真实测试中出现 `getFile` 读取被上下文拒绝的错误。`alpha.2` 据此替换自动刷新的导航方式，并记录失败阶段、原始错误名称及只读权限状态用于诊断。新流程已在上述两个宿主中完成真实保存、改盘自动刷新、草稿丢弃与 Cmd+Z 不恢复旧内容的验证；不据此推断浏览器重启后的授权保留或其他宿主均已兼容。
 
 ## 保存回归
+
+使用 `node app/node_modules/playwright-core/cli.js install firefox` 安装测试浏览器，然后在仓库根目录运行 `npm run test:firefox`，覆盖原生下载、打开其他图、绑定写回、断连恢复、连线和多视图交互。见[Firefox 验证记录](../verification/firefox/README.md)。
 
 从仓库根目录运行 `npm run test:save-browser`，需要已安装的 Chrome。测试通过编辑打开操作取得浏览器请求，分别用保存按钮和 Cmd+S 编辑并读回同一 HTML。临时图用浏览器文件句柄覆盖取消、新建、覆盖与后续写回；系统位置选择由测试替身提供。
 

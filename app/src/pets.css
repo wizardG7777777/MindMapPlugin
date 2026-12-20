@@ -1,0 +1,135 @@
+/* Warm paper, gingham and stitched hems. Scope paint to each pane in a comparison. */
+.mm-workspace[data-palette="pets"] > :is(.mm-head,.mm-navigation,.mm-inline,.mm-insight),
+.mm-stage[data-palette="pets"],.mm-node-graph[data-palette="pets"] {
+  --mm-ink:#573b39;--mm-muted:#795957;--mm-accent:#ac4c3b;
+  --mm-rule:#ebd1bf;--mm-paper:#fffaf2;--mm-soft:#ffeddf;
+  --mi-badge:#fffdf6;--mi-compare:#8d6956;
+  color:var(--mm-ink);
+}
+.mm-workspace[data-palette="pets"] {
+  &:not(.is-node-graph) {
+    background:repeating-linear-gradient(90deg,#fff5de66 0 12px,transparent 12px 24px),
+      repeating-linear-gradient(#fff5de66 0 12px,transparent 12px 24px),#fcd9c6
+  }
+  & .mm-head {background:#fff7e9;border-bottom:1px dashed #eac6ac}
+  & .mm-navigation {background:#fffdf8;border-color:#ecc8b4}
+  & .mm-logo {background:none}
+  & :is(.mm-command,.mm-head button,.mm-all) {border-radius:12px}
+  & .mm-head .mm-cta {background:#b44d40;border-color:#a84a38;color:white;box-shadow:0 2px #863d32}
+  & .mm-head button:enabled:is(:hover,[aria-pressed=true]) {color:#773a26;background:#ffdcc0;border-color:#e6b18f}
+  & .mm-tabs {scrollbar-color:#eac6ac transparent}
+  & .mm-tabs button[aria-current=page] {background:linear-gradient(transparent 49%,#ffe4ce);border-color:#df7451}
+}
+.mm-stage[data-palette="pets"] {
+  container-type:inline-size;isolation:isolate;
+  border-color:#e9b99c;border-radius:24px;
+  background:linear-gradient(#fff2df,#fffdfa 28%,#fffdf8 72%,#fff2db);
+  box-shadow:0 3px 0 #d2967436,inset 0 0 0 3px #fff9ee;
+  & .mm-caption {margin-inline:18px;padding:14px 0 11px;border-bottom:1.5px dashed #e8bda0}
+  & .mm-caption h1 {font-size:20px;letter-spacing:.025em}
+  & .mm-caption :is(button,select):not(.mm-title) {color:#70463d;background:#fffcf6;border-color:#e8c6ad;border-radius:12px}
+  & .mm-caption button:enabled:is(:hover,[aria-pressed=true]):not(.mm-title) {
+    color:#803d30;background:#ffdfca;border-color:#dd9c7d
+  }
+  & .mm-caption .pet-theme {margin-left:auto;display:inline-flex;align-items:center;font-weight:650;color:#92503f;font-size:14px;gap:6px}
+  & .pet-theme img+img {margin-left:-9px;transform:rotate(9deg)}
+  & .pet-theme img:first-child {transform:rotate(-9deg)}
+  & .mm-caption .mm-compare+.pet-theme {margin-left:6px}
+  & .mm-statistics {background:transparent}
+  & .mm-statistics .st-axis line {stroke:#dfbda692;stroke-dasharray:2 5;stroke-linecap:round}
+  & .mm-statistics .st-axis .st-base {stroke:#b48773;stroke-dasharray:none}
+  & .mm-statistics :is(.st-axis,[data-mark=legend]) text {
+    paint-order:stroke;stroke:#fffcf4;stroke-width:3px;stroke-linejoin:round
+  }
+  & .mm-statistics .st-key {border:1px solid #f2dccc;border-radius:20px;background:#fffdf8;padding:2px 9px;font-weight:600}
+  & .mm-statistics button.st-key:hover {background:#ffe7cd}
+  & .mm-statistics .st-key i {border-radius:50%;width:12px;height:12px}
+  & .mm-statistics figcaption {padding-block:6px;gap:4px 12px}
+  & .mm-statistics footer {padding:18px min(12%,125px) 5px;min-height:46px;text-shadow:0 0 3px #fff,0 0 4px #fff}
+  & [data-chart=heatmap] .st-key+.st-key::before {
+    content:"";width:clamp(54px,15cqw,165px);height:9px;border-radius:8px;margin-right:5px;background:var(--mi-heat)
+  }
+  & .st-plot :is(.ln-value,.st-percent,[data-st-value]) {font-weight:650}
+  & .mm-planning {background:transparent;padding-bottom:min(8cqw,75px)}
+  & .mm-planning:is([data-chart=network],[data-chart=hierarchy]) {padding-bottom:24px}
+  & .mm-planning[data-chart=gantt] {padding-bottom:10px}
+  & .mm-planning .plan-after {padding-inline:min(10cqw,95px)}
+}
+.pet-room {
+  position:absolute;inset:0;overflow:hidden;pointer-events:none;
+  background:radial-gradient(#e7b08223 1px,transparent 1.5px) 0 0 / 18px 18px;
+  &::after {
+    content:"";position:absolute;bottom:0;left:0;right:0;height:25px;z-index:-1;
+    background:repeating-linear-gradient(90deg,#ffeaba66 0 12px,transparent 12px 24px),
+      repeating-linear-gradient(#ffeaba77 0 12px,transparent 12px 24px),#fbd9bc;
+    border-top:1px dashed #ebb782
+  }
+  & > svg {position:absolute;bottom:2px;width:clamp(84px,15%,186px);max-height:25%;opacity:.82}
+  & .pet-basket {left:0}
+  & .pet-house {right:0}
+}
+.mm-stage > .pet-room {z-index:-1}
+.mm-stage .pet-room > svg {width:min(12%,120px);max-height:16%;opacity:.93}
+.mm-node-graph[data-palette="pets"] {
+  & .canvas {background-color:#fff8e9;background-image:radial-gradient(#edceb8 1px,transparent 1.5px)}
+  & .pet-room {isolation:isolate;background-image:none}
+  & :is(.toolbar,.navigation-tools>button,.zoom-control) {border-color:#deb395;background:#fffcf6;color:#6b4033;box-shadow:0 3px 8px #a5725021}
+  & .zoom-control input {accent-color:var(--mm-accent)}
+  & .node {color:var(--mm-ink);--fur:#ffdbb6;--seam:#dc9467}
+  & .node:has([data-fur="1"]) {--fur:#c9eee2;--seam:#6ab4a1}
+  & .node:has([data-fur="2"]) {--fur:#ffd3df;--seam:#df879e}
+  & .node:has([data-fur="3"]) {--fur:#e0d9ff;--seam:#9380c7}
+  & .node[data-custom-color] {--fur:color-mix(in srgb,var(--node-color) 35%,white)}
+  & .node:not(.expanded) {overflow:visible}
+  & .pet-frame {position:absolute;inset:0;pointer-events:none;z-index:1}
+  & .pet-frame svg {position:absolute;display:block;overflow:visible;left:50%;transform:translate(-50%,-50%)}
+  & .card-ears {width:96%;height:44px;top:0}
+  & .card-feet {width:102px;top:calc(100% - 7px)}
+  & .card-face {width:78px;top:18px}
+  & .node:not(.shaped) .node-content {border-radius:inherit}
+  & .node:not(.shaped,.expanded) .field.title {padding:37px 12px 6px;text-align:center}
+  & .node[data-shape=rect]:not(.expanded) .node-heading {max-height:55%}
+  & .node:not(.shaped,.expanded) .field.card {text-align:center;padding:8px 12px 18px}
+  & .node.expanded .pet-frame {display:none}
+  & .node:not(.shaped):not([data-custom-color]) {
+    background:linear-gradient(var(--fur),#fff8ec);box-shadow:0 4px 0 #b66f4120;
+    &:not([data-selected],[data-located],[data-connection-start],.focused) {border-color:var(--seam)}
+    & .field.title {background:var(--fur);border-bottom:1px dashed var(--seam)}
+  }
+  & .node.shaped:not([data-custom-color]) .node-title-cap {fill:var(--fur)}
+  & .node.shaped:not([data-custom-color],[data-selected],[data-located],[data-connection-start],.focused) .node-contour {stroke:var(--seam)}
+  & .node.shaped .card-ears {top:6%;width:49%;height:20%}
+  & .node.shaped .card-face {top:10%;width:min(20%,82px)}
+  & .node.shaped .card-feet {top:97%;width:35%}
+  & .node.shaped[data-shape=diamond] .card-ears {top:11%;width:36%;height:21%}
+  & .node.shaped[data-shape=diamond] .card-face {top:14%;width:18%}
+  & .node.shaped[data-shape=diamond] .card-feet {top:87%}
+  & .node.shaped[data-shape=parallelogram] .card-ears {top:0;left:58%;width:76%;height:16%}
+  & .node.shaped[data-shape=parallelogram] .card-face {top:1%;left:58%;width:16%}
+  & .node.shaped[data-shape=parallelogram] .card-feet {top:100%}
+  & .expand {color:#a1543b}
+  & .edge-label.preview:not(.selected) {color:var(--mm-ink)}
+  & .edge-label.preview:not(.selected) .edge-label-text {-webkit-text-stroke-color:var(--mm-paper)}
+}
+.mm-stage[data-palette="pets"] {
+  & :is(.plan-mark,.st-mark):is([aria-pressed=true],:focus-visible) .pet-outline,
+  & .plan-mark:is([aria-pressed=true],:focus-visible) .pet-flow-end {
+    stroke:#2878e8;stroke-width:2.5px;vector-effect:non-scaling-stroke
+  }
+  & .mm-planning [data-participant] > circle:first-of-type {filter:none;stroke:none}
+}
+@container (max-width:640px) {
+  .mm-stage[data-palette="pets"] .mm-caption {margin-inline:11px;padding-block:10px}
+  .mm-stage[data-palette="pets"] .mm-caption h1 {font-size:17px}
+  .mm-stage[data-palette="pets"] .mm-caption .pet-theme {display:none}
+  .mm-stage[data-palette="pets"] .mm-statistics figcaption {gap:4px}
+  .mm-stage[data-palette="pets"] .mm-statistics footer {padding:6px 14% 5px;min-height:33px}
+  .mm-stage[data-palette="pets"] .pet-room > svg {opacity:.82;width:16%}
+  .mm-stage[data-palette="pets"] .mm-planning[data-chart] {padding-inline:4px;padding-bottom:12cqw}
+  .mm-stage[data-palette="pets"] .mm-planning .plan-after {padding-inline:2px}
+}
+@media (max-height:520px) {
+  .mm-stage[data-palette="pets"] .mm-statistics footer {padding-block:4px;min-height:24px}
+  .mm-stage[data-palette="pets"] .pet-room > svg {width:66px;opacity:.6}
+  .mm-stage[data-palette="pets"] .mm-planning {padding-bottom:35px}
+}

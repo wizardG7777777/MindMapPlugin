@@ -141,19 +141,65 @@ function outlineCandidates(box: NodeGeometry, count: number): Point[] {
   return points;
 }
 
-function spreadAttachments(box: NodeGeometry, ends: Attachment[]) {
+export type OutlineAttachment = Pick<Attachment,'end'|'pair'> & {edge:Pick<Edge,'id'|'fixedStart'|'fixedEnd'>};
+
+/** On a small circle, displacing just the last crowded end can send a
+ * return lane to the opposite side. Preserve angular order and share
+ * displacement between neighbours, including across the -π / π seam. */
+function spreadRing(box:NodeGeometry,ends:OutlineAttachment[],gap:number){
+  const turn=2*Math.PI;
+  const radius=box.width*.49;
+  const spacing=Math.min(turn/ends.length,2*Math.asin(Math.min(1,gap/(2*radius))));
+  const ring=ends.map(item=>{
+    const [x,y]=item.pair[item.end];
+    return {item,angle:Math.atan2(y-.5,x-.5)};
+  }).sort((a,b)=>a.angle-b.angle||(a.item.edge.id<b.item.edge.id?-1:1));
+  // Cut in the widest unoccupied interval, then fit ordered angles by
+  // pooling adjacent conflicts. Subtract the minimum gap before fitting.
+  let cut=0,widest=ring[0].angle+turn-ring.at(-1)!.angle;
+  for(let i=1;i<ring.length;i++){
+    const space=ring[i].angle-ring[i-1].angle;
+    if(space>widest){cut=i;widest=space}
+  }
+  const blocks:{sum:number;count:number}[]=[];
+  for(let i=0;i<ring.length;i++){
+    const index=i+cut;
+    const part={sum:ring[index%ring.length].angle+(index>=ring.length?turn:0)-i*spacing,count:1};
+    while(blocks.length){
+      const prev=blocks.at(-1)!;
+      if(prev.sum/prev.count<=part.sum/part.count)break;
+      part.sum+=prev.sum;part.count+=prev.count;blocks.pop();
+    }
+    blocks.push(part);
+  }
+  const first=blocks[0],last=blocks.at(-1)!;
+  const center=(first.sum/first.count+last.sum/last.count)/2;
+  const half=Math.max(0,(turn-ring.length*spacing)/2);
+  let i=0;
+  for(const block of blocks){
+    const start=Math.max(center-half,Math.min(center+half,block.sum/block.count));
+    for(let j=0;j<block.count;j++,i++){
+      const {item}=ring[(i+cut)%ring.length],theta=start+i*spacing;
+      item.pair[item.end]=[.5+.49*Math.cos(theta),.5+.49*Math.sin(theta)];
+    }
+  }
+}
+
+/** The caller supplies a symbol-sized spacing for charts with small circular marks. */
+export function spreadAttachments(box: NodeGeometry, ends: OutlineAttachment[], gap=PORT_GAP,radial=false) {
   if (ends.length < 2) return;
-  const occupied: Point[] = [], automatic: Attachment[] = [], crowded: Attachment[] = [];
+  const occupied: Point[] = [], automatic: OutlineAttachment[] = [], crowded: OutlineAttachment[] = [];
   for (const item of ends) {
     const fixed = item.end === 'start' ? item.edge.fixedStart : item.edge.fixedEnd;
     if (fixed) occupied.push(item.pair[item.end]);
     else automatic.push(item);
   }
+  if(radial&&box.shape==='circle'&&box.width===box.height&&!occupied.length)return spreadRing(box,automatic,gap);
   const distance = (a: Point, b: Point) => Math.hypot((a[0] - b[0]) * box.width, (a[1] - b[1]) * box.height);
   automatic.sort((a, b) => a.edge.id < b.edge.id ? -1 : a.edge.id > b.edge.id ? 1 : 0);
   for (const item of automatic) {
     const port = item.pair[item.end];
-    if (occupied.some(p => distance(p, port) < PORT_GAP)) crowded.push(item);
+    if (occupied.some(p => distance(p, port) < gap)) crowded.push(item);
     else occupied.push(port);
   }
   if (!crowded.length) return;
@@ -164,7 +210,7 @@ function spreadAttachments(box: NodeGeometry, ends: Attachment[]) {
     const origin = item.pair[item.end];
     let best = slots[0], bestCost = Infinity, bestClearance = -1;
     for (const slot of slots) {
-      const clearance = Math.min(PORT_GAP, slot.clearance), cost = distance(origin, slot.point);
+      const clearance = Math.min(gap, slot.clearance), cost = distance(origin, slot.point);
       // Use the same world-facing tie break at both ends of parallel edges so their
       // displaced paths do not cross merely because opposite sides run in reverse.
       const tied = Math.abs(cost - bestCost) < 1e-7;

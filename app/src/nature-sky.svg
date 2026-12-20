@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 240" preserveAspectRatio="none">
+<defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#c3eaff" stop-opacity="0"/>
+      <stop offset=".66" stop-color="#bde6ff" stop-opacity=".56"/>
+      <stop offset="1" stop-color="#86bff8" stop-opacity=".95"/>
+    </linearGradient>
+    <linearGradient id="cumulus" x2=".1" y2="1">
+      <stop stop-color="white"/><stop offset=".49" stop-color="#f4fbff"/>
+      <stop offset="1" stop-color="#c6defc"/>
+    </linearGradient>
+    <path id="cloud" d="M0 12 Q6 2 22 5 A23 23 0 0 1 64 -1 Q81 -7 89 7 Q100 3 109 12Z"/>
+    <path id="swift" d="M0 0Q11 -1 15 6Q22 -4 34 -4Q22 0 15 12Q10 3 0 0"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H1200V240H0Z"/>
+  <g fill="#fff" opacity=".82">
+    <use xlink:href="#cloud" transform="translate(179 112) scale(1.2 .78)"/>
+    <use xlink:href="#cloud" transform="translate(780 143) scale(.86 .57)"/>
+    <use xlink:href="#cloud" transform="translate(918 85) scale(1.5 .92)"/>
+    <path d="M110 56L265 49L186 56ZM860 110L1030 104L996 110ZM298 137L472 143H364Z"/>
+  </g>
+  <path fill="url(#cumulus)" d="M0 58Q38 47 63 94Q96 82 118 118Q171 88 204 151Q223 147 237 165Q277 123 327 175Q382 157 418 193Q451 184 477 200Q525 173 568 209Q619 176 652 199Q692 169 747 190Q789 147 825 181Q856 151 893 181Q938 135 968 164Q998 101 1064 148Q1144 118 1200 77V240H0Z"/>
+  <path fill="#b9dafa" opacity=".67" d="M0 136Q58 91 80 147Q128 124 150 172Q202 158 230 205Q270 180 319 217Q462 190 491 230L0 240ZM1200 130Q1130 140 1116 180Q1072 147 1033 187Q975 160 943 215Q898 196 831 240H1200Z"/>
+  <path fill="url(#cumulus)" d="M0 161Q34 127 79 186Q151 145 189 214Q224 202 246 220Q311 199 356 240H0ZM1200 148Q1155 132 1135 175Q1082 164 1064 204Q1036 193 1008 214Q946 192 922 227Q872 206 816 240H1200Z"/>
+  <g fill="#678ebf" opacity=".6">
+    <use xlink:href="#swift" transform="translate(93 73) rotate(9) scale(.82)"/>
+    <use xlink:href="#swift" transform="translate(130 54) rotate(-12) scale(.65)"/>
+    <use xlink:href="#swift" transform="translate(157 76) scale(.44)"/>
+  </g>
+</svg>

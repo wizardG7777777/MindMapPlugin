@@ -5,8 +5,19 @@ type Element = DefaultTreeAdapterMap['element'];
 type TreeNode = DefaultTreeAdapterMap['node'];
 export const LEGACY_FORMAT = 'mindmap/1';
 export const FORMAT = 'mindmap/2';
-export const RELEASE = '1.0.0-alpha.48.mixed.2';
+export const RELEASE = '1.0.0-alpha.65';
+export const EARLY_DOCUMENT_RELEASE = '1.0.0-alpha.49';
+export const LEGACY_GRAPH_VIEW_RELEASES = ['1.0.0-alpha.53','1.0.0-alpha.52','1.0.0-alpha.51','1.0.0-alpha.50',EARLY_DOCUMENT_RELEASE];
+export const LEGACY_PALETTE_RELEASES = ['1.0.0-alpha.64','1.0.0-alpha.63','1.0.0-alpha.62','1.0.0-alpha.61','1.0.0-alpha.60','1.0.0-alpha.59','1.0.0-alpha.58','1.0.0-alpha.57','1.0.0-alpha.56','1.0.0-alpha.55','1.0.0-alpha.54',...LEGACY_GRAPH_VIEW_RELEASES];
+export const DOCUMENT_RELEASES = [RELEASE,...LEGACY_PALETTE_RELEASES];
 export const LEGACY_RELEASE = '1.0.0-alpha.42';
+export function supportsEditor(format: string|undefined, resources: Graph['resources']) {
+  const mixed='1.0.0-alpha.48.mixed.2';
+  const releases = format==='mindmap/3' ? DOCUMENT_RELEASES : format===FORMAT ?
+    [...DOCUMENT_RELEASES,mixed,'1.0.0-alpha.48.mixed.1','1.0.0-alpha.43'] :
+    [...DOCUMENT_RELEASES,mixed,'1.0.0-alpha.48',LEGACY_RELEASE];
+  return resources.scripts.length===1 && releases.some(version=>resources.scripts[0].endsWith('runtime/'+version+'/app.js'));
+}
 export type Direction = 'directed' | 'undirected';
 export const validDirection = (value: unknown): value is Direction => value === 'directed' || value === 'undirected';
 export const validFormat = (value: unknown) => value === FORMAT || value === LEGACY_FORMAT;
@@ -53,6 +64,10 @@ export function parseGraph(source: string, repair = true): Parsed {
   const format = tags.filter(e => e.tagName === 'meta' && attr(e, 'name') === 'format');
   const maps = tags.filter(e => e.tagName === 'section' && classes(e).includes('map'));
   const version = format.length === 1 ? attr(format[0], 'content') : undefined;
+  if (tags.some(e => e.tagName === 'script' && attr(e,'id') === 'mindmap-data')) {
+    warn('文档', 'format', '多视图文档不能作为旧版卡片图载入。');
+    return {graph:null, diagnostics};
+  }
   if (!validFormat(version) || maps.length !== 1) {
     warn('文档', 'format', '需要唯一的 mindmap/1 或 mindmap/2 格式标识和 section.map，未将无法识别的文件当作空图。');
     return { graph: null, diagnostics };

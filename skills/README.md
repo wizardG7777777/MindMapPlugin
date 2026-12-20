@@ -1,5 +1,9 @@
 # Skill 状态
 
+图表读写和可编辑打开使用[统一文件接口](../docs/design/file-interface.md)。内置浏览器交付步骤见 [mindmap-open](mindmap-open/SKILL.md)。
+
+生成或修改多视图文档时使用 [mindmap/3 文档格式](../docs/design/document-format.md)。源数据、公式、关系和视图都用对应版本的解析与序列化函数处理。旧版卡片规则仅适用于兼容格式及节点关系图。不要用旧图序列化器覆盖多视图文件。可编辑测试稿仍按 [mindmap-open](mindmap-open/SKILL.md) 绑定并打开。
+
 上一轮 CLI Skill 已移入[历史归档](../docs/archive/2026-10-09-previous-design/snapshot/skills/mindmap-cli/SKILL.md)。[mindmap-open](mindmap-open/SKILL.md) 提供本地图预绑定打开入口；以下提示词要求已在[源文本技术草案](../docs/design/source-text.md#agent-写入限长与检查工具)中记录，待后续 Skill 开发接入。
 
 - [外壳 S1](../docs/design/shell.md#s1-已确定的交付与离线使用)规定图 HTML 只保留源文本、必要文档结构与资源引用。Agent 普通改图直接修改节点、边、正文与布局属性，保留明确版本的相对资源引用；不复制运行库、CSS、字体或用户操作界面进图文件，不改写公共包或静默升级资源版本。外链及正文内嵌图片继续沿用原规则。公共资源尚未实现，不能把文档中的示意路径当作实际存在的运行包。

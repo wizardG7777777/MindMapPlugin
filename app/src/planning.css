@@ -1,0 +1,129 @@
+.mm-planning {
+  --p-text:var(--mm-ink,#1e3146);
+  --p-muted:var(--mm-muted,#5e7085);
+  --p-rule:var(--mm-rule,#dde5ee);
+  --p-tint:color-mix(in srgb,var(--plan-main) 12%,white);
+  --p-active:color-mix(in srgb,var(--plan-main) 80%,#182537);
+  display:flex; flex-direction:column; width:100%; height:100%; min-width:0;
+  padding:14px; color:var(--p-text); font-size:13px; line-height:1.45; font-variant-numeric:tabular-nums;
+}
+.mm-planning .plan-scroll {
+  flex:1 0 140px; overflow:auto; min-height:0; min-width:0; overscroll-behavior:contain;
+}
+.mm-planning .plan-scroll>svg {display:block}
+.mm-planning button {font:inherit;color:inherit}
+.mm-planning button:focus-visible {outline:2px solid var(--plan-main);outline-offset:-2px}
+.mm-planning .plan-placeholder {
+  align-self:center; margin:auto; max-width:360px; color:var(--p-muted); line-height:1.8;
+}
+.mm-planning .plan-line,.mm-planning .plan-after {
+  display:flex; gap:8px 15px; align-items:center; flex-wrap:wrap;
+  padding:0 2px 12px; text-align:left; color:var(--p-muted); font-size:12px;
+}
+.mm-planning .plan-line {justify-content:space-between}
+.mm-planning .plan-line>span:first-child {font-weight:600;font-size:13px;color:var(--p-text)}
+.mm-planning .plan-after {padding:8px 2px 0}
+.mm-planning .plan-toggle {display:inline-flex; background:var(--mm-soft,#f1f6f8); padding:3px; border-radius:9px}
+.mm-planning .plan-toggle button {padding:6px 9px;background:transparent; border-radius:7px}
+.mm-planning .plan-toggle button[aria-pressed="true"] {color:var(--p-active);font-weight:600;background:#fff;box-shadow:0 1px 4px #22304c1c}
+.mm-planning .plan-warning {overflow:auto;max-height:80px;flex-shrink:0;padding-bottom:8px}
+.mm-planning .plan-warning button {
+  text-align:left;font-size:12px;padding:6px 10px;background:#fff0d8;color:#944310;border-radius:6px;margin:0 6px 4px 0;
+}
+.mm-planning .plan-calendar {position:relative;overflow:hidden;background:repeating-linear-gradient(to bottom,transparent 0,transparent 59px,var(--p-rule) 59px,var(--p-rule) 60px) 0 -20px}
+.mm-planning .plan-rail {background:var(--mm-paper,white); border-right:1px solid var(--p-rule);position:sticky;left:0;height:100%;z-index:4}
+.mm-planning .plan-rail>div {padding:11px 8px;color:var(--p-muted);font-size:12px}
+.mm-planning .plan-rail>button {display:block;text-align:left;width:100%;padding:4px;background:none;border-top:1px solid var(--p-rule)}
+.mm-planning .plan-rail>button>span {display:block;font-size:11px;color:var(--p-muted)}
+.mm-planning .plan-rail>button>span span+span {margin-left:5px}
+.mm-planning .plan-rail>button:hover,.mm-planning .plan-rail>button[data-active="true"] {background:var(--p-tint)}
+.mm-planning .plan-rail>button>*,
+.mm-planning .plan-tree button>*,.mm-planning .plan-tiles button>* {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.mm-planning .plan-tick {position:absolute;top:0;bottom:0;border-left:1px solid #edf1f4;color:var(--p-muted);padding:12px 0 0 4px; font-size:11px}
+.mm-planning .plan-wires {position:absolute;inset:0;pointer-events:none;display:block}
+.mm-planning .plan-wire-hit {cursor:pointer}
+.mm-planning .plan-wires g:is(:hover,:focus-visible,[aria-pressed="true"]) .plan-wire-visible {stroke:var(--p-active);stroke-width:2.5}
+.mm-planning .plan-wires g:focus-visible {outline:0}
+.mm-planning .plan-task {
+  position:absolute;height:28px;--bar:#426bb1;--dark:color-mix(in srgb,var(--bar) 78%,#132f49);
+}
+.mm-planning .plan-task[data-critical="true"] {--bar:var(--plan-main)}
+.mm-planning .plan-task[data-warning="true"] {--bar:#b65521}
+.mm-planning .plan-task[data-active="true"] {z-index:3;outline:2px solid var(--bar);outline-offset:2px;border-radius:6px}
+.mm-planning .plan-task button {
+  position:absolute;display:flex;align-items:center;justify-content:center;top:0;bottom:0;
+  user-select:none;touch-action:none;padding:0;border-radius:6px;
+}
+.mm-planning .plan-task [data-handle="move"] {
+  left:0;right:0;overflow:hidden;background:var(--bar);color:white;font-size:12px;font-weight:600;
+}
+.mm-planning .plan-task [data-handle="move"][data-enabled="true"] {cursor:grab}
+.mm-planning .plan-task [data-handle="move"][data-enabled="true"]:active {cursor:grabbing}
+.mm-planning .plan-done {position:absolute;left:0;top:0;height:100%;background:var(--dark)}
+.mm-planning .plan-done+span {position:relative}
+.mm-planning .plan-task button:focus-visible {outline:2px solid #132f49}
+.mm-planning .plan-task button[data-handle="start"],.mm-planning .plan-task button[data-handle="end"] {background:none;width:11px;cursor:ew-resize}
+.mm-planning .plan-task button[data-handle="start"] {left:0}
+.mm-planning .plan-task button[data-handle="end"] {right:0}
+.mm-planning .plan-task button[data-handle="start"]:after,.mm-planning .plan-task button[data-handle="end"]:after {
+  content:"";height:11px;width:2px;background:#ffffffa8;border-radius:4px;
+}
+.mm-planning .plan-task button[data-handle="progress"] {
+  top:-6px;bottom:auto;width:12px;height:12px;transform:translateX(-50%);cursor:ew-resize;
+  border:2px solid var(--dark);background:#fff;
+}
+.mm-planning .plan-drag-tag {position:absolute;white-space:nowrap;bottom:100%;font-size:12px;background:#fff;padding:2px 6px;color:var(--dark);pointer-events:none}
+.mm-planning .plan-key {display:flex;align-items:center;gap:6px;padding:4px 6px;color:var(--p-active)}
+.mm-planning .plan-key:before {content:"";display:inline-block;width:12px;height:7px;border-radius:2px;background:var(--plan-main)}
+.mm-planning .plan-board {display:grid;gap:10px;min-height:100%}
+.mm-planning .plan-board section {background:#f2f6f8;border-radius:12px;padding:10px}
+.mm-planning .plan-board section[data-over="true"] {box-shadow:inset 0 0 0 2px var(--plan-main);background:var(--p-tint)}
+.mm-planning .plan-board h4 {font-size:13px;font-weight:600;margin:2px 0 12px;display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+.mm-planning .plan-board h4 i {width:9px;height:9px;border-radius:50%;flex:none}
+.mm-planning .plan-board h4 span {margin-left:auto;font-weight:400;color:var(--p-muted)}
+.mm-planning .plan-board button,.mm-planning .plan-tree button {
+  display:block;width:100%;text-align:left;padding:12px;border:1px solid var(--p-rule);
+  background:white;border-radius:9px;box-shadow:0 2px 5px #21384e08;overflow-wrap:anywhere;
+}
+.mm-planning .plan-board button+button {margin-top:8px}
+.mm-planning .plan-board button[draggable="true"] {cursor:grab}
+.mm-planning .plan-board button small,.mm-planning .plan-tree button small {display:block;margin-top:4px;color:var(--p-muted);font-size:12px}
+.mm-planning .plan-completion {display:flex;align-items:center;gap:7px;color:var(--p-muted);font-size:12px;margin-top:8px}
+.mm-planning .plan-board progress {display:block;flex:1;min-width:0;height:6px;accent-color:var(--plan-main)}
+.mm-planning .plan-completion span {white-space:nowrap;flex:none}
+.mm-planning [data-plan-field]:hover {text-decoration:underline dotted;text-underline-offset:3px}
+.mm-planning .plan-tiles,.mm-planning .plan-tree {position:relative;margin:0 auto}
+.mm-planning .plan-tree button {position:absolute;height:58px;padding:6px 12px;border-left:4px solid var(--plan-main)}
+.mm-planning .plan-board button:is(:hover,[aria-pressed="true"]),.mm-planning .plan-tree button:is(:hover,[aria-pressed="true"]) {
+  box-shadow:inset 0 0 0 1px var(--plan-main);background:var(--p-tint)
+}
+.mm-planning .plan-tiles button {
+  position:absolute;text-align:left;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:3px;
+  background:color-mix(in srgb,var(--tile) 18%,white);overflow:hidden;box-shadow:inset 0 0 0 1px white;padding:0;
+}
+.mm-planning .plan-tiles button>* {padding:0 min(6%,10px)}
+.mm-planning .plan-tiles button span {font-size:15px}
+.mm-planning .plan-tiles button small {font-size:12px}
+.mm-planning .plan-tiles button[data-group="true"] {background:#edf2f5;color:var(--p-muted);font-size:12px}
+.mm-planning .plan-tiles button:is(:hover,[aria-pressed=true]) {box-shadow:inset 0 0 0 2px var(--tile);background:color-mix(in srgb,var(--tile) 32%,white)}
+.mm-planning .plan-mark {cursor:pointer;outline:none}
+.mm-planning .plan-mark text {font:500 13px system-ui,sans-serif;fill:var(--p-text)}
+.mm-planning .plan-mark text.plan-small {font-size:12px;fill:var(--p-muted)}
+.mm-planning .plan-mark text.plan-token {font-weight:600;fill:white}
+.mm-planning .plan-mark text.plan-edge-text {font-size:12px;paint-order:stroke;stroke:white;stroke-width:5;stroke-linejoin:round}
+.mm-planning .plan-ribbon {opacity:.43}
+.mm-planning .plan-sankey {display:grid;align-items:safe center}
+.mm-planning .plan-sankey .plan-mark .plan-ribbon+text {font-size:14px;font-weight:600}
+.mm-planning .plan-mark:is(:focus-visible,:hover,[aria-pressed="true"]) .plan-ribbon {opacity:.62}
+.mm-planning .plan-mark:is(:focus-visible,:hover,[aria-pressed="true"]) text:not(.plan-token) {fill:var(--p-active);font-weight:700}
+.mm-planning .plan-mark:is(:focus-visible,:hover,[aria-pressed="true"]) circle {stroke:var(--p-text);stroke-width:2.5px}
+.mm-planning .plan-tree[data-compact="true"] button {font-size:12px;padding:6px}
+.mm-planning .plan-tree[data-compact="true"] button small {font-size:11px}
+@media (max-width:520px) {
+  .mm-planning .plan-board {gap:6px}
+  .mm-planning .plan-board section {padding:6px}
+  .mm-planning .plan-board button {padding:8px}
+  .mm-planning .plan-board h4 {gap:5px;font-size:12px}
+  .mm-planning .plan-board button small {font-size:11px}
+  .mm-planning {padding:8px}
+}

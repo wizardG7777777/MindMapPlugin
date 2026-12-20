@@ -1,0 +1,31 @@
+.st-plot .pt-folder-icon,.st-plot .pt-member,.st-plot .pt-folder-action,.st-plot .pt-folder-link {cursor:pointer}
+.st-plot .pt-folder-shell {fill:#e3f3f1;stroke:#4d948f;stroke-width:1.4}
+.st-plot .pt-folder-icon:hover .pt-folder-shell {stroke:var(--mm-accent);stroke-width:2}
+.st-plot .pt-folder-bg {
+  fill:#f6fafc;stroke:#bfd4df;stroke-width:1;filter:drop-shadow(0 3px 6px #20365225);
+}
+.st-plot .pt-folder-action {color:#345167}
+.st-plot .pt-folder-action rect,.st-plot .pt-folder-link rect {fill:transparent}
+.st-plot .pt-folder-action:hover rect,.st-plot .pt-folder-link:hover rect {fill:#e1ebf1}
+.st-plot .pt-folder :is(.pt-member-icon,.pt-folder-action,.pt-folder-link):focus-visible,
+.st-plot .pt-folder-icon:focus-visible {outline:2px dashed var(--mm-accent);outline-offset:1px}
+.mm-statistics .st-plot .pt-folder-title {font-size:13px;font-weight:650}
+.mm-statistics .st-plot .pt-folder .pt-category {font-size:12px;fill:var(--mm-muted)}
+.st-plot .pt-folder .pt-member-bg {fill:var(--mm-paper);stroke:#e3ebf0}
+.st-plot .pt-folder .pt-member:hover .pt-member-bg {stroke:#80bbb6;fill:#f3fbfa}
+.st-plot .pt-folder .pt-member[data-selected] .pt-member-bg {fill:#e0f3ef;stroke:var(--mm-accent);stroke-width:1.4}
+.st-plot .pt-folder .pt-member[data-selected] .pt-name text {fill:var(--mm-accent)}
+.st-plot .pt-folder-links text {font-weight:600}
+.mm-statistics footer [data-folder-links] {display:flex;align-items:center;gap:8px}
+.mm-statistics footer [data-folder-links] button {flex-shrink:0}
+.st-plot [data-related="false"]:not(:hover) {opacity:.24}
+.st-plot [data-link-id][data-related="true"] path:last-child {stroke-width:2.8}
+.st-plot [data-link-id][data-preview="true"] path:last-child {stroke-width:3.5}
+.mm-statistics .st-plot .pt-link-label[data-related="true"] text {font-weight:700}
+.st-plot [data-link-id]:hover {opacity:1}
+@media (prefers-reduced-motion:no-preference) {
+  .st-plot .pt-folder-bg {animation:pt-open .17s cubic-bezier(.2,.7,.3,1)}
+  .st-plot .pt-folder-contents {animation:pt-reveal .16s ease-out}
+}
+@keyframes pt-open {from {transform:scale(.14);opacity:.4} to {transform:scale(1);opacity:1}}
+@keyframes pt-reveal {from {opacity:0} to {opacity:1}}

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 240" preserveAspectRatio="none">
+<defs>
+    <linearGradient id="ridge" x2="0" y2="1">
+      <stop stop-color="#b9d9a3"/><stop offset="1" stop-color="#f8fcef"/>
+    </linearGradient>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="#f9fcef" stop-opacity="0"/><stop offset=".75" stop-color="#f9fcef" stop-opacity=".92"/>
+    </linearGradient>
+    <g id="fir">
+      <path d="M0 -112Q-3 -95 -11 -87L-5 -89Q-12 -74 -18 -70L-9 -73Q-16 -58 -24 -52L-12 -55Q-19 -42 -28 -36L-14 -39Q-23 -22 -32 -18Q-15 -13 -2 -16V0H2V-16Q15 -14 31 -18Q23 -23 13 -39L28 -36Q16 -47 11 -56L24 -52Q12 -65 9 -73L17 -69Q8 -82 6 -89L11 -87Q4 -97 0 -112Z"/>
+      <path fill="#ffffde" opacity=".2" d="M0 -106V-17L-23 -20 -7 -25 -17 -29 -7 -40 -19 -39 -7 -54 -16 -56 -5 -73 -13 -72 -2 -91 -8 -88Z"/>
+    </g>
+    <g id="copse">
+      <use xlink:href="#fir" transform="translate(6 0) scale(.55 .71)"/>
+      <use xlink:href="#fir" transform="translate(36 2) scale(.54 .53)"/>
+      <use xlink:href="#fir" transform="translate(65 -2) scale(.74 .96)"/>
+      <use xlink:href="#fir" transform="translate(85 0) scale(.47 .66)"/>
+      <use xlink:href="#fir" transform="translate(106 0) scale(.41 .54)"/>
+      <use xlink:href="#fir" transform="translate(132 6) scale(.67 .84)"/>
+    </g>
+  </defs>
+  <circle cx="1000" cy="116" r="49" fill="#f8e8a2" opacity=".68"/>
+  <path d="M0 43Q107 90 186 94C318 104 342 181 492 168S651 188 729 164S860 89 994 127Q1107 66 1200 54V240H0Z" fill="url(#ridge)" opacity=".58"/>
+  <path d="M0 122C125 112 176 137 274 149S463 219 610 202S842 170 907 155S1125 67 1200 96V240H0Z" fill="url(#ridge)"/>
+  <g fill="#92bd8f" opacity=".63">
+    <use xlink:href="#copse" transform="translate(0 166) scale(.94 1.07)"/>
+    <use xlink:href="#copse" transform="translate(123 185) scale(.85 .64)"/>
+    <use xlink:href="#copse" transform="translate(243 199) scale(.68 .47)"/>
+    <use xlink:href="#copse" transform="translate(794 204) scale(.74 .45)"/>
+    <use xlink:href="#copse" transform="translate(894 188) scale(.8 .62)"/>
+    <use xlink:href="#copse" transform="translate(1001 171) scale(.9 .71)"/>
+    <use xlink:href="#copse" transform="translate(1124 151) scale(.9 1.01)"/>
+  </g>
+  <path fill="url(#mist)" d="M0 94H1200V240H0Z"/>
+  <path d="M0 162Q104 135 210 192T490 240H0ZM1200 133C1097 151 1051 200 956 206S841 232 711 240H1200Z" fill="#abca98"/>
+  <g fill="#76a47e">
+    <use xlink:href="#copse" transform="translate(7 215) scale(.96 .94)"/>
+    <use xlink:href="#copse" transform="translate(195 231) scale(.7 .46)"/>
+    <use xlink:href="#copse" transform="translate(1200 205) scale(-1.08 1.21)"/>
+    <use xlink:href="#copse" transform="translate(1007 232) scale(-.89 .49)"/>
+  </g>
+  <path d="M0 170Q95 211 190 213T394 240H0ZM1200 155Q1110 200 1042 204T797 240H1200Z" fill="#80ac82"/>
+  <path d="M0 192Q127 208 218 239H0ZM1200 190L1165 212L1019 240H1200Z" fill="#4a8168"/>
+  <g fill="#447a61">
+    <use xlink:href="#fir" transform="translate(30 230) scale(1.46 1.8)"/>
+    <use xlink:href="#fir" transform="translate(88 234) scale(.79 1.09)"/>
+    <use xlink:href="#fir" transform="translate(1141 232) scale(.77 .93)"/>
+    <use xlink:href="#fir" transform="translate(1194 227) scale(1.58 1.91)"/>
+  </g>
+  <g transform="translate(1031 207) scale(.74)" fill="#436849">
+    <path d="M4 3 -1 -26Q-13 -33 -14 -48L-27 -50 -29 -54 -18 -60 -23 -72Q-14 -69 -12 -62Q-6 -69 0 -67L-7 -58Q-4 -40 12 -40Q36 -44 44 -38L50 -45Q52 -39 47 -32L45 -25 50 -16 47 2H44L45 -13 36 -23 28 3H25L29 -23Q18 -20 8 -24L14 3H11L5 -16 7 3Z"/>
+    <path fill="none" d="M-11 -59Q-5 -70 -13 -84M-8 -69L-1 -77M-9 -74L-18 -80M-15 -61Q-23 -64 -27 -82M-25 -73L-33 -76" stroke="#436849" stroke-width="2.3" stroke-linecap="round"/>
+    <path d="M9 -37Q18 -38 27 -37L12 -35Z" fill="#ffeca8"/>
+  </g>
+  <g fill="#ecb54c"><circle cx="163" cy="163" r="3"/><circle cx="145" cy="140" r="2"/><circle cx="174" cy="111" r="2.8"/><circle cx="1013" cy="170" r="2.4"/><circle cx="1103" cy="101" r="2.8"/></g>
+</svg>

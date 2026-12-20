@@ -1,0 +1,125 @@
+/* Keep the six planning views local to their stage, including side-by-side views. */
+.mm-stage[data-palette="sky"]    .mm-planning {--card-edge:14px;--task-edge:8px}
+.mm-stage[data-palette="ocean"]  .mm-planning {--card-edge:16px 8px;--task-edge:14px}
+.mm-stage[data-palette="forest"] .mm-planning {--card-edge:6px 20px;--task-edge:5px 13px}
+.mm-stage[data-palette="warm"]   .mm-planning {--card-edge:20px;--task-edge:10px}
+.mm-stage[data-nature] .mm-planning {
+  --p-active:var(--mm-accent);
+  --p-tint:var(--mm-soft);
+  --plan-wire:color-mix(in srgb,var(--nt-main) 64%,var(--mm-rule));
+  --plan-shadow:color-mix(in srgb,var(--nt-shade) 12%,transparent);
+
+  & .plan-line,& .plan-after {text-shadow:0 1px 2px var(--mm-paper),0 0 5px white}
+  & .plan-line>span:first-child {color:var(--nt-shade)}
+  & .plan-toggle {box-shadow:inset 0 0 0 1px var(--p-rule)}
+  & .plan-toggle button[aria-pressed=true] {
+    background:var(--mm-paper);box-shadow:0 2px 5px var(--plan-shadow)
+  }
+  & .plan-wire-visible {stroke-linejoin:round;stroke-linecap:round}
+  & .plan-task button:focus-visible {outline-color:var(--nt-shade)}
+
+  /* The completed interval has the full gradient, the remainder a wash.
+     Warnings use stripes even when a series also happens to be orange. */
+  & .plan-calendar {
+    background-color:#ffffffa8;box-shadow:inset 0 0 0 1px var(--p-rule);border-radius:12px
+  }
+  & .plan-rail>div {background:var(--p-tint);color:var(--nt-shade);font-weight:650}
+  & .plan-rail>button {padding-inline:6px}
+  & .plan-tick {border-color:color-mix(in srgb,var(--p-rule) 64%,transparent)}
+  & .plan-task {border-radius:var(--task-edge)}
+  & .plan-task[data-sky-task] {--dark:color-mix(in srgb,var(--bar) 64%,var(--nt-shade))}
+  & .plan-task [data-handle=move] {
+    border-radius:inherit;
+    box-shadow:0 2px 4px var(--plan-shadow),inset 0 0 0 1px var(--bar)
+  }
+  & .plan-task[data-sky-task] [data-handle=move] {background:var(--task-sky)}
+  & .plan-task[data-sky-task] [data-handle=move]:has(.plan-done) {
+    background:linear-gradient(#ffffffa8,#ffffffa8),var(--task-sky)
+  }
+  & .plan-task[data-sky-task] .plan-done {
+    background:var(--task-sky);box-shadow:inset -2px 0 var(--dark)
+  }
+  & .plan-task[data-warning=true] :is([data-handle=move],.plan-done) {
+    background-image:repeating-linear-gradient(120deg,#51130030 0 4px,transparent 4px 10px)
+  }
+  & .plan-task:not([data-warning=true]) [data-plan-field] {
+    padding:0 4px;border-radius:5px;background:#ffffffe8;color:var(--p-text)
+  }
+  & .plan-task[data-sky-task] [data-handle]:after {background:var(--dark)}
+  & .plan-task button[data-handle=progress] {background:var(--mm-paper);border-radius:50%}
+  & .plan-key::before {background:var(--nt-main);height:9px;border-radius:var(--task-edge)}
+
+  /* Carry each column's hue from its heading into the cards and progress. */
+  & .plan-board section:not([data-over=true]) {
+    background:linear-gradient(173deg,color-mix(in srgb,var(--lane) 19%,white),#ffffffe0 46%,#ffffff75);
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lane) 22%,white)
+  }
+  & .plan-board section {position:relative;isolation:isolate}
+  & .plan-board section::before {
+    content:"";position:absolute;inset:1px 1px auto;height:42px;border-radius:12px 12px 0 0;
+    background-image:var(--cap-light,none);pointer-events:none;z-index:-1
+  }
+  & .plan-board h4 {color:color-mix(in srgb,var(--lane) 26%,var(--p-text));font-weight:700}
+  & .plan-board h4 i {
+    width:12px;height:12px;background-image:var(--lane-sky);border:1px solid var(--lane);border-radius:var(--card-edge)
+  }
+  & .plan-board h4 span {
+    color:inherit;font-weight:600;padding:1px 7px;border-radius:10px;background:#ffffffcf
+  }
+  & .plan-board button {--coat:var(--lane)}
+  & .plan-board button[data-custom-color] {--coat:var(--plan-main);--lane-sky:none}
+  & .plan-board progress {
+    appearance:none;accent-color:var(--coat);border:0;height:7px;
+    background:color-mix(in srgb,var(--coat) 14%,white);border-radius:6px;overflow:hidden
+  }
+  & .plan-board progress::-webkit-progress-bar {background:transparent}
+  & .plan-board progress::-webkit-progress-value {background:var(--lane-sky,none) var(--coat);border-radius:6px}
+  & .plan-board progress::-moz-progress-bar {background:var(--lane-sky,none) var(--coat);border-radius:6px}
+
+  /* Tree levels and board columns share the same card treatment. */
+  &[data-chart=hierarchy] .plan-scroll {align-content:safe center}
+  & :is(.plan-tree,.plan-board) button {
+    border-color:color-mix(in srgb,var(--coat) 32%,white);
+    background:linear-gradient(117deg,white 12%,color-mix(in srgb,var(--coat) 9%,white));
+    border-radius:var(--card-edge);box-shadow:0 3px 7px var(--plan-shadow)
+  }
+  & .plan-tree button {border-left-width:5px}
+  & .plan-tree button[data-root=true] {
+    background:var(--cap-light,none),linear-gradient(114deg,var(--nt-light),color-mix(in srgb,var(--coat) 34%,white));
+    color:var(--nt-shade)
+  }
+  & .plan-tree button[data-custom-color] {--cap-light:none}
+  & .plan-tree button[data-root=true] small {color:var(--p-text)}
+  & .plan-tree button small,& .plan-board button small {color:var(--p-muted)}
+
+  /* Area and group headings keep their measured extents. Lighten the
+     leading side of each leaf under its left-aligned editable text. */
+  & .plan-tiles button {
+    border-radius:9px;box-shadow:inset 0 0 0 2px var(--mm-paper);
+    background:linear-gradient(100deg,#ffffffbe,#ffffff8c 50%,#ffffff08),
+      var(--tile-sky,var(--tile))
+  }
+  & .plan-tiles button[data-group=true] {
+    background:color-mix(in srgb,var(--tile) 16%,var(--mm-paper));color:var(--p-text)
+  }
+  & .plan-tiles button:not([data-group=true]) strong {font-size:15px}
+  & :is(.plan-tree,.plan-board,.plan-tiles) button:is(:hover,[aria-pressed=true]) {
+    box-shadow:inset 0 0 0 2px var(--p-active),0 4px 10px var(--plan-shadow)
+  }
+
+  & .plan-mark .plan-edge-text {stroke:var(--mm-paper)}
+  & [data-mark=network] rect {fill:var(--mm-paper);stroke:var(--p-rule);rx:8px}
+  & [data-participant] circle {filter:drop-shadow(0 2px 2px var(--plan-shadow))}
+  & [data-participant] circle[fill^="url"] + .plan-token {
+    paint-order:stroke;stroke:#ffffffaa;stroke-width:2px;stroke-linejoin:round
+  }
+  & .plan-ribbon {opacity:.74}
+  & .plan-mark:is(:hover,:focus-visible,[aria-pressed=true]) .plan-ribbon {opacity:1}
+  & .plan-sankey .plan-mark text {
+    paint-order:stroke;stroke:var(--mm-paper);stroke-width:4px;stroke-linejoin:round;font-weight:600
+  }
+  & .plan-sankey [data-flow] text {stroke-width:6px}
+  & .plan-sankey [data-mark=participant]:is(:hover,:focus-visible,[aria-pressed=true]) rect {
+    stroke:var(--p-text);stroke-width:1.5
+  }
+}

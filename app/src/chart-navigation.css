@@ -1,0 +1,29 @@
+.mm-workspace .mm-stage {position:relative}
+.mm-caption .chart-navigation {display:inline-flex;gap:1px;flex:none}
+.mm-caption .chart-navigation button {border:0;color:#486080;padding:4px;min-width:24px;height:24px}
+.chart-navigation svg {fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+.mm-caption .graph-search {
+  position:absolute;top:5px;right:8px;max-width:calc(100% - 16px);z-index:12;
+  border:1px solid #97b9c1;border-radius:9px;padding:4px 6px;background:white;
+}
+.mm-caption .graph-search input[type=text] {flex:1 1 80px;font-size:13px;padding:4px 6px}
+.mm-caption .graph-search button {padding:2px;border:0;font-size:16px}
+.mm-caption .graph-search input[type=checkbox] {margin:0}
+@media(max-width:420px) {
+  .mm-workspace .mm-caption {gap:4px;padding-inline:8px}
+  .mm-workspace .mm-caption > button {padding-inline:5px}
+  .mm-workspace .mm-caption .chart-navigation {gap:0}
+}
+.mm-chart[data-transformed] {overflow:clip}
+.mm-chart[data-transformed] > :is(.mm-planning,.mm-statistics) {transform-origin:0 0;transform:var(--chart-transform)}
+.mm-chart[data-pan-ready],.mm-chart[data-pan-ready] * {cursor:grab;user-select:none}
+.mm-chart[data-panning],.mm-chart[data-panning] * {cursor:grabbing;user-select:none}
+.mm-chart [data-located] {outline:3px solid #2878e8;outline-offset:1px}
+.mm-chart .st-mark[data-located]:has(> :is(circle,rect,path):not([fill="transparent"])),
+.mm-chart .plan-mark[data-located]:has(> circle) {outline:none}
+.mm-chart .st-mark[data-located] > :is(circle,rect,path):not([fill="transparent"]),
+.mm-chart .plan-mark[data-located] > circle {
+  stroke:#2878e8;stroke-width:3px;vector-effect:non-scaling-stroke;
+}
+.mm-chart :is([data-link-id],[data-plan-link])[data-located] {outline:none}
+.mm-chart :is([data-link-id],[data-plan-link])[data-located] path:not([stroke="transparent"]) {stroke:#2878e8;stroke-width:3px}

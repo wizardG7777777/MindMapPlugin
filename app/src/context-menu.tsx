@@ -4,8 +4,18 @@ import type { ContextTarget } from './context-target.ts';
 import { NODE_SHAPES } from './node-tools.ts';
 import { LINE_KINDS, type DirectionChoice } from './edge-tools.ts';
 import { ShapeIcon, LineIcon, DirectionPicker, type DirectionOptions } from './toolbar.tsx';
+import { LinkSample, linkNames } from './link-presentation.tsx';
 
-export type ContextAction = { kind: 'delete' | 'copy' | 'expand' | 'extend' } | { kind: 'shape' | 'create'; shape: Shape } | { kind: 'direction'; choice: DirectionChoice } | { kind: 'line'; line: Edge['kind'] };
+const objectColors={'恢复默认颜色':'','青色':'#177a76','橙色':'#d47536','蓝色':'#426bb1','紫色':'#8a5aa0','金色':'#b49a2b','红色':'#a94c64','绿色':'#377954'};
+export const allocationPolicies={direct:'直接调整',adjacent:'保持总额，相邻分摊',proportional:'保持总额，按比例分摊'};
+type Branch='shape'|'line'|'color'|'link'|'policy';
+export type ContextAction =
+  | {kind:'connect';directed:boolean}
+  | {kind:'column'}
+  | {kind:'reconnect';end:'source'|'target'}
+  | {kind:'color';value:string}
+  | {kind:'policy';value:keyof typeof allocationPolicies}
+  | { kind: 'edit'|'restore'|'search'|'home'|'delete' | 'hide' | 'copy' | 'expand' | 'extend' } | { kind: 'shape' | 'create'; shape: Shape } | { kind: 'direction'; choice: DirectionChoice } | { kind: 'line'; line: Edge['kind'] };
 export { contextTarget, type ContextTarget } from './context-target.ts';
 function ActionIcon({ kind }: { kind: 'copy' | 'delete' | 'expand' }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={kind === 'copy'
@@ -14,11 +24,18 @@ function ActionIcon({ kind }: { kind: 'copy' | 'delete' | 'expand' }) {
 }
 interface Props {
   direction?: DirectionOptions; target: ContextTarget; x: number; y: number; shape?: Shape; line?: Edge['kind']; expanded: boolean; canCopy: boolean;
+  color?:string|null;
+  nodeGraph?:{hidden:boolean};
+  chart?:{
+    noun:string;name:string;impact?:string;editable:boolean;group?:number;create?:string;
+    policy?:string;link?:'both'|'task'|'child'|'directed';reverse?:boolean;
+    restore?:boolean; column?:boolean;lineEdge?:'segment'|'comparison';
+  };
   onAction(action: ContextAction): void; onClose(): void;
 }
 
 /** A view-only shell: menu focus never selects an object in the graph. */
-export function ContextMenu({ direction, target, x, y, shape, line, expanded, canCopy, onAction, onClose }: Props) {
+export function ContextMenu({ direction, target, x, y, shape, line, expanded, canCopy, color, chart, nodeGraph, onAction, onClose }: Props) {
   const root = useRef<HTMLDivElement>(null), main = useRef<HTMLDivElement>(null), child = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null), keyboardChild = useRef(false), restore = useRef(true);
   const latestClose = useRef(onClose); latestClose.current = onClose;
@@ -29,7 +46,7 @@ export function ContextMenu({ direction, target, x, y, shape, line, expanded, ca
       ? { start: element.selectionStart ?? undefined, end: element.selectionEnd ?? undefined, direction: element.selectionDirection ?? undefined } : {}) };
   }
   const menuId = useId(), childId = useId();
-  const [submenu, setSubmenu] = useState(false);
+  const [submenu, setSubmenu] = useState<Branch|null>(null);
   const [position, setPosition] = useState({ x, y });
   const [childPosition, setChildPosition] = useState({ x, y });
   const dismiss = (restoreInput = true) => { restore.current = restoreInput; latestClose.current(); };
@@ -45,7 +62,7 @@ export function ContextMenu({ direction, target, x, y, shape, line, expanded, ca
       // Outside left clicks must be free to focus their own destination.
       if (document.activeElement !== document.body && !root.current?.contains(document.activeElement)) return;
       saved.element.focus({ preventScroll: true });
-      if ((saved.element instanceof HTMLTextAreaElement || saved.element instanceof HTMLInputElement) && saved.start !== undefined) {
+      if ((saved.element instanceof HTMLTextAreaElement || saved.element instanceof HTMLInputElement) && typeof saved.start==='number') {
         saved.element.setSelectionRange(saved.start, saved.end ?? saved.start, saved.direction);
       }
     };
@@ -72,18 +89,21 @@ export function ContextMenu({ direction, target, x, y, shape, line, expanded, ca
     };
   }, []);
   const execute = (action: ContextAction) => {
-    restore.current = action.kind !== 'create' && action.kind !== 'extend';
+    restore.current = !['create','extend','edit','search'].includes(action.kind);
     onAction(action); dismiss(restore.current);
   };
-  const openChild = (keyboard: boolean) => {
-    keyboardChild.current = keyboard; setSubmenu(true);
-    if (keyboard && submenu) focusFirst(child.current);
+  const openChild = (button:HTMLButtonElement,keyboard:boolean) => {
+    const kind=button.dataset.branch as Branch;
+    trigger.current=button;
+    keyboardChild.current=keyboard;
+    if(submenu===kind&&keyboard)focusFirst(child.current);
+    else setSubmenu(kind);
   };
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'Escape' || event.key === 'Tab') { event.preventDefault(); event.stopPropagation(); dismiss(); return; }
     const inChild = child.current?.contains(event.target as Node);
-    if (event.key === 'ArrowLeft' && inChild) { event.preventDefault(); event.stopPropagation(); setSubmenu(false); trigger.current?.focus(); return; }
-    if (event.key === 'ArrowRight' && event.target === trigger.current) { event.preventDefault(); event.stopPropagation(); openChild(true); return; }
+    if (event.key === 'ArrowLeft' && inChild) { event.preventDefault(); event.stopPropagation(); setSubmenu(null); trigger.current?.focus(); return; }
+    if (event.key === 'ArrowRight' && event.target instanceof HTMLButtonElement && event.target.dataset.branch) { event.preventDefault(); event.stopPropagation(); openChild(event.target,true); return; }
     if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
       event.preventDefault(); event.stopPropagation();
       const panel = inChild ? child.current : main.current;
@@ -97,41 +117,82 @@ export function ContextMenu({ direction, target, x, y, shape, line, expanded, ca
       event.preventDefault(); event.stopPropagation();
     }
   };
+  const noun=chart?.noun??(target.kind==='node'?'节点':target.kind==='edge'?'连线':'画布');
+  const node=target.kind==='node',edge=target.kind==='edge',blank=target.kind==='canvas'&&!chart?.group;
+  const command=(label:string,action:ContextAction,icon:React.ReactNode,key?:string,disabled=false)=>
+    <button role="menuitem" disabled={disabled} onPointerMove={e=>{
+      if(submenu&&main.current?.contains(e.currentTarget))setSubmenu(null);
+    }}
+      className={action.kind==='delete'?'mm-context-delete':undefined} onClick={()=>execute(action)}>
+      {icon}<span>{label}</span>{key&&<kbd aria-hidden="true">{key}</kbd>}
+    </button>;
+  const branch=(kind:Branch,label:string,icon:React.ReactNode)=>
+    <button role="menuitem" aria-haspopup="menu" data-branch={kind} aria-expanded={submenu===kind} aria-controls={submenu===kind?childId:undefined}
+      onPointerMove={e=>{
+        if(submenu!==kind&&e.pointerType==='mouse'&&(Math.abs(e.clientX-x)>2||Math.abs(e.clientY-y)>2))openChild(e.currentTarget,false);
+      }} onClick={e=>openChild(e.currentTarget,e.detail===0)}>
+      {icon}<span>{label}</span><span className="mm-context-end" aria-hidden="true">›</span>
+    </button>;
+  const icon=(d:string)=><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d}/></svg>;
+  const divider=<div role="separator" className="mm-context-divider"/>;
+  const shapeLabel=blank?'新建节点形状':'修改节点形状';
+  const subtitles={shape:shapeLabel,line:'修改连线线型',color:'修改颜色',link:'添加关系',policy:'数值调整方式'};
   return <div ref={root} className="mm-context-root" onKeyDown={onKeyDown} onClick={event => event.stopPropagation()}
     onContextMenu={event => { event.preventDefault(); event.stopPropagation(); }} onWheel={event => event.stopPropagation()}>
     <div ref={main} className="mm-context-menu" style={{ left: position.x, top: position.y }}>
-      <div className="mm-context-heading">MindMap <span>· {target.kind === 'node' ? '节点' : target.kind === 'edge' ? '连线' : '画布'}</span></div>
-      <div role="menu" id={menuId} tabIndex={-1} aria-label={target.kind === 'node' ? '节点右键菜单' : target.kind === 'edge' ? '连线右键菜单' : '画布右键菜单'}>
-        {target.kind === 'canvas' ? <button ref={trigger} role="menuitem" aria-haspopup="menu" aria-expanded={submenu} aria-controls={submenu ? childId : undefined}
-          onPointerEnter={() => openChild(false)} onClick={event => openChild(event.detail === 0)}>
-          <ShapeIcon shape="round-rect" /><span>新建节点</span><span className="mm-context-end" aria-hidden="true">›</span>
-        </button> : <>
-        {target.kind === 'edge' && direction && <DirectionPicker options={direction} onChoose={choice => execute({ kind: 'direction', choice })} />}
-        {target.kind === 'node' && <>
-          <button role="menuitem" onPointerEnter={() => setSubmenu(false)} onClick={() => execute({ kind: 'extend' })}>
-            <ShapeIcon shape="round-rect" /><span>新建</span>
-          </button>
-          <button role="menuitem" disabled={!canCopy} onPointerEnter={() => setSubmenu(false)} onClick={() => execute({ kind: 'copy' })}><ActionIcon kind="copy" /><span>复制节点</span></button>
-          <button role="menuitem" onPointerEnter={() => setSubmenu(false)} onClick={() => execute({ kind: 'expand' })}><ActionIcon kind="expand" /><span>{expanded ? '收起节点' : '展开节点'}</span></button>
+      <div className="mm-context-heading">{chart?.name||'MindMap'} <span>· {noun}</span></div>
+      <div role="menu" id={menuId} tabIndex={-1} aria-label={noun+'右键菜单'}>
+        {blank&&!chart&&branch('shape','新建节点',<ShapeIcon shape="round-rect"/>)}
+        {edge&&direction&&<DirectionPicker chart={!!chart} options={direction} onChoose={choice=>execute({kind:'direction',choice})}/>}
+        {(node&&!chart||chart?.create)&&command(chart?.create??'新建',{kind:'extend'},icon('M12 4v16M4 12h16'))}
+        {node&&(!chart||canCopy)&&command('复制'+noun,{kind:'copy'},<ActionIcon kind="copy"/>,'Ctrl+D',!canCopy)}
+        {(node||chart?.group)&&command(chart?(expanded?'收起详情':chart.group?'查看来源（'+chart.group+' 项）':'展开详情')
+          :(expanded?'收起节点':'展开节点'),{kind:'expand'},<ActionIcon kind="expand"/>)}
+        {node&&!chart&&branch('shape',shapeLabel,<ShapeIcon shape={shape??'round-rect'}/>)}
+        {color!==undefined&&branch('color',subtitles.color,icon('M12 3a9 9 0 1 0 0 18c4 0-2-6 3-6h3c6 0 3-12-6-12ZM6 11h2m1-4h2m3 1h2m1 3h2'))}
+        {chart?.policy&&branch('policy',subtitles.policy,icon('M3 6h18M3 12h18M3 18h18M7 4v4m9 2v4m-6 2v4'))}
+        {(chart?.link||nodeGraph&&node)&&branch('link',subtitles.link,<LineIcon kind="straight"/>)}
+        {edge&&chart?.editable&&<>
+          {command(chart.lineEdge?'编辑笔记':'编辑连线说明',{kind:'edit'},icon('M4 16 16 4l4 4L8 20H4zM13 7l4 4'),'F2')}
+          {!chart.lineEdge&&command('改接起点',{kind:'reconnect',end:'source'},icon('M6 12h15M6 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8'))}
+          {!chart.lineEdge&&command('改接终点',{kind:'reconnect',end:'target'},icon('M3 12h15M18 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8'))}
+          {!direction&&chart.reverse&&command('反向',{kind:'direction',choice:'reverse'},icon('M3 8h18l-4-4M21 16H3l4 4'))}
         </>}
-        <button ref={trigger} role="menuitem" aria-haspopup="menu" aria-expanded={submenu} aria-controls={submenu ? childId : undefined}
-          onPointerEnter={() => openChild(false)} onClick={event => openChild(event.detail === 0)}>
-          {target.kind === 'node' ? <ShapeIcon shape={shape ?? 'round-rect'} /> : <LineIcon direction={direction?.value} kind={line ?? 'bezier'} />}
-          <span>{target.kind === 'node' ? '修改节点形状' : '修改连线线型'}</span><span className="mm-context-end" aria-hidden="true">›</span>
-        </button>
-        <div role="separator" className="mm-context-divider" />
-        <button role="menuitem" className="mm-context-delete" onPointerEnter={() => setSubmenu(false)} onClick={() => execute({ kind: 'delete' })}>
-          <ActionIcon kind="delete" /><span>{target.kind === 'node' ? '删除节点' : '删除连线'}</span>
-        </button>
+        {edge&&(!chart||line)&&branch('line',subtitles.line,<LineIcon direction={direction?.value} kind={line??'bezier'}/>)}
+        {blank&&(chart?.restore||nodeGraph?.hidden)&&command('显示隐藏对象',{kind:'restore'},icon('M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0'))}
+        {blank&&chart&&<>
+          {command('查找',{kind:'search'},icon('M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0'))}
+          {command('回到原点',{kind:'home'},icon('M5 10V4m0 6h6M5 10a8 8 0 1 1 0 6'))}
         </>}
+        {!blank&&(!chart||chart.editable)&&<>
+          {divider}
+          {((node&&(chart||nodeGraph))||chart?.group)&&command('仅在此图隐藏',{kind:'hide'},
+            icon('M3 3l18 18M9 5.5Q16 3 22 12q-1 2-4 4M6 7q-2 1-4 5 6 9 14 6M9 9a4 4 0 0 0 6 6'))}
+          {!chart?.group&&command(chart?.lineEdge==='segment'?'清除笔记':'删除'+noun,{kind:'delete'},<ActionIcon kind="delete"/>,'Delete')}
+        </>}
+        {chart?.impact&&<div className="mm-context-impact">{chart.impact}</div>}
       </div>
     </div>
-    {submenu && <div ref={child} id={childId} className="mm-context-menu mm-context-submenu" role="menu"
-      aria-label={target.kind === 'canvas' ? '新建节点形状' : target.kind === 'node' ? '修改节点形状' : '修改连线线型'} style={{ left: childPosition.x, top: childPosition.y }}>
-      {target.kind !== 'edge' ? NODE_SHAPES.map(option => <button key={option.value} role={target.kind === 'canvas' ? 'menuitem' : 'menuitemradio'} aria-checked={target.kind === 'node' ? shape === option.value : undefined}
-        onClick={() => execute({ kind: target.kind === 'canvas' ? 'create' : 'shape', shape: option.value })}><ShapeIcon shape={option.value} /><span>{option.label}</span>{shape === option.value && <span className="mm-context-end" aria-hidden="true">✓</span>}</button>)
-        : LINE_KINDS.map(option => <button key={option.value} role="menuitemradio" aria-checked={line === option.value}
-          onClick={() => execute({ kind: 'line', line: option.value })}><LineIcon direction={direction?.value} kind={option.value} /><span>{option.label}</span>{line === option.value && <span className="mm-context-end" aria-hidden="true">✓</span>}</button>)}
+    {submenu&&<div ref={child} id={childId} className="mm-context-menu mm-context-submenu" role="menu"
+      aria-label={subtitles[submenu]} style={{left:childPosition.x,top:childPosition.y}}>
+      {submenu==='shape'&&NODE_SHAPES.map(option=><button key={option.value} role={blank?'menuitem':'menuitemradio'} aria-checked={node?shape===option.value:undefined}
+        onClick={()=>execute({kind:blank?'create':'shape',shape:option.value})}><ShapeIcon shape={option.value}/><span>{option.label}</span></button>)}
+      {submenu==='line'&&LINE_KINDS.map(option=><button key={option.value} role="menuitemradio" aria-checked={line===option.value}
+        onClick={()=>execute({kind:'line',line:option.value})}><LineIcon direction={direction?.value} kind={option.value}/><span>{option.label}</span></button>)}
+      {submenu==='color'&&Object.entries(objectColors).map(([label,value])=>
+        <button key={label} role="menuitemradio" aria-checked={(color??'')===value} onClick={()=>execute({kind:'color',value})}>
+          <i className="mm-color-sample" style={{backgroundColor:value||undefined}}/>{label}
+        </button>)}
+      {submenu==='link'&&<>
+        {command(chart?.link==='task'?'连接后续任务':chart?.link==='child'?'连接直属下级':linkNames.directed.add,
+          {kind:'connect',directed:true},<LinkSample direction="directed"/>)}
+        {(nodeGraph||chart?.link==='both')&&command(linkNames.undirected.add,{kind:'connect',directed:false},<LinkSample direction="undirected"/>)}
+        {chart?.column&&divider}
+        {chart?.column&&command('连接本列全部数据点',{kind:'column'},icon('M12 5v14M9 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0M9 19a3 3 0 1 0 6 0a3 3 0 1 0-6 0'))}
+      </>}
+      {submenu==='policy'&&Object.entries(allocationPolicies).map(([value,label])=>
+        <button key={value} role="menuitemradio" aria-checked={chart?.policy===value}
+          onClick={()=>execute({kind:'policy',value:value as keyof typeof allocationPolicies})}>{label}</button>)}
     </div>}
   </div>;
 }

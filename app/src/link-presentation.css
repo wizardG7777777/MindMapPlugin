@@ -1,0 +1,15 @@
+.mm-link-legend,.mm-link-legend > span {display:inline-flex;align-items:center}
+.mm-link-legend {gap:14px;justify-content:center;flex-wrap:wrap}
+.mm-link-legend > span {gap:5px;white-space:nowrap}
+.mm-link-legend svg {color:var(--link-color)}
+.mm-context-menu svg.mm-link-sample {width:27px;height:14px}
+.mm-context-menu .direction-options .mm-link-text {flex:1;line-height:1.4;color:inherit}
+.mm-link-text small {display:block;font-size:12px;color:#586c85;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:480px) {
+  .mm-link-legend {gap:10px}
+  .mm-link-legend svg {width:23px}
+}
+@media(max-width:380px) {
+  .mm-statistics figcaption:has(.mm-link-legend) {padding-inline:3px;column-gap:5px}
+  .mm-statistics figcaption:has(.mm-link-legend) .st-key {gap:3px}
+}

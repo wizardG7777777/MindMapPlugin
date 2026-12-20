@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { contextTarget } from '../src/context-target.ts';
+import { chartObject, chartTarget, contextTarget } from '../src/context-target.ts';
 
 // A minimal parent-chain fixture for Element.closest; actual hit testing is also checked in the browser.
 class ElementFixture {
@@ -55,4 +55,21 @@ test('blank canvas is distinct from unrelated text controls and shell content', 
   assert.equal(contextTarget(new ElementFixture('span',{},search).element()),null);
   assert.equal(contextTarget(new ElementFixture('article',{'data-node-id':'outside'},shell).element()),null);
   assert.equal(contextTarget(null),null);
+});
+
+test('chart commands use the same identity on the shape, its label and an explicit edge including a loop',()=>{
+  const hit=(attrs:Record<string,string>)=>chartTarget(new ElementFixture('path',{},new ElementFixture('g',attrs)).element());
+  const node=chartObject(['a']),edge=chartObject(['a','b'],'ab');
+  assert.deepEqual(node,{kind:'node',id:'a'});
+  assert.deepEqual(edge,{kind:'edge',id:'ab'});
+  assert.deepEqual(chartObject(['a'],'ab'),edge);
+  assert.deepEqual(hit({'data-source':'["a"]','data-mark':'pie'}),node);
+  assert.deepEqual(hit({'data-point':'a'}),node);
+  for(const attr of ['data-link-label','data-link-id','data-plan-link']){
+    assert.deepEqual(hit({[attr]:'ab','data-source':'["a"]'}),edge);
+  }
+  for(const kind of ['boundary','bin-width','link'])assert.equal(hit({'data-mark':kind,'data-source':'["a"]'}),null);
+  assert.equal(hit({'data-source':'["a","b"]'}),null);
+  assert.equal(hit({'data-source':'[]'}),null);
+  assert.equal(hit({'data-group':'true','data-source':'["a"]'}),null);
 });

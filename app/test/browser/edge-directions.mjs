@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { chromium } from 'playwright-core';
+import { launchBrowser } from './launch.mjs';
 import { openEditable } from '../../scripts/open-editable.ts';
 import { parseGraph, serializeGraph, RELEASE, LEGACY_RELEASE } from '../../src/model.ts';
 import { checkSource } from '../../src/check-source.ts';
@@ -12,7 +12,7 @@ import { checkSource } from '../../src/check-source.ts';
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const work = await mkdtemp(join(tmpdir(), 'mindmap-directions-'));
 const compare = process.argv.includes('--compare-alpha42');
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await launchBrowser();
 const edges = graph => graph.nodes.flatMap(n => n.edges.map(e => [n.id, e.id, e.target, e.kind, e.direction, e.label]));
 const boxes = page => page.locator('article.node').evaluateAll(nodes => nodes.map(node => ({
   id: node.dataset.nodeId, x: parseFloat(node.style.left), y: parseFloat(node.style.top),

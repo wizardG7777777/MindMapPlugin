@@ -1,0 +1,218 @@
+/* Keep each chart's colors local, even when its companion uses a different palette. */
+.mm-workspace[data-palette^="miami-"] > :is(.mm-head,.mm-navigation),
+.mm-stage[data-palette^="miami-"] {
+  --mm-ink:#103e4b;
+  --mm-muted:#305669;
+  --mm-accent:#087d7e;
+  --mm-rule:#b9d7e6;
+  --mm-paper:#f5fcff;
+  --mm-soft:#e3f6ff;
+  color:var(--mm-ink);
+  background:var(--mm-paper);
+}
+.mm-workspace[data-palette^="miami-"]:not(.is-node-graph) {
+  background:linear-gradient(#b9e4ff,#e0f6ff 64%,#b9ecec);
+}
+.mm-workspace[data-palette^="miami-"] > .mm-head {
+  background:linear-gradient(108deg,#e2f5ff,#fff 58%,#e6f8ff);
+  border-color:#cee6f1;
+}
+.mm-workspace[data-palette^="miami-"] .mm-logo {
+  background:none;
+  color:var(--mm-accent);
+}
+.mm-workspace[data-palette^="miami-"] .mm-logo svg {width:25px;height:25px;fill:currentColor}
+.mm-workspace[data-palette^="miami-"] .mm-tabs button[aria-current="page"] {
+  color:var(--mm-ink);
+  border-bottom:3px solid var(--mm-accent);
+}
+.mm-stage[data-palette^="miami-"],.mm-node-graph[data-palette^="miami-"] .canvas::before {
+  background:#eaf8ff var(--coast, url('./miami-coast.svg')) center / 100% 100% no-repeat;
+}
+.mm-stage[data-palette^="miami-"] {
+  --mm-curve:24px;
+  border-color:#fff;
+  border-radius:var(--mm-curve);
+  box-shadow:0 4px 16px #276e931a;
+  container-type:inline-size;
+}
+/* Two curved bands echo the hotel cornice and stay clear of the controls. */
+.mm-stage[data-palette^="miami-"]::before,
+.mm-stage[data-palette^="miami-"]::after {
+  content:"";
+  position:absolute;
+  top:0;right:0;
+  width:min(43%,380px);height:86px;
+  pointer-events:none;
+  border:solid #ff9682;
+  border-width:3px 3px 0 0;
+  border-top-right-radius:var(--mm-curve);
+  mask-image:linear-gradient(90deg,transparent,#000 55%),linear-gradient(#000 35%,transparent);
+  mask-composite:intersect;
+}
+.mm-stage[data-palette^="miami-"]::after {
+  top:6px;right:6px;
+  border-color:#72d8c6;
+  border-width:2px 2px 0 0;
+  border-top-right-radius:calc(var(--mm-curve) - 6px);
+}
+.mm-stage[data-palette^="miami-"] .mm-caption {
+  margin:0 21px;padding:19px 0 12px;
+  border-bottom:1px solid #59879d45;
+}
+.mm-stage[data-palette^="miami-"] .mm-caption h1 {font-size:21px;letter-spacing:.015em}
+.mm-stage[data-palette^="miami-"] .mm-caption :is(select,.chart-navigation button) {
+  color:var(--mm-muted);
+  background-color:#ffffff75;
+}
+.mm-stage[data-palette^="miami-"] .mm-miami-mode {
+  margin-left:auto;
+  display:inline-flex;align-items:center;gap:7px;
+  font-size:14px;font-weight:600;color:var(--mm-ink);
+}
+.mm-stage[data-palette^="miami-"] .mm-miami-mode svg {color:#f39a13}
+.mm-stage[data-palette^="miami-"] .mm-compare + .mm-miami-mode {margin-left:7px}
+.mm-stage[data-palette^="miami-"] .mm-statistics {background:transparent}
+.mm-stage[data-palette^="miami-"] .st-axis line {stroke:#548da660;stroke-dasharray:2 4}
+.mm-stage[data-palette^="miami-"] .st-axis .st-base {stroke:#609299;stroke-dasharray:none}
+.mm-stage[data-palette^="miami-"] .mm-statistics figcaption {padding-top:9px}
+.mm-stage[data-palette^="miami-"] :is(.st-axis,[data-mark="legend"]) text {
+  paint-order:stroke;
+  stroke:#f8fdffdf;
+  stroke-width:3px;
+  stroke-linejoin:round;
+}
+.mm-stage[data-palette^="miami-"] :is(.mm-statistics footer,.mm-statistics figcaption) {
+  text-shadow:0 0 3px #fff,0 0 5px #fff;
+}
+.mm-stage[data-palette^="miami-"] .mm-statistics .st-key i {border-radius:50%}
+.mm-stage[data-palette^="miami-"] .mm-statistics .st-key {font-weight:550}
+
+/* Geometry and values stay in the SVG. These accents never intercept a drag. */
+.mm-stage[data-palette^="miami-"] .mm-statistics {
+  & .st-key {padding:2px 8px;background:#ffffffa6;border-radius:14px}
+  & .st-key:hover {background:#fff}
+  & .st-key i {box-shadow:0 0 0 2px white}
+  & .st-plot .st-pie-share {font-weight:700;font-size:13px}
+  & [data-mark="legend"] .st-percent {font-weight:650;fill:#116771}
+  & .ln-stroke[data-line-edge="segment"] .edge-visible {stroke-width:3.5;filter:drop-shadow(0 1px 1px #fff)}
+  & .st-plot .ln-value {stroke:none;font-weight:650;font-size:12px}
+  & [data-mark="heatmap"] text {font-size:13px;font-weight:650}
+  & :is([data-mark="bar"],[data-mark="balance"],[data-mark="histogram"]) text {
+    font-weight:650;paint-order:stroke;stroke:#faffff;stroke-width:3px;stroke-linejoin:round
+  }
+  & [data-mark="radar"] circle {stroke-width:2}
+  & [data-mark="polygon"] path {stroke-linejoin:round;stroke-width:2.6;fill-opacity:.16}
+  & [data-mark="box"] line {stroke-linecap:round}
+}
+.mm-stage[data-palette^="miami-"] [data-chart="heatmap"] .st-key+.st-key::before {
+  content:"";width:clamp(44px,14cqw,160px);height:8px;border-radius:6px;margin-right:6px;
+  background:linear-gradient(90deg,#e6fbf7,#93e7d6,#35c1b7,#0d869c,#0e486f)
+}
+
+/* Planning surfaces use the same curved edges, bright trim and translucent glass. */
+.mm-stage[data-palette^="miami-"] .mm-planning {
+  & .plan-line, & .plan-after {text-shadow:0 1px 3px white}
+  & .plan-calendar {background-color:#ffffffa8;border-radius:14px}
+  & .plan-rail {background:#f6fcff}
+  & .plan-tick {border-color:#aaceda77;font-weight:600}
+  & .plan-task:not([data-warning=true]) {--bar:#327fa5}
+  & .plan-task[data-critical=true]:not([data-warning=true]) {--bar:#068982}
+  & .plan-task [data-handle=move] {
+    border-radius:16px;background:linear-gradient(#ffffff2b,transparent),var(--bar);
+    box-shadow:0 2px 5px #07506026,inset 0 0 0 1px #fff9;text-shadow:0 1px 2px #00293198
+  }
+  & .plan-done {background:linear-gradient(115deg,var(--dark),color-mix(in srgb,var(--dark) 70%,#003649))}
+  & .plan-task [data-handle=progress] {border-radius:50%;background:#fff4d4}
+  & .plan-key::before {background:#068982;border-radius:5px}
+  & .plan-board section:not([data-over=true]) {
+    background:linear-gradient(170deg,color-mix(in srgb,var(--lane) 24%,white),#ffffffa3 65%);
+    box-shadow:inset 0 3px var(--lane),inset 0 0 0 1px #fff
+  }
+  & .plan-board h4 {padding-top:4px}
+  & .plan-board h4 span {background:#fff;border-radius:12px;padding:1px 8px;font-weight:600}
+  & .plan-board progress {appearance:none;accent-color:var(--lane);border:0;background:#dfedf2;border-radius:5px;overflow:hidden}
+  & .plan-board progress::-webkit-progress-bar {background:#dfedf2}
+  & .plan-board progress::-webkit-progress-value {background:var(--lane-sky,var(--lane));border-radius:5px}
+  & .plan-board progress::-moz-progress-bar {background:var(--lane-sky,var(--lane));border-radius:5px}
+  & .plan-board button, & .plan-tree button {
+    border-radius:14px;box-shadow:0 3px 8px #17486813;border-color:#fff;
+    background:linear-gradient(115deg,#fff,#f1fbff)
+  }
+  & .plan-tree button {border-left-width:6px;border-radius:6px 19px 19px 6px}
+  & .plan-wire-visible {stroke-linejoin:round;stroke-linecap:round;stroke-width:2}
+  & .plan-tiles button {border-radius:12px;box-shadow:inset 0 0 0 2px #ffffffee}
+  & .plan-tiles button strong {font-size:15px}
+  & :is(.plan-tree,.plan-board,.plan-tiles) button:is(:hover,[aria-pressed=true]) {
+    box-shadow:inset 0 0 0 2px #126477,0 3px 9px #163f5924;
+  }
+  & .plan-ribbon {opacity:.78}
+  & .plan-mark:is(:focus-visible,:hover,[aria-pressed=true]) .plan-ribbon {opacity:1}
+  & .plan-sankey .plan-ribbon+text {paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+  & [data-participant] circle:last-of-type {filter:drop-shadow(0 2px 3px #11496224)}
+}
+
+.mm-node-graph[data-palette^="miami-"] {
+  & .canvas::before {content:"";position:absolute;inset:0;pointer-events:none}
+}
+/* Clear daylight on the coast. Keep labels and handles separate from the sunlit surfaces. */
+.mm-stage[data-palette="miami-day"] {
+  --mi-badge:#fffffff2;
+  --mi-track:#1c687924;
+  --mi-median:#123d52;
+  --mi-coral:#e26250;
+  --mi-ring-a:#ffffffbd;
+  --mi-ring-b:#a6e1f16b;
+  --mi-destination:#2f7595;
+  & .mm-statistics .st-key i {
+    width:13px;height:13px;border:1px solid #23566828;box-shadow:0 1px 2px #22556b1c
+  }
+  & [data-chart=line] .st-key i {width:25px;height:8px;border-radius:6px}
+  & .mm-statistics .st-plot .ln-value {fill:#143e50}
+  & .mm-statistics [data-mark=polygon] path {fill-opacity:.23}
+  & .mm-statistics [data-mark=histogram] rect {rx:5px}
+  & .plan-board section h4 i {width:13px;height:13px;background-image:var(--lane-sky)}
+  & .plan-task[data-sky-task] [data-handle=move] {
+    background:linear-gradient(#ffffffa6,#ffffffa6),var(--task-sky);
+    box-shadow:inset 0 0 0 1px var(--bar),0 2px 4px #17465920
+  }
+  & .plan-task[data-sky-task] .plan-done {background:var(--task-sky);box-shadow:inset -2px 0 #125466}
+  & .plan-task[data-sky-task] [data-plan-field] {
+    background:#ffffffeb;padding:0 5px;border-radius:9px;color:#103e4b;text-shadow:none
+  }
+  & .plan-task[data-critical=true][data-sky-task] {--bar:#087d7e}
+  & .plan-task[data-critical=false][data-sky-task] {--bar:#386ab0}
+  & .mm-planning .plan-tree button:not([data-custom-color]) {
+    background:linear-gradient(120deg,#fff,#eefbff 54%,#c9f2ef)
+  }
+  & .mm-planning .plan-tree button[data-root=true]:not([data-custom-color]) {
+    background:linear-gradient(110deg,#a7efd9,#c6f4ec 43%,#b6e6ff 83%,#a5d8ff)
+  }
+  & .mm-planning .plan-tiles button:not([data-group=true]) {
+    background:linear-gradient(110deg,#ffffffc7,#ffffff99 45%,#ffffff08),
+      var(--tile-sky,linear-gradient(130deg,color-mix(in srgb,var(--tile) 40%,white),var(--tile)));
+    color:#102f41
+  }
+  & .mm-planning .plan-tiles button[data-group=true] {background:#e3f4f8}
+  & .plan-mark .plan-token {paint-order:stroke;stroke:#ffffff6b;stroke-width:2px;stroke-linejoin:round}
+}
+.mm-node-graph[data-palette="miami-day"] {
+  & .canvas {background-color:#eaf8ff}
+  & .zoom-control input {accent-color:#087d7e}
+  & :is(.toolbar,.zoom-control) {border-color:#aad2df;background:#faffff;box-shadow:0 5px 18px #31688520}
+  & .node {color:#103e4b}
+  & .node:not(.shaped):not([data-custom-color]) {
+    background:#fffffffa;border-color:#71cfc8;box-shadow:0 6px 14px #134a6c1c
+  }
+  & .node:not(.shaped):not([data-custom-color]) .field.title {
+    background:linear-gradient(110deg,#a7efd9,#c6f4ec 43%,#b6e6ff 83%,#a5d8ff);box-shadow:inset 0 -3px #ffad93
+  }
+  & .node.shaped:not([data-custom-color]) .node-title-cap {fill:#a5ede2}
+  & .node.shaped:not([data-custom-color],[data-selected],[data-located],[data-connection-start],.focused) .node-contour {stroke:#3bb2af}
+  & .expand {color:#087d7e}
+}
+@container (max-width:620px) {
+  .mm-stage[data-palette^="miami-"] .mm-miami-mode {display:none}
+  .mm-stage[data-palette^="miami-"] .mm-caption {margin-inline:14px;padding:14px 0 8px}
+  .mm-stage[data-palette^="miami-"] .mm-caption h1 {font-size:17px}
+}

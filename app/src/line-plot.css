@@ -1,0 +1,20 @@
+.mm-statistics .st-plot .ln-value {
+  fill:var(--mm-ink);font-size:13px;font-weight:600;
+  paint-order:stroke;stroke:var(--mm-paper);stroke-width:4px;stroke-linejoin:round
+}
+.ln-plot [data-link-state="muted"] {opacity:.36}
+.mm-statistics .ln-plot [data-link-state="muted"] .st-mark,
+.mm-statistics .ln-plot [data-link-state="muted"] .st-mark text {cursor:not-allowed!important}
+.mm-statistics .ln-plot [data-link-state="target"] .st-mark text {cursor:pointer}
+.ln-plot [data-link-state="target"]:is(:hover,:focus-within) .ln-halo {stroke-dasharray:none;stroke-width:3;fill-opacity:.25}
+.mm-statistics .st-plot:has(.ln-preview) {cursor:crosshair}
+.ln-stroke .edge-hit {pointer-events:stroke}
+.mm-workspace .ln-notes .edge-label textarea {
+  padding:0;border:0;outline:none;font:inherit;color:inherit;background:transparent;
+  white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.7em;max-height:220px;overflow-y:auto
+}
+.ln-notes .edge-label {user-select:text}
+.ln-notes .edge-label.preview {user-select:none}
+.ln-notes .edge-label.preview:not(.selected) .edge-label-text {-webkit-text-stroke-color:var(--mm-paper)}
+.ln-notes .edge-label.preview:not(.selected) {padding:4px 7px}
+.ln-notes .edge-label {scrollbar-width:thin;scrollbar-color:#97acbf transparent}

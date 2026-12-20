@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+  <title>迈阿密海岸之夜 · 余晖、霓虹与水面倒影</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#09051d"/>
+      <stop offset=".47" stop-color="#16092e"/>
+      <stop offset=".72" stop-color="#290c48"/>
+      <stop offset=".84" stop-color="#631153"/>
+      <stop offset=".89" stop-color="#b12067"/>
+      <stop offset="1" stop-color="#310633"/>
+    </linearGradient>
+    <radialGradient id="afterglow">
+      <stop stop-color="#ff7b1d" stop-opacity=".77"/>
+      <stop offset=".42" stop-color="#ff147d" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#e600c9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sea" x2="0" y2="1">
+      <stop stop-color="#1a083c"/><stop offset=".43" stop-color="#2a0b4e"/><stop offset="1" stop-color="#0e0421"/>
+    </linearGradient>
+    <linearGradient id="cloud" x2="0" y2="1">
+      <stop stop-color="#570dc9" stop-opacity=".04"/>
+      <stop offset=".8" stop-color="#8025d9" stop-opacity=".19"/>
+      <stop offset="1" stop-color="#ef2ab2" stop-opacity=".19"/>
+    </linearGradient>
+    <linearGradient id="leaves" x2=".18" y2="1">
+      <stop stop-color="#390947"/><stop offset=".14" stop-color="#100522"/><stop offset="1" stop-color="#080318"/>
+    </linearGradient>
+    <linearGradient id="facade">
+      <stop stop-color="#240536"/><stop offset=".57" stop-color="#650a52"/><stop offset="1" stop-color="#26093f"/>
+    </linearGradient>
+    <linearGradient id="glass">
+      <stop stop-color="#5b058b"/><stop offset=".46" stop-color="#e951ff"/><stop offset="1" stop-color="#8527bf"/>
+    </linearGradient>
+    <linearGradient id="lamp" x2=".25" y2="1">
+      <stop stop-color="#972441"/><stop offset="1" stop-color="#ff9911"/>
+    </linearGradient>
+    <pattern id="windows" width="11" height="9" patternUnits="userSpaceOnUse">
+      <path stroke="#ffba1d" stroke-width="1.6" d="M2 1h3M7 5h2"/>
+    </pattern>
+    <pattern id="stars" width="331" height="165" patternUnits="userSpaceOnUse">
+      <g fill="#fff2d9">
+        <circle cx="71" cy="108" r=".9"/><circle cx="21" cy="42" r=".65"/><circle cx="226" cy="19" r="1"/>
+        <circle cx="198" cy="130" r=".7"/><circle cx="260" cy="76" r=".6"/><circle cx="142" cy="60" r=".85"/>
+      </g>
+    </pattern>
+    <g id="haze" fill="url(#cloud)">
+      <path d="M-10 74Q21 54 44 60C72 13 119 33 127 43C153-20 263 12 252 64Q284 54 309 84Q366 70 393 113L531 139Q277 125-10 154Z"/>
+      <path d="M-8 107Q36 88 75 102Q93 77 134 96Q184 54 216 111Q283 99 291 132L450 148L-8 160Z"/>
+    </g>
+    <path id="city" fill="#10051f" d="M810 627v-10h18v-8h9v3h8v-14h12v20h6v-37h11v29h5v-17h16v10h9v-14h9v-13h10v25h9v-30h16v12h6v25h11v-10h11v-17h12v28h8v-16h37v36z"/>
+    <clipPath id="towers"><use href="#city"/></clipPath>
+    <path id="frond" d="M0 0C16-28 67-42 100 7Q88-2 76-4L79-10 73-5 64-7 66-15 60-7 52-8 53-18 48-8 39-9 41-15 35-8 24-6 25-12 19-5Z"/>
+    <g id="palm">
+      <path fill="#100426" d="M-10 242Q19 108 1 0H6Q29 114 6 242Z"/>
+      <path fill="#741246" d="M-10 242Q19 108 1 0Q24 106-5 242Z"/>
+      <g fill="url(#leaves)">
+        <use href="#frond" transform="rotate(-64) scale(.7 .72)"/>
+        <use href="#frond" transform="rotate(-22) scale(.92 .82)"/>
+        <use href="#frond" transform="rotate(10)"/>
+        <use href="#frond" transform="rotate(42) scale(.87 .91)"/>
+        <use href="#frond" transform="rotate(73) scale(.66 .7)"/>
+        <use href="#frond" transform="scale(-1 1) rotate(-42) scale(.76 .87)"/>
+        <use href="#frond" transform="scale(-1 1) rotate(-8)"/>
+        <use href="#frond" transform="scale(-1 1) rotate(28) scale(1 .85)"/>
+        <use href="#frond" transform="scale(-1 1) rotate(63) scale(.74 .8)"/>
+      </g>
+    </g>
+    <g id="floor">
+      <path fill="url(#facade)" d="M0 12L81-1Q108-5 155 5V59L0 69Z"/>
+      <path fill="#150720" d="M8 23l16-2v25L8 48zm24-3 19-2v25l-19 2zm31-3 19-2v25l-19 2zm62-2 19 2v25l-19-2z"/>
+      <path fill="url(#lamp)" d="M34 23l15-2v19l-15 2zm92-5 16 2v19l-16-2z"/>
+      <path stroke="#2b0c46" stroke-width="2" d="M41 20v23m93-26v23"/>
+      <path d="M-3 12L80 0Q116-5 160 6" stroke="#ff0683" stroke-width="12" opacity=".24" fill="none"/>
+      <path d="M-3 12L80 0Q116-5 160 6" stroke="#ff128d" stroke-width="4" fill="none"/>
+      <path d="M-3 12L80 0Q116-5 160 6" stroke="#ffacd8" stroke-width="1.3" fill="none"/>
+    </g>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#sky)"/>
+  <rect width="100%" height="44%" fill="url(#stars)" opacity=".34"/>
+  <svg width="100%" height="100%" viewBox="0 0 1200 700" preserveAspectRatio="none">
+    <use href="#haze" transform="translate(-100 91) scale(1 .93)" opacity=".64"/>
+    <use href="#haze" transform="translate(1250 35) scale(-.96 1)" opacity=".58"/>
+    <use href="#haze" transform="translate(-115 383) scale(1.3 .94)"/>
+    <use href="#haze" transform="translate(1300 309) scale(-1.1 1)" opacity=".74"/>
+    <ellipse cx="218" cy="631" rx="423" ry="108" fill="url(#afterglow)"/>
+    <path fill="#320c53" opacity=".55" d="M0 583l105-9 37 5 117 1-120 5zm278 24 120-6 93 8-133-3zm409-20 115-3 95-10 132 10-105-1-66 7z"/>
+    <use href="#city"/>
+    <rect x="813" y="570" width="216" height="55" fill="url(#windows)" clip-path="url(#towers)" opacity=".55"/>
+    <path fill="#120523" d="M0 624v-15l106-6 44 9 80 10zm652 0 112-10 60 3 128-12 109-4 139-28v54z"/>
+    <path stroke="#ff9b25" stroke-dasharray="3 5 2 7 6 4" stroke-width="2" opacity=".88" d="M696 620H1170"/>
+    <path fill="url(#sea)" d="M0 623h1200v77H0z"/>
+    <g fill="#ff218f" opacity=".48">
+      <path d="M78 627h223l-75 3zm42 7 88-2 20 3zm46 3 106 2-69 2zm-10 9 75-3 28 2zm-42 9 58-3 104 2zm617-25 108-4 84 2zm75 6 58-1 41 2zm-21 6 39-1 76 3zm-33 9 52-2 15 2z"/>
+    </g>
+    <path fill="#c450ff" opacity=".34" d="M408 637l100-2 44 2-80 1zm16 20 170-2 41 2zm149-8 93-3 52 3zm353-17 123-4 40 3zm25 6 64-1 38 2zm-34 9 124-3 60 2z"/>
+    <path fill="#0b0320" d="M0 647Q152 648 242 674L428 700H0ZM1200 646L765 700H1200Z"/>
+    <path stroke="#ff197a" opacity=".43" stroke-width="2" fill="none" d="M0 644Q152 645 242 671L428 697M1200 643L765 697"/>
+  </svg>
+  <svg y="52%" width="37%" height="48%" viewBox="0 0 380 340" preserveAspectRatio="xMinYMax meet">
+    <g transform="translate(109 238)">
+      <path fill="none" stroke="#220526" stroke-width="4" d="M7 55v36m48-36v37M7 55l48 35M7 90l48-35M64 55l35 35m-47-35 35 35"/>
+      <path fill="#46093e" d="M4 17h55v38H4zM-4 53h73v6H-4z"/>
+      <path fill="#200635" d="M8 21h12v14H8zm16 0h15v14H24zm19 0h12v14H43z"/>
+      <path fill="#ff5fbc" d="M4 35h55v2H4zM-7 15h77v2H-7z"/>
+      <path fill="#8c1345" d="M-8 15L30 4l41 11z"/>
+      <path fill="#ffd622" d="M31 5v-24l24 6-22 6V5Z"/>
+      <path fill="none" stroke="#e42398" stroke-width="1.8" d="M-4 54V42h70v12m-57 0V42m13 12V42m14 12V42m14 12V42"/>
+    </g>
+    <use href="#palm" transform="translate(57 92) skewX(-16) scale(1.08)"/>
+    <use href="#palm" transform="translate(101 202) skewX(-22) scale(.6)"/>
+  </svg>
+  <svg x="64%" y="52%" width="36%" height="48%" viewBox="0 0 380 340" preserveAspectRatio="xMaxYMax meet">
+    <g transform="translate(239 153)" opacity=".88">
+      <path fill="#461350" d="M0 14V1l46-7v-9l27-3v-9h19v-9h21v12h16v9h21v28z"/>
+      <use href="#floor"/><use href="#floor" y="52"/><use href="#floor" y="104"/>
+      <path fill="url(#glass)" stroke="#d536fe" stroke-width="2" d="M88-21h25v145H88z"/>
+      <path fill="none" stroke="#630667" stroke-width="2" d="M96-21v144m9-144v144M89-2h23M89 17h23M89 36h23M89 55h23M89 74h23M89 93h23M89 112h23"/>
+      <path fill="#2c0c55" d="M0 124l74-9-12 22-76 8zm124-7 36 2v23l-45-5z"/>
+      <path fill="url(#lamp)" d="M82 123h32v34H82z"/>
+      <rect x="73" y="121" width="51" height="6" rx="3" fill="#ff7025"/>
+      <path fill="#1b0623" d="M-77 181L0 158h155v31H-82z"/>
+    </g>
+    <use href="#palm" transform="translate(299 110) skewX(-13) scale(.91)"/>
+    <use href="#palm" transform="translate(218 209) skewX(-10) scale(.48)"/>
+    <use href="#palm" transform="translate(176 237) skewX(-11) scale(.34)"/>
+  </svg>
+</svg>

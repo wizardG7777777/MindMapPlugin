@@ -9,6 +9,8 @@ export interface FileHandle {
 }
 export interface BoundFileHandle extends Omit<FileHandle, 'createWritable'> {
   replaceIfCurrent(baseline: Snapshot, source: string): Promise<boolean>;
+  originalURL?:string;
+  restoreEntry?(entry: string): string;
 }
 export type SessionHandle = FileHandle | BoundFileHandle;
 export interface Snapshot { revision?: string; source: string; modified: number; size: number }
@@ -40,7 +42,8 @@ export async function readSnapshot(handle: SessionHandle): Promise<Snapshot> {
     }
   }
 }
-export const sameSnapshot = (a: Snapshot, b: Snapshot) => a.source === b.source && a.modified === b.modified && a.size === b.size;
+export const sameSnapshot = (a: Snapshot, b: Snapshot) =>
+  a.source === b.source && a.modified === b.modified && a.size === b.size && a.revision === b.revision;
 
 /** Owns only the current file. Refresh invalidates every in-flight callback. */
 export class FileSession {
@@ -118,7 +121,9 @@ export class FileSession {
     } catch (error) {
       if (writer) await writer.abort().catch(() => {});
       if (active()) {
-        await this.check(); // Partial external writes still outrank the unsaved draft.
+        // A failed bridge response may follow a successful atomic replacement. Do not
+        // discard the draft before the client has checked its last known revision.
+        if (!('replaceIfCurrent' in this.handle)) await this.check();
         if (active()) this.fail(error);
       }
       return false;

@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { openEditable } from '../scripts/open-editable.ts';
 import { preboundFile } from '../src/prebound-file.ts';
 import { FileSession, readSnapshot } from '../src/file-session.ts';
+import { recoverBinding } from '../src/binding-recovery.ts';
 import { parseGraph, RELEASE, serializeGraph } from '../src/model.ts';
 
 test('plain file navigation has no binding; invalid session metadata never becomes a network destination', () => {
@@ -55,5 +56,39 @@ test('a prebound real HTML session saves twice and rejects misbound pages and st
   await writeFile(target, original);
   assert.equal(await handle.replaceIfCurrent(fresh, fresh.source), false);
   assert.equal(await readFile(target, 'utf8'), original);
+  assert.equal(await readFile(other, 'utf8'), original);
+});
+
+test('the HTTP launcher serves only the bound graph and declared resources and writes the original file', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'mindmap-http-bind-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const maps = join(root, 'maps'), runtime = join(root, 'runtime', RELEASE);
+  await mkdir(maps, { recursive: true }); await mkdir(runtime, { recursive: true });
+  const target = join(maps, '主题方案.html'), other = join(maps, '其他图.html');
+  const scriptPath = join(runtime, 'app.js'), stylePath = join(runtime, 'app.css');
+  const model = parseGraph(await readFile(new URL('../../verification/context-menu-editing/shape-fixture.html', import.meta.url), 'utf8')).graph!;
+  model.resources = { scripts: [pathToFileURL(scriptPath).href], css: [pathToFileURL(stylePath).href] };
+  const original = serializeGraph(model);
+  await writeFile(target, original); await writeFile(other, original);
+  await writeFile(scriptPath, 'runtime js'); await writeFile(stylePath, 'runtime css');
+  const binding = await openEditable(target, 'http');
+  t.after(binding.close);
+  const url = new URL(binding.panel.target.url);
+  const key = new URLSearchParams(url.hash.slice(1)).get('mindmap-session')!;
+  assert.equal(url.protocol, 'http:'); assert.equal(url.hostname, '127.0.0.1');
+  assert.equal(url.pathname, '/' + key + pathToFileURL(await realpath(target)).pathname);
+  const entry = await fetch(url);
+  const served = await entry.text();
+  assert.equal(entry.status, 200); assert.notEqual(served, original);
+  const scriptURL = new URL(url); scriptURL.pathname = '/' + key + pathToFileURL(scriptPath).pathname; scriptURL.hash = '';
+  const script = await fetch(scriptURL);
+  assert.equal(script.status, 200); assert.equal(await script.text(), 'runtime js');
+  const deniedURL = new URL(url); deniedURL.pathname = '/' + key + pathToFileURL(other).pathname;
+  assert.equal((await fetch(deniedURL)).status, 404);
+  const handle = preboundFile(url.href)!;
+  const { snapshot } = await recoverBinding({ handle, entry: served, reason: 'offline' });
+  model.nodes[0].title = 'HTTP 写回';
+  assert.equal(await handle.replaceIfCurrent(snapshot, serializeGraph(model)), true);
+  assert.equal(parseGraph(await readFile(target, 'utf8')).graph!.nodes[0].title, 'HTTP 写回');
   assert.equal(await readFile(other, 'utf8'), original);
 });

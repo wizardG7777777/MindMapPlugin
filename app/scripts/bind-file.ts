@@ -1,78 +1,96 @@
-import { createHash, randomBytes } from 'node:crypto';
-import { constants, accessSync, closeSync, fstatSync, fsyncSync, fchmodSync, openSync, readFileSync,
-  realpathSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { basename, dirname, extname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { parseGraph, LEGACY_RELEASE, RELEASE, serializeGraph } from '../src/model.ts';
+import { basename, extname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { RELEASE, supportsEditor } from '../src/model.ts';
+import { parse, serialize, type DefaultTreeAdapterMap } from 'parse5';
+import { chartFile, decode, encode } from './chart-file.ts';
 
-const digest = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
+export type BindingTransport = 'file' | 'http';
 
 /** One process binds one existing graph. The page cannot select a path through HTTP. */
-export async function bindFile(input: string) {
-  const path = realpathSync(input);
-  if (!/^\.html?$/i.test(extname(path))) throw new Error('请选择本地 MindMap HTML 文件。');
-  accessSync(path, constants.R_OK | constants.W_OK);
-  function snapshot() {
-    if (realpathSync(path) !== path) throw new Error('绑定文件的路径发生了变化。');
-    const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW);
-    try {
-      const before = fstatSync(fd);
-      if (!before.isFile()) throw new Error('目标不是普通文件。');
-      const bytes = readFileSync(fd);
-      const after = fstatSync(fd);
-      if (before.mtimeMs !== after.mtimeMs || before.ctimeMs !== after.ctimeMs || bytes.length !== after.size) {
-        throw new Error('读取时文件发生变化，请重试。');
-      }
-      return { source: bytes.toString('utf8'), modified: after.mtimeMs, size: after.size, mode: after.mode,
-        revision: '"' + digest(bytes) + ':' + after.mtimeMs + '"' };
-    } finally { closeSync(fd); }
-  }
-  const { graph: original, diagnostics } = parseGraph(snapshot().source);
-  if (!original) throw new Error(diagnostics.map(d => d.object + ' ' + d.message).join(' '));
-  const releases = original.format ? [RELEASE, '1.0.0-alpha.48.mixed.1', '1.0.0-alpha.43'] : [RELEASE, '1.0.0-alpha.48', LEGACY_RELEASE];
-  if (original.resources.scripts.length !== 1 || !releases.some(version =>
-    original.resources.scripts[0].endsWith(`runtime/${version}/app.js`))) {
-    throw new Error('图文件与 MindMap 运行资源版本不匹配。');
-  }
-  const format = original.format;
-  const references = JSON.stringify(original.resources);
+export async function bindFile(input: string, transport: BindingTransport = 'file', editor?:string) {
+  const store=chartFile(input,true);
+  const {path,snapshot}=store;
+  const {chart:original}=store.read();
+  if (!supportsEditor(original.format,original.resources)) throw Error('图文件与 MindMap 运行资源版本不匹配。');
   const fileURL = pathToFileURL(path);
   const encodedFile = encodeURIComponent(fileURL.href);
-  const secret = randomBytes(32).toString('hex');
-  // Also serializes commits by different binders of the same file, without locking readers.
-  const temp = join(dirname(path), '.mindmap-' + digest(basename(path)).slice(0, 24) + '.saving');
-  function replace(source: string, expected: string) {
-    const graph = parseGraph(source, false);
-    if (!graph.graph || graph.graph.format !== format || graph.diagnostics.length || JSON.stringify(graph.graph.resources) !== references ||
-        serializeGraph(graph.graph) !== source) return 422;
-    const fd = openSync(temp, 'wx', 0o600);
-    let moved = false;
-    try {
-      writeFileSync(fd, source);
-      const current = snapshot();
-      if (expected !== current.revision) return 412;
-      fchmodSync(fd, current.mode & 0o777);
-      fsyncSync(fd);
-      if (snapshot().revision !== expected) return 412;
-      renameSync(temp, path); moved = true;
-      return 204;
-    } finally {
-      closeSync(fd);
-      if (!moved) unlinkSync(temp);
+  const staticFiles = new Map<string, string>([[fileURL.pathname, path]]);
+  if (editor) {
+    // The editing host supplies its own client, including for pre-HTTP documents.
+    // Never change disk references or serve arbitrary paths from the HTML.
+    for (const name of ['app.css','app.js']) staticFiles.set('/editor/'+name,join(editor,name));
+  } else if (transport==='http') {
+    for (const reference of [...original.resources.css, ...original.resources.scripts]) {
+      const resource = new URL(reference, fileURL);
+      if (resource.protocol === 'file:') staticFiles.set(resource.pathname, fileURLToPath(resource));
     }
   }
-
+  const secret = randomBytes(32).toString('hex');
   let port: number;
+  function pageSource() {
+    const source = snapshot().source;
+    if (transport !== 'http') return source;
+    const document = parse(editor ? encode(decode(source)) : source);
+    const visit = (node: DefaultTreeAdapterMap['node']) => {
+      if ('tagName' in node) {
+        const name = node.tagName === 'script' ? 'src' : node.tagName === 'link' ? 'href' : '';
+        const attribute = node.attrs.find(attr => attr.name === name);
+        if (name==='src' && attribute && (editor || attribute.value.endsWith('runtime/'+RELEASE+'/app.js'))) {
+          // Downloads must reopen after the loopback service exits, including on legacy hosts.
+          const runtime = editor ? pathToFileURL(join(editor,'app.js')) : new URL(attribute.value,fileURL);
+          if (runtime.protocol==='file:') node.attrs.push({name:'data-mindmap-runtime',value:runtime.href});
+        }
+        if (editor && name && attribute) {
+          node.attrs.push({name:'data-mindmap-ref',value:attribute.value});
+          attribute.value='/'+secret+'/editor/'+(name==='src'?'app.js':'app.css');
+        } else if (attribute?.value.startsWith('file:')) {
+          const resource = new URL(attribute.value, fileURL);
+          if (!resource.host && staticFiles.has(resource.pathname)) {
+            attribute.value = `http://127.0.0.1:${port}/${secret}${resource.pathname}`;
+          }
+        }
+      }
+      if ('childNodes' in node) node.childNodes.forEach(visit);
+    };
+    visit(document);
+    return serialize(document);
+  }
   const server = createServer(async (req, res) => {
     const end = (status: number) => { res.writeHead(status); res.end(); };
     const origin = req.headers.origin;
-    if (req.headers.host !== '127.0.0.1:' + port || req.url !== '/document') return end(404);
-    if (origin !== 'null' && origin !== 'file://') return end(403);
-    res.setHeader('Access-Control-Allow-Origin', origin);
+    const localOrigin = 'http://127.0.0.1:' + port;
+    if (req.headers.host !== '127.0.0.1:' + port) return end(404);
+    if (req.url !== '/document') {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return end(405);
+      if (transport!=='http') return end(404);
+      if (origin && origin !== localOrigin) return end(403);
+      let pathname: string;
+      try { pathname = new URL(req.url ?? '/', localOrigin).pathname; }
+      catch { return end(404); }
+      const prefix = '/' + secret;
+      if (!pathname.startsWith(prefix + '/')) return end(404);
+      const sourcePath = pathname.slice(prefix.length);
+      const file = staticFiles.get(sourcePath);
+      if (!file) return end(404);
+      try {
+        const body = sourcePath === fileURL.pathname ? Buffer.from(pageSource()) : readFileSync(file);
+        const types: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8',
+          '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+        res.writeHead(200, { 'Content-Type': types[extname(file).toLowerCase()] ?? 'application/octet-stream',
+          'Cache-Control': 'no-store', 'Referrer-Policy':'no-referrer', 'X-Content-Type-Options': 'nosniff' });
+        res.end(req.method === 'HEAD' ? undefined : body);
+      } catch { end(404); }
+      return;
+    }
+    if (origin !== undefined && origin !== 'null' && origin !== 'file://' && origin !== localOrigin) return end(403);
+    if (origin) res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Cache-Control', 'no-store');
     if (req.method === 'OPTIONS') {
+      res.setHeader('X-MindMap-Binding', '1');
       res.setHeader('Access-Control-Allow-Methods', 'GET, PUT');
       res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-MindMap-File, If-Match, If-None-Match');
       res.setHeader('Access-Control-Allow-Private-Network', 'true');
@@ -90,7 +108,10 @@ export async function bindFile(input: string) {
         if (typeof expected !== 'string') return end(428);
         const chunks: Buffer[] = [];
         for await (const chunk of req) chunks.push(chunk);
-        end(replace(Buffer.concat(chunks).toString('utf8'), expected));
+        const body=Buffer.concat(chunks).toString('utf8');
+        if (body.includes(secret)) return end(422);
+        try { end(store.replace(body, expected, original) ? 204 : 412); }
+        catch (err) { end((err as NodeJS.ErrnoException).code ? 503 : 422); }
       } else end(405);
     } catch { end(503); }
   });
@@ -102,7 +123,8 @@ export async function bindFile(input: string) {
   if (!address || typeof address === 'string') throw new Error('无法取得本机会话端口。');
   port = address.port;
   fileURL.hash = new URLSearchParams({ 'mindmap-session': secret, port: String(port) }).toString();
-  return { url: fileURL.href, close: () => server.close() };
+  const url = transport === 'http' ? `http://127.0.0.1:${port}/${secret}${fileURL.pathname}${fileURL.hash}` : fileURL.href;
+  return { url, close: () => server.close() };
 }
 if (process.argv[1] && /^bind-file\.(?:ts|mjs)$/.test(basename(process.argv[1])) && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (process.argv.length !== 3) { console.error('Usage: node bind-file.mjs <graph.html>'); process.exitCode = 2; }

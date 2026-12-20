@@ -1,0 +1,106 @@
+.mm-stage[data-palette="pets"] .mm-planning {
+  --p-active:#963d32;
+  --p-tint:#fff0df;
+  & .plan-wire-visible:not([stroke-dasharray]) {stroke:#b68d77;stroke-width:2;stroke-linejoin:round}
+  & .plan-wires g:is(:hover,:focus-visible,[aria-pressed=true]) .plan-wire-visible {stroke:var(--p-active)}
+  & .plan-mark .plan-token {fill:var(--p-text);font-size:12px;font-weight:700}
+  & .plan-mark .plan-edge-text {stroke:#fffaf2}
+  & [data-participant] > circle:first-of-type {filter:drop-shadow(0 2px 1px #78493226)}
+  & .plan-sankey .plan-ribbon {opacity:.78}
+  & .plan-sankey .plan-mark:is(:hover,:focus-visible,[aria-pressed=true]) .plan-ribbon {opacity:1}
+  & .plan-sankey .plan-mark text {
+    paint-order:stroke;stroke:#fffaf2;stroke-width:4px;stroke-linejoin:round;font-weight:650
+  }
+  & .plan-sankey [data-flow] text {font-size:14px;stroke-width:5px}
+
+  /* The map, cards and tree share a coat, ears and paws. The face is in
+     normal flow so component labels reserve their own editable space. */
+  & :is(.plan-tree,.plan-board,.plan-tiles) button {
+    --fur:color-mix(in srgb,var(--coat) 58%,#fff7e1);
+    --seam:color-mix(in srgb,var(--coat) 67%,#88492d);
+    --ear-h:14px;
+  }
+  & :is(.pet-ears,.pet-expression,.pet-feet,.task-pet) {
+    pointer-events:none;display:block;overflow:visible;padding:0
+  }
+  & .pet-ears {
+    position:absolute;top:calc(1px - var(--ear-h));left:0;width:100%;height:calc(2 * var(--ear-h))
+  }
+  & :is(.plan-tree,.plan-board) .pet-ears {width:min(48%,72px);overflow:hidden}
+  & .pet-ears[data-right=true] {left:auto;right:0}
+  & .pet-expression {flex:none;margin-inline:auto}
+  & .pet-feet {
+    position:absolute;bottom:0;left:50%;width:min(87%,88px);transform:translate(-50%,50%)
+  }
+  & .plan-tiles button {
+    --coat:var(--tile);border-radius:11px;box-shadow:inset 0 0 0 2px #fffaf2;
+    background:color-mix(in srgb,var(--tile) 28%,white);text-align:center
+  }
+  & .plan-tiles button[data-group=true] {background:#f9e4d6;border-radius:8px;color:var(--p-text);text-align:left}
+  /* Leave the quantitative rectangle intact. The lighter top band creates
+     negative space between the ears without shrinking the selectable tile. */
+  & .plan-tiles button[data-animal] {
+    padding-block:var(--ear-h) calc(var(--paw-w,0px) * .25);
+    background:linear-gradient(#fffaefb8 var(--ear-h),transparent var(--ear-h)),
+      radial-gradient(ellipse 70% 51% at 50% 95%,#fff9e9aa 57%,transparent 58%),
+      linear-gradient(var(--fur),color-mix(in srgb,var(--tile) 36%,#fff9e8))
+  }
+  & .plan-tiles .pet-ears {top:1px}
+  & .plan-tiles .pet-expression {order:-1;margin-bottom:min(5%,12px)}
+  & .plan-tiles .pet-feet {bottom:2%;width:var(--paw-w);transform:translateX(-50%)}
+  & .plan-tiles button small {font-size:13px;font-weight:650}
+
+  & :is(.plan-tree,.plan-board) button {
+    border:1.5px solid var(--seam);border-radius:17px 17px 24px 24px;text-align:center;
+    background:linear-gradient(var(--fur) 32%,color-mix(in srgb,var(--coat) 12%,#fffaf1));
+    box-shadow:0 3px 0 #b1734c20;
+  }
+  & .plan-tree button {position:absolute;height:76px;padding:2px 6px 6px}
+  & .plan-tree button small {margin-top:0;color:var(--mm-ink)}
+  & .plan-tree .pet-expression {margin-bottom:2px}
+  & .plan-tree .pet-feet {width:64px}
+  & .plan-tree[data-compact=true] button {padding-inline:3px}
+  & .plan-board section {container-type:inline-size}
+  & .plan-board section:not([data-over=true]) {
+    border-radius:18px;
+    background:linear-gradient(170deg,color-mix(in srgb,var(--lane) 33%,#fffaf2),#fffaf2b3 82%);
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lane) 42%,white)
+  }
+  & .plan-board h4 {padding:4px 2px 0;margin-bottom:28px}
+  & .plan-board h4 i {box-shadow:0 0 0 2px white}
+  & .plan-board h4 span {padding:1px 8px;border-radius:10px;background:#fffaf2;color:var(--p-text)}
+  & .plan-board button {position:relative;--coat:var(--lane);--ear-h:21px;padding:8px 14px 14px}
+  & .plan-board button+button {margin-top:38px}
+  & .plan-board button:last-child {margin-bottom:7px}
+  & .plan-board .pet-expression {margin-bottom:5px}
+  & .plan-completion {clear:both;color:var(--mm-ink)}
+  & .plan-board progress {border:0;appearance:none;background:#f8e6da;border-radius:5px;overflow:hidden;height:8px}
+  & .plan-board progress::-webkit-progress-bar {background:#f8e6da}
+  & .plan-board progress::-webkit-progress-value {background:var(--lane);border-radius:5px}
+  & .plan-board progress::-moz-progress-bar {background:var(--lane);border-radius:5px}
+  & :is(.plan-board,.plan-tree,.plan-tiles) button:is(:hover,[aria-pressed=true]) {
+    box-shadow:inset 0 0 0 2px var(--p-active),0 3px 6px #72472721
+  }
+
+  & .plan-calendar {background-color:#fffdf5b8;border-radius:16px}
+  & .plan-rail {background-color:#fff7ed}
+  & .plan-tick {border-color:#ebc9b17d}
+  & .plan-key::before {border-radius:7px}
+  & .plan-task[data-critical=false]:not([data-warning=true]) {--bar:var(--plan-second)}
+  & .plan-task [data-handle=move] {
+    border-radius:14px;gap:3px;background:color-mix(in srgb,var(--bar) 33%,white);
+    box-shadow:inset 0 0 0 1.5px var(--bar),0 2px 3px #7953351f
+  }
+  & .plan-task .plan-done {background:var(--bar)}
+  & .task-pet {position:absolute;top:0;left:0}
+  & .plan-task [data-plan-field] {
+    background:#fffaf2f2;color:var(--p-text);border-radius:12px;position:relative;padding:0 2px;z-index:1
+  }
+  & .plan-task [data-handle]:not([data-handle=move]) {z-index:2}
+  & .plan-task [data-handle=progress] {border-radius:50%;background:#fff9e8}
+}
+@container (max-width: 168px) {
+  .mm-stage[data-palette="pets"] .mm-planning .plan-board button {padding:8px 5px 12px;--ear-h:16px}
+  .mm-stage[data-palette="pets"] .mm-planning .plan-board .pet-expression {width:75%;height:26px}
+  .mm-stage[data-palette="pets"] .mm-planning .plan-board button small {font-size:11px}
+}

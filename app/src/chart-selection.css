@@ -1,0 +1,13 @@
+/* Keep the node graph's selection colour and distinguish selected objects
+   from the native caret and from ordinary hover/linked detail highlighting. */
+.mm-chart[data-marquee] {cursor:crosshair; user-select:none}
+.mm-workspace[data-batch] .mm-statistics .st-mark[aria-pressed=true]:not([data-mark="boundary"]) >
+  :is(path,rect,circle):not([fill="transparent"]),
+.mm-workspace[data-batch] .mm-planning .plan-mark[aria-pressed=true] > circle {
+  stroke:#2878e8;stroke-width:3px;vector-effect:non-scaling-stroke;
+}
+.mm-workspace[data-batch] .mm-statistics .st-mark[data-mark="legend"][aria-pressed=true] > rect[fill="transparent"],
+.mm-workspace[data-batch] .st-key[aria-pressed=true] {fill:#e6efff;background:#e6efff}
+.mm-workspace[data-batch] .mm-planning :is(button[data-source][aria-pressed=true],.plan-rail>button[data-active=true],.plan-task[data-active=true]) {
+  outline:3px solid #2878e8;outline-offset:-2px;
+}

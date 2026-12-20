@@ -1,0 +1,57 @@
+/* Keep the diagram on its own sheet of paper in a two-view comparison. */
+.mm-stage[data-nature] .mm-statistics {
+  --mi-divider: #ffffffee;
+  --mi-badge: #fffffff0;
+  --mi-median: var(--mm-ink);
+  --mi-compare: var(--mm-muted);
+  --mi-coral: var(--nt-main);
+  --mi-track: color-mix(in srgb, var(--nt-main) 16%, transparent);
+  --mi-ring-a: #ffffffdf;
+  --mi-ring-b: color-mix(in srgb, var(--nt-light) 52%, white);
+  --nt-shadow: color-mix(in srgb, var(--nt-shade) 20%, transparent);
+  background: transparent;
+
+  & figcaption {padding-top:7px;gap:4px 14px}
+  & :is(figcaption,footer) {text-shadow:0 0 4px white,0 0 8px white}
+  & .st-key {font-weight:600;gap:7px}
+  & .st-key i {
+    width:12px;height:12px;border-radius:50%;
+    box-shadow:0 0 0 1px white,0 1px 3px var(--nt-shadow)
+  }
+  & .st-axis line {stroke:color-mix(in srgb,var(--nt-main) 24%,transparent);stroke-dasharray:2 4}
+  & .st-axis .st-base {stroke:color-mix(in srgb,var(--nt-shade) 55%,transparent);stroke-dasharray:none}
+  & .st-axis-title text {fill:var(--mm-ink);font-weight:600}
+  & .st-axis text, & [data-mark="legend"] text,
+  & :is([data-mark="bar"],[data-mark="balance"],[data-mark="histogram"]) text {
+    paint-order:stroke;stroke:#ffffffdb;stroke-width:3;stroke-linejoin:round
+  }
+  & :is([data-mark="bar"],[data-mark="balance"],[data-mark="histogram"]) text {font-weight:650}
+  & :is(.st-bar-rule,.st-bar-grip,.pt-frame) {stroke:var(--mm-accent)}
+  & .st-bar-edge:hover .st-bar-grip,
+  & [data-resizing] .st-bar-grip {stroke:var(--nt-shade);fill:var(--nt-light)}
+
+  & .st-plot .pt-group {color:var(--mm-accent)}
+  & :is(.pt-group rect,.pt-folder-shell,.pt-folder-bg) {fill:var(--mm-soft);stroke:var(--mm-rule)}
+  & :is(.pt-folder-shell,.pt-group:hover rect) {stroke:var(--mm-accent)}
+  & .pt-folder-action {color:var(--mm-ink)}
+  & .pt-folder .pt-member-bg {stroke:var(--mm-rule)}
+  & .pt-folder .pt-member:is(:hover,[data-selected]) .pt-member-bg {
+    fill:var(--nt-light);stroke:var(--mm-accent)
+  }
+  & .pt-resize {fill:var(--mm-accent)}
+  & [data-mark="area"]:is(:hover,:focus-visible) .pt-resize {fill:var(--nt-shade)}
+
+  & .st-pie-share {font-weight:700}
+  & [data-mark="legend"] .st-percent {font-weight:650;fill:var(--mm-accent)}
+  & [data-mark="legend"][aria-pressed=true] > rect[fill="transparent"] {fill:var(--mm-soft)}
+  & [data-line-edge="segment"] .edge-visible {stroke-width:3;filter:drop-shadow(0 1px 1px #fff)}
+  & [data-mark="histogram"] rect {rx:4px}
+  & [data-mark="box"] line {stroke-linecap:round}
+  & [data-mark="polygon"] path {stroke-linejoin:round;stroke-width:2.3;fill-opacity:.14}
+  & [data-mark="heatmap"] text {font-weight:650;font-size:13px}
+  &[data-chart="line"] .st-key i {width:24px;height:6px;border-radius:3px}
+  &[data-chart="heatmap"] .st-key+.st-key::before {
+    content:"";width:clamp(40px,13cqw,150px);height:8px;margin-right:7px;border-radius:4px;
+    background:var(--mi-heat);box-shadow:inset 0 0 0 1px var(--mi-track)
+  }
+}
