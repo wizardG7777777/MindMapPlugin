@@ -146,7 +146,9 @@ button:disabled { opacity: .4; cursor: default; }
 .node[data-shape="round-rect"]:not(.expanded) .node-sizing .title { max-height: 10rem; }
 .node[data-shape="round-rect"]:not(.expanded) .node-sizing .card { max-height: 24rem; padding-bottom: 1lh; }
 .node[data-shape="round-rect"]:not(.expanded) .node-heading { max-height: 10rem; }
-.node[data-shape="round-rect"]:not(.expanded) .node-body { max-height: 24rem; }
+/* Size from the full-width content on every editor/preview switch. A zero
+   flex basis can retain the textarea's scrollbar and wrap an extra line. */
+.node[data-shape="round-rect"]:not(.expanded) .node-body { flex-basis: auto; max-height: 24rem; }
 .node[data-shape="round-rect"]:not(.expanded) .node-body > .card { padding-bottom: 1lh; }
 .field.notes { border-top: 1px solid #e4ebf5; }
 .field > :first-child { margin-top: 0; }

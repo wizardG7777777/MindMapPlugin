@@ -1,5 +1,9 @@
 # 验证记录
 
+- [圆角节点退出编辑后残留滚动条](../app/test/browser/node-scroll.mjs) · 在 `1.0.0-alpha.67` 工作区验证
+  编辑框的滚动条占用了 15 px，退出编辑后正文被挤到第二行，滚动条因此一直保留。收起的圆角节点改用 `flex-basis: auto` 按内容重新排版，保留原有的 `24rem` 高度上限。
+  Edge 复测时，正文可用宽度从 330 px 恢复到 345 px，内容高度从 94 px 恢复到 66 px。长文仍可滚动，缩短后滚动条消失。运行 `npm run test:node-scroll` 验证 Chrome，构建后用 `node app/test/browser/node-scroll.mjs --edge` 或 `--firefox` 复测。
+
 - [Firefox 直接打开与原地编辑](firefox/README.md) · `1.0.0-alpha.64` · 下载重开、文件切换、原地写回、断线副本、SVG 框选与三浏览器回归。
 
 - [Windows 宿主绑定及断线恢复](file-binding/README.md) · `1.0.0-alpha.51` · 独立宿主连接预检、临时文件真实写回和故障恢复。

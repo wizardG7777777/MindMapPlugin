@@ -12,6 +12,7 @@
     "mindmap": "node app/scripts/mindmap.ts",
     "test:firefox": "npm run build && node app/test/browser/firefox-files.mjs && node app/test/browser/file-interface.mjs --firefox && node app/test/browser/binding.mjs --firefox && node app/test/browser/edge-directions.mjs --firefox && node app/test/browser/editable-save.mjs --firefox && node app/test/browser/editable-save.mjs --firefox --mixed && node app/test/browser/workspace.mjs --firefox",
     "test:interface": "npm run build && node app/test/browser/file-interface.mjs",
+    "test:node-scroll": "npm run build && node app/test/browser/node-scroll.mjs",
     "test:binding": "npm run build && node app/test/browser/binding.mjs",
     "test:host-binding": "npm run build && node app/test/browser/host-binding.mjs",
     "test:workspace": "npm run build && node app/test/browser/workspace.mjs",
