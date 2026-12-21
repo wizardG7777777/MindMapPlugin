@@ -4,13 +4,13 @@
 
 ### 一条命令安装 CLI 和 Agent 技能
 
-需要 Node.js 22.18.0 或更高版本和随附的 npm、npx。将可信的本地安装包放在独立目录，进入该目录后运行以下命令。当前 CLI 为 `alpha.73`，沿用编辑器 `alpha.71`。包名 `@mindmap-plugin/cli` 仅供本地测试，尚未发布到 npm。
+需要 Node.js 22.18.0 或更高版本和随附的 npm、npx。将可信的本地安装包放在独立目录，进入该目录后运行以下命令。当前 CLI 为 `alpha.74`，沿用编辑器 `alpha.71`。包名 `@mindmap-plugin/cli` 仅供本地测试，尚未发布到 npm。
 
 ```sh
-npx --offline --yes ./mindmap-plugin-cli-1.0.0-alpha.73.tgz init
+npx --offline --yes ./mindmap-plugin-cli-1.0.0-alpha.74.tgz init
 ```
 
-从本仓库根目录使用压缩包时，将路径改为 `./dist/mindmap-plugin-cli-1.0.0-alpha.73.tgz`。部分 npm 版本从最近的项目根目录解析相对路径。PowerShell 限制脚本时可使用 `npx.cmd` 和 `mindmap-cli.cmd`。
+从本仓库根目录使用压缩包时，将路径改为 `./dist/mindmap-plugin-cli-1.0.0-alpha.74.tgz`。部分 npm 版本从最近的项目根目录解析相对路径。PowerShell 限制脚本时可使用 `npx.cmd` 和 `mindmap-cli.cmd`。
 
 安装器把 `mindmap-cli` 装到 npm 全局目录，部署离线编辑器与七套主题，用临时文件验证创建、读取和校验，然后注册 `mindmap-open`。无需登录或启动后台服务。可删除安装包和 npx 缓存。已经打开的 Agent 可能需要重启才能发现新技能。
 
@@ -21,6 +21,7 @@ npx --offline --yes ./mindmap-plugin-cli-1.0.0-alpha.73.tgz init
 | `--select` | 显示检测结果和编号，输入编号或 ID，多选用逗号分隔。回车采用自动方案 |
 | `--agent auto,trae-cn` | 保留自动检测结果，额外注册 Trae CN |
 | `--agent codex,claude-code` | 只写指定目标的技能目录。兼容旧参数 `claude` |
+| `--agent deepseek-harness` | DeepSeek Harness，简写 `--agent dsh`，默认与 Codex 共用技能目录 |
 | `--agent shared` | 只写共享目录 `~/.agents/skills/mindmap-open` |
 | `--skills-dir "./my-agent/skills"` | 指定技能父目录，支持重复传入。与 `--agent auto` 组合可保留自动检测 |
 | `--agent all` | **包括未安装的 Agent**，会创建全部受支持的用户级目录。通常用默认的 `auto` 即可 |
@@ -28,6 +29,8 @@ npx --offline --yes ./mindmap-plugin-cli-1.0.0-alpha.73.tgz init
 | `--prefix <目录>` | 指定可写的 npm 前缀。Windows 将该目录加入 PATH，macOS 和 Linux 将其 bin 子目录加入 PATH |
 | `--dry-run` | 预览写入位置。npx 仍可能生成自己的临时缓存 |
 | `--json` | 将检测结果和实际目标作为单份 JSON 输出 |
+
+DeepSeek Harness 的 `standard` 预设支持直接读取 `~/.agents/skills`。安装器通过 `~/.dsh`、`DSH_HOME` 或 `DSH_AGENTS_HOME` 检测它，并使用 `DSH_AGENTS_HOME` 指定的共享根。只希望 DSH 读取时，可在默认配置下使用 `mindmap-cli init --skills-dir "$HOME/.dsh/skills"`。专用目录的同名技能优先，通常只需安装一份。详见 [DSH 文件系统技能规则](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/skill/skill-filesystem/README.zh.md)。
 
 只提供项目级目录的 Agent 需要显式传入 `--skills-dir`。以 Replit 为例，在目标项目根目录执行 `mindmap-cli init --skills-dir ./.agents/skills`。同一版本可重复执行，同名命令或自定义技能发生冲突时会提示并保留原文件。安装器不会替你改写 PATH。安装后可按需使用以下命令。
 

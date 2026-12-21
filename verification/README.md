@@ -1,5 +1,7 @@
 # 验证记录
 
+- [DeepSeek Harness 技能发现](agent-skills/README.md#deepseek-harness) · CLI `1.0.0-alpha.74`。通过 DeepSeek Harness `0.3.0-rc.4` 的注册表和文件系统提供方验证共享技能、专用目录覆盖、调用标记及接口文档读取。
+
 - [跨 Agent 自动检测与手动补选](agent-skills/README.md) · CLI `1.0.0-alpha.73`。Windows 和 WSL Ubuntu 使用同一份离线包，验证共享目录去重、空白环境、手动补选、指定技能目录，以及 75 个用户级目标对应的 25 个目录。上游 `skills ls -g` 能发现安装结果。
 
 - [一条命令安装 CLI 和 Agent 技能](../app/test/install.mjs) · CLI `1.0.0-alpha.72`，编辑器 `1.0.0-alpha.71`。同一份本地 tgz 在 Windows x64（Node 24.18.0、npm 11.16.0）和 WSL Ubuntu 22.04（Node 22.18.0、npm 11.6.0）通过离线安装、清除 npx 缓存后独立调用、重复安装、技能备份和移除、自定义内容保护及冲突检测。临时用户目录和 npm 前缀由测试提供。运行 `npm run test:install` 可复测，已有包可通过 `npm run test:install -- dist/mindmap-plugin-cli-1.0.0-alpha.72.tgz` 指定。

@@ -4,6 +4,14 @@ import { isAbsolute, join, resolve } from 'node:path';
 import { detectAgents, getSupportedAgents, version } from 'skills';
 import type { SkillTarget } from './agent-skills.ts';
 
+// Mirror @deepseek-ai/dsh-home-paths without introducing a Cordis runtime dependency.
+function dshRoot(value:string|undefined,fallback:string) {
+  if(!value?.trim())return join(homedir(),fallback);
+  if(value==='~')return homedir();
+  if(/^~[\\/]/.test(value))return join(homedir(),...value.slice(2).split(/[\\/]+/));
+  return resolve(value);
+}
+
 // Use the same registry and filesystem probes as skills add. Only MindMap
 // writes the skill, so an update cannot replace an unrelated local directory.
 export async function agentCatalog() {
@@ -11,6 +19,16 @@ export async function agentCatalog() {
   const agents=getSupportedAgents().map(({id,name,globalSkillsDir,projectSkillsDir})=>({
     id,name,globalSkillsDir,projectSkillsDir,detected:detected.has(id),
   }));
+  // DSH reads the shared root by default. A second copy in .dsh/skills
+  // would take precedence and could hide subsequent updates to the first.
+  if(!agents.some(a=>a.id==='deepseek-harness')) {
+    const home=dshRoot(process.env.DSH_HOME,'.dsh');
+    agents.push({
+      id:'deepseek-harness',name:'DeepSeek Harness',projectSkillsDir:'.dsh/skills',
+      globalSkillsDir:join(dshRoot(process.env.DSH_AGENTS_HOME,'.agents'),'skills'),
+      detected:existsSync(home)||!!process.env.DSH_HOME?.trim()||!!process.env.DSH_AGENTS_HOME?.trim(),
+    });
+  }
   return {version,agents};
 }
 export type Catalog = Awaited<ReturnType<typeof agentCatalog>>;
@@ -35,7 +53,8 @@ export function resolveTargets(catalog:Catalog, ids:string[], extraDirs:string[]
       }
     } else if(id==='shared')add('shared',shared);
     else {
-      const entry=catalog.agents.find(a=>a.id===(id==='claude'?'claude-code':id));
+      const canonical=id==='claude'?'claude-code':id==='dsh'?'deepseek-harness':id;
+      const entry=catalog.agents.find(a=>a.id===canonical);
       if(!entry)throw Error('未知 --agent '+id+'。运行 mindmap-cli skills agents 查看列表，或用 --skills-dir 指定目录。');
       if(!entry.globalSkillsDir)throw Error(entry.name+' 仅支持项目级技能。请用 --skills-dir 明确指定目标项目的技能目录。');
       add(entry.id,entry.globalSkillsDir);

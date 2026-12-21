@@ -53,16 +53,27 @@ try {
   }
   const init=(...args)=>[npx,'--offline','--yes','./'+filename,'init',...args,'--json'];
   // The actual command must be one invocation with an initially empty npx cache.
-  for(const dir of ['.codex','.cursor','.claude','.trae'])mkdirSync(join(profile,dir));
+  for(const dir of ['.codex','.cursor','.claude','.trae','.dsh'])mkdirSync(join(profile,dir));
   const first=JSON.parse(node(init()));
   assert.equal(first.cli.onPath,true);
   assert.equal(first.cli.action,'install');
   assert.equal(first.check.verified,true);
   assert.equal(first.check.themes,7);
   assert.equal(first.check.home,data);
-  for(const id of ['codex','cursor','claude-code','trae'])assert.ok(first.detected.includes(id));
+  for(const id of ['codex','cursor','claude-code','trae','deepseek-harness'])assert.ok(first.detected.includes(id));
   assert.deepEqual(first.skills.map(s=>s.dir),[codex,claude,trae]);
   assert.ok(first.skills[0].agents.includes('codex') && first.skills[0].agents.includes('cursor'));
+  assert.ok(first.skills[0].agents.includes('deepseek-harness'));
+  assert.ok(!existsSync(join(profile,'.dsh','skills')));
+  if(process.env.MINDMAP_TEST_DSH) {
+    const probe=[join(repo,'app/test/dsh-skills.mjs'),resolve(process.env.MINDMAP_TEST_DSH)];
+    const dedicated=join(profile,'.dsh','skills');
+    console.log(node([...probe,codex,'user-agents']));
+    command('init','--skills-dir',dedicated,'--json');
+    console.log(node([...probe,join(dedicated,'mindmap-open'),'user-dsh']));
+    command('skills','remove','--skills-dir',dedicated,'--json');
+    assert.ok(existsSync(join(codex,'SKILL.md')));
+  }
   const cli=first.cli.cli;
   assert.equal(cli,join(prefix,...win?[]:['lib'],'node_modules',pkg.name,pkg.bin[name]));
   if(!archive) {
@@ -103,6 +114,13 @@ try {
   mkdirSync(empty);
   const previewEmpty=JSON.parse(node(invoke('init','--dry-run'),0,work,{...env,HOME:empty,USERPROFILE:empty}));
   assert.deepEqual(previewEmpty.skills.map(s=>s.dir),[join(empty,'.agents/skills/mindmap-open')]);
+  assert.ok(!previewEmpty.detected.includes('deepseek-harness'));
+  const dshEnv={...env,HOME:empty,USERPROFILE:empty,DSH_HOME:'~/custom harness',DSH_AGENTS_HOME:'~/custom agents'};
+  const dsh=JSON.parse(node(invoke('init','--agent','dsh','--dry-run'),0,work,dshEnv));
+  assert.ok(dsh.detected.includes('deepseek-harness'));
+  assert.deepEqual(dsh.skills.map(s=>s.dir),[join(empty,'custom agents/skills/mindmap-open')]);
+  const explicit=command('init','--agent','deepseek-harness,codex','--dry-run','--json');
+  assert.deepEqual(explicit.skills.map(s=>s.dir),[codex]);
   assert.ok(!existsSync(join(empty,'.agents')));
   const shared=command('init','--agent','cursor','codex','--dry-run','--json');
   assert.deepEqual(shared.skills.map(s=>s.agents),[['cursor','codex']]);

@@ -9,11 +9,12 @@ mindmap-cli skills agents [--json]
 mindmap-cli skills list [--skills-dir DIR]
 mindmap-cli skills remove [--agent ID[,ID...]|all] [--skills-dir DIR] [--dry-run] [--json]
 Default: shared ~/.agents/skills and detected Agents. Use --select for manual selection.
+DeepSeek Harness: --agent deepseek-harness (alias: dsh) uses its shared skills directory.
 --agent all includes every known user directory, even for clients not installed.`;
 
 function showAgents(catalog:Catalog) {
   const choices=catalog.agents.filter(a=>a.globalSkillsDir);
-  console.log('Skills '+catalog.version+' · * 已检测到 · '+choices.length+' 个用户级目标');
+  console.log('MindMap · Skills '+catalog.version+' · * 已检测到 · '+choices.length+' 个用户级目标');
   choices.forEach((a,i)=>console.log((a.detected?'* ':'  ')+String(i+1).padStart(2)+'  '+a.id.padEnd(20)+' '+a.globalSkillsDir));
   console.log('仅支持项目目录  '+catalog.agents.filter(a=>!a.globalSkillsDir).map(a=>a.id).join(', '));
   return choices;

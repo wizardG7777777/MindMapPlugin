@@ -4,7 +4,7 @@ HTML 是唯一持久化的图表数据源。用户仍能双击文件，开发者
 
 ## 快速使用
 
-CLI 要求 Node.js 22.18.0 或更新版本，源码构建要求 22.20.0 或更新版本。安装后使用 `mindmap-cli`，Windows 也可用 `mindmap-cli.cmd`。在存放安装包的独立目录运行 `npx --offline --yes ./mindmap-plugin-cli-1.0.0-alpha.73.tgz init`，默认自动注册到共享目录和检测到的用户级目录。追加 `--select` 手动选择，或用 `--skills-dir <目录>` 指定技能父目录。用 `--skip-skills` 可跳过技能。
+CLI 要求 Node.js 22.18.0 或更新版本，源码构建要求 22.20.0 或更新版本。安装后使用 `mindmap-cli`，Windows 也可用 `mindmap-cli.cmd`。在存放安装包的独立目录运行 `npx --offline --yes ./mindmap-plugin-cli-1.0.0-alpha.74.tgz init`，默认自动注册到共享目录和检测到的用户级目录。追加 `--select` 手动选择，或用 `--skills-dir <目录>` 指定技能父目录。用 `--skip-skills` 可跳过技能。
 
 独立包在包含 `mindmap.mjs` 的目录把下面的 `mindmap-cli` 换为 `node mindmap.mjs`。源码仓库先执行 `npm --prefix app ci`、`npm run build`，再用 `npm run --silent mindmap --` 代替 `mindmap-cli`。
 

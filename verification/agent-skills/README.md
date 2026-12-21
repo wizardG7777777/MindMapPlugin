@@ -1,6 +1,18 @@
 # 跨 Agent 安装验证
 
-CLI `1.0.0-alpha.73` 使用编辑器 `1.0.0-alpha.71`，构建时固定 `skills@1.12.1`。安装命令和选项目录见[仓库说明](../../README.md#一条命令安装-cli-和-agent-技能)。
+CLI `1.0.0-alpha.74` 使用编辑器 `1.0.0-alpha.71`，构建时固定 `skills@1.12.1`。安装命令和选项目录见[仓库说明](../../README.md#一条命令安装-cli-和-agent-技能)。
+
+## DeepSeek Harness
+
+MindMap 在 Skills 的目标表中补充了 `deepseek-harness`，接受简写 `dsh`。本机 DeepSeek Harness 源码版本为 `0.3.0-rc.4`（`9e7a095561`）。[标准预设](https://github.com/deepseek-ai/deepseek-harness/blob/9e7a095561/packages/bundle/web-app/presets/standard.patch.yml)包含文件系统技能提供方与技能工具。未挂载这些组件的预设需要单独确认。
+
+自动安装默认与 Codex 共用 `~/.agents/skills/mindmap-open`。用 `DSH_AGENTS_HOME` 可改变 DSH 读取的共享根，`DSH_HOME` 控制专用根。项目目录、提供方自定义目录和用户专用目录中的同名技能可以遮蔽共享副本。详见[扫描顺序和配置项](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/skill/skill-filesystem/README.zh.md)。
+
+在 Windows 上使用 Node.js 24.22.3 执行[可选集成检查](../../app/test/dsh-skills.mjs)。设置 `MINDMAP_TEST_DSH` 为可信、已安装依赖并已构建的 DeepSeek Harness 源码仓库路径，再运行下方的安装回归。未设置时跳过此项。测试在临时用户目录中调用该仓库的 Cordis、`dsh-skill` 和 `dsh-skill-filesystem`，无需登录或调用模型。
+
+1. 从离线包自动安装后，注册表只列出一条 `mindmap-open`，来源为 `user-agents`。模型及用户调用标记均为允许。正文包含绑定打开命令，相对资源目录可读到接口文档。
+2. 通过 `--skills-dir` 增加一份同名专用技能，新的注册表只列出 `user-dsh` 版本，正文和接口文档可读。移除专用技能后，原共享文件仍在。
+3. Windows 和 WSL Ubuntu 的 `alpha.74` 安装回归覆盖 79 个目标中的 76 个用户级目标。默认路径仍合并为 25 个目录。Linux 回归只检查目录行为，未加载 DSH 客户端。
 
 ## Lark 与 Skills 的分工
 
@@ -34,12 +46,12 @@ CLI `1.0.0-alpha.73` 使用编辑器 `1.0.0-alpha.71`，构建时固定 `skills@
 ```sh
 npm run test:install
 npm run pack:local
-npm run test:install -- dist/mindmap-plugin-cli-1.0.0-alpha.73.tgz
+npm run test:install -- dist/mindmap-plugin-cli-1.0.0-alpha.74.tgz
 node dist/html/mindmap.mjs init --select --dry-run
 ```
 
 [安装回归](../../app/test/install.mjs)使用临时用户目录、独立 npm 前缀及缓存。默认从源码运行时还会用上游 `skills ls -g --json` 确认可以发现 `mindmap-open`。提供预构建包时只需要 Node.js 和 npm。
 
-Windows x64（Node 24.18.0）与 WSL Ubuntu 22.04（Node 22.18.0）使用同一个 tgz 通过自动检测、目录合并、手动补选、自定义路径、空白环境、移除、重复安装和冲突保护测试。目标表包含 78 个 ID，75 个支持用户级安装，51 个共用 `~/.agents/skills`。全量测试逐一核对 25 个目标目录中的文件并验证移除。Eve、Replit、PromptScript 三个项目级目标需显式指定项目路径。
+`alpha.73` 在 Windows x64（Node 24.18.0）与 WSL Ubuntu 22.04（Node 22.18.0）使用同一个 tgz 通过自动检测、目录合并、手动补选、自定义路径、空白环境、移除、重复安装和冲突保护测试。上游目标表包含 78 个 ID，75 个支持用户级安装，51 个共用 `~/.agents/skills`。全量测试逐一核对 25 个目标目录中的文件并验证移除。Eve、Replit、PromptScript 三个项目级目标需显式指定项目路径。
 
 以上覆盖目录写入与发现，不代表逐款启动了 75 个客户端。原生 macOS 尚待实机验证。
