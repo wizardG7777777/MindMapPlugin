@@ -6,7 +6,7 @@ import { charts } from './chart-api.ts';
 import { readFileSync } from 'node:fs';
 import { deploy,doctor,listRuntimes,listThemes,manageTheme } from './resource-store.ts';
 import { inspect,migrate,standalone } from './document-resources.ts';
-import { listSkills,setup,setupHelp } from './setup.ts';
+import { showSkills,setup,setupHelp } from './setup.ts';
 declare const MINDMAP_CLI_VERSION:string;
 
 const usage = `${setupHelp}
@@ -74,7 +74,7 @@ async function main([action,path,...args]:string[]) {
     JSON.parse(readFileSync(new URL('../../package.json',import.meta.url),'utf8')).version);return;}
   if (action==='--help'||action==='-h'||action==='help') {console.log(usage);return;}
   if(action==='init')return setup(false,path===undefined?[]:[path,...args]);
-  if(action==='skills' && path==='list' && !args.length)return print(listSkills());
+  if(action==='skills' && (path==='agents'||path==='list'))return showSkills(path,args);
   if(action==='skills' && path==='remove')return setup(true,args);
   if(!path && (action==='doctor'||action==='repair')){
     if(action==='repair')deploy(true);

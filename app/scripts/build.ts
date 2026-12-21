@@ -42,7 +42,12 @@ const themes=bundledThemes.map(t=>{
 });
 await writeFile(resolve(output,'themes.json'),JSON.stringify(themes,null,2)+'\n');
 await build({ entryPoints: ['bind-file', 'open-editable', 'mindmap'].map(name => resolve(root, `scripts/${name}.ts`)), bundle: true,
+  // The lazy Agent discovery module includes CommonJS dependencies (notably YAML).
+  banner:{js:"import { createRequire as createNodeRequire } from 'node:module'; const require = createNodeRequire(import.meta.url);"},
   outdir: output, outExtension: { '.js': '.mjs' }, platform: 'node', format: 'esm', target: ['node22.18'], define:{MINDMAP_CLI_VERSION:JSON.stringify(pkg.version)} });
+const noticesForSkills = ['skills/LICENSE','skills/ThirdPartyNoticeText.txt','nostics/LICENSE','yaml/LICENSE','tar/LICENSE.md'];
+await writeFile(resolve(output,'skills-notices.txt'),(await Promise.all(noticesForSkills.map(async file=>
+  file+'\n\n'+await readFile(resolve(root,'node_modules',file),'utf8')))).join('\n\n'));
 // npm links the executable directly on macOS and Linux.
 await chmod(resolve(output, 'mindmap.mjs'), 0o755);
 const graph: Graph = {

@@ -1,0 +1,45 @@
+# 跨 Agent 安装验证
+
+CLI `1.0.0-alpha.73` 使用编辑器 `1.0.0-alpha.71`，构建时固定 `skills@1.12.1`。安装命令和选项目录见[仓库说明](../../README.md#一条命令安装-cli-和-agent-技能)。
+
+## Lark 与 Skills 的分工
+
+[Lark CLI 安装向导](https://github.com/larksuite/cli/blob/main/scripts/install-wizard.js)先确认全局 CLI，再查询用户技能并调用 `skills add`。本次检查的 `@larksuite/cli@1.0.101` 传入 `-y -g`，先尝试飞书提供的源，失败后使用 GitHub 仓库。
+
+[Skills CLI](https://github.com/vercel-labs/skills/blob/main/docs/commands.md#skills-add) 能从本地目录、Git 仓库等来源选出技能。其[目标表](https://github.com/vercel-labs/skills/blob/main/docs/agents.md)给出各客户端的 ID、项目目录与用户目录。识别规则会检查配置路径、环境变量及项目特征。非交互安装还会考虑当前宿主和默认目标。完全没有识别线索时，`-y` 也可能选中未安装的客户端。
+
+在 Windows 的独立临时用户目录中，以打包后的 `mindmap-open` 为本地源实测了上游 CLI。禁用了遥测，未使用真实用户的技能目录。
+
+| 场景 | 结果 |
+| --- | --- |
+| 模拟 Codex、Cursor、Claude Code、Trae 和 CodeBuddy，执行 `add -g -y` | 写入一个共享副本和三个专用目录链接 |
+| 未创建任何 Agent 配置，执行 `add -g -y` | 出现 24 个技能目录，包含链接 |
+| 显式选中 Claude Code 并用 `--copy`，目标中预置自定义文件 | 新技能可用，旧目录内的测试文件消失 |
+
+这些结果与具体版本、宿主和配置有关。不能把 `-y` 当作只会写入检测结果的保证。
+
+## MindMap 采用的方式
+
+[目录适配代码](../../app/scripts/agent-catalog.ts)调用 Skills 的[公开 API](https://github.com/vercel-labs/skills/blob/main/docs/api.md)。`getSupportedAgents()` 返回目录规则，`detectAgents()` 返回当前环境中识别到的目标。构建时将所需代码和许可声明随包提供，安装时无需再联网下载 Skills。目标由 MindMap 的参数决定，不读取 Skills CLI 的 YAML 选项，也不写入其安装锁文件。
+
+- 默认写入共享目录和检测到的专用目录。相同物理目录合并。空白环境只使用共享目录，显式选择特定客户端时只处理指定位置。
+- `--select` 可输入编号或 ID。输入 `auto,trae-cn` 在自动结果上增加一个目标。未收录的客户端或项目级目录用 `--skills-dir` 指定技能父目录。
+- [本地写入逻辑](../../app/scripts/agent-skills.ts)预检同名冲突、校验摘要、保留更新备份并复用已有副本。用 `mindmap-cli init` 更新，用 `mindmap-cli skills remove` 移除。共享副本会被多个客户端共同读取。
+- `--agent all` 会包含未安装的客户端，可能为它们创建配置目录并影响以后基于目录的检测。日常使用推荐省略该参数。仅支持项目目录的目标不参与用户级安装。
+
+## 复测
+
+在仓库根目录使用 Node.js 22.20.0 以上版本安装开发依赖后运行以下命令。
+
+```sh
+npm run test:install
+npm run pack:local
+npm run test:install -- dist/mindmap-plugin-cli-1.0.0-alpha.73.tgz
+node dist/html/mindmap.mjs init --select --dry-run
+```
+
+[安装回归](../../app/test/install.mjs)使用临时用户目录、独立 npm 前缀及缓存。默认从源码运行时还会用上游 `skills ls -g --json` 确认可以发现 `mindmap-open`。提供预构建包时只需要 Node.js 和 npm。
+
+Windows x64（Node 24.18.0）与 WSL Ubuntu 22.04（Node 22.18.0）使用同一个 tgz 通过自动检测、目录合并、手动补选、自定义路径、空白环境、移除、重复安装和冲突保护测试。目标表包含 78 个 ID，75 个支持用户级安装，51 个共用 `~/.agents/skills`。全量测试逐一核对 25 个目标目录中的文件并验证移除。Eve、Replit、PromptScript 三个项目级目标需显式指定项目路径。
+
+以上覆盖目录写入与发现，不代表逐款启动了 75 个客户端。原生 macOS 尚待实机验证。

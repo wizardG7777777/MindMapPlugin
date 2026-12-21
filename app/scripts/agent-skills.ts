@@ -1,6 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { seeds } from './resource-store.ts';
 
@@ -9,13 +8,8 @@ const marker = '.mindmap-install.json';
 const reference = 'references/file-interface.md';
 const files = ['SKILL.md',reference];
 const owner = 'MindMapPlugin/mindmap-open';
-const agentRoots = {codex:'.agents',claude:'.claude'};
-export type Agent = keyof typeof agentRoots;
-export const agents = Object.keys(agentRoots) as Agent[];
+export type SkillTarget = {agent:string, agents:string[], skillsDir:string};
 
-export function agentHome(agent:Agent) {
-  return join(homedir(), agentRoots[agent]);
-}
 function digest(dir:string) {
   const hash = createHash('sha256');
   for(const file of files) hash.update(createHash('sha256').update(readFileSync(join(dir,file))).digest());
@@ -46,12 +40,12 @@ function existing(dir:string) {
     return {state:'modified'} as const;
   }
 }
-export function skillStatus(agent:Agent) {
-  const dir = join(agentHome(agent),'skills',name);
-  return {agent,dir,...existing(dir)};
+export function skillStatus(target:SkillTarget) {
+  const dir = join(target.skillsDir,name);
+  return {agent:target.agent,agents:target.agents,dir,...existing(dir)};
 }
-export function planSkill(agent:Agent,install?:{version:string,cli:string}) {
-  const status = skillStatus(agent);
+export function planSkill(target:SkillTarget,install?:{version:string,cli:string}) {
+  const status = skillStatus(target);
   const {state,dir} = status;
   if(state==='modified'||state==='unmanaged')
     throw Error('保留已有技能，检测到自定义文件或无法确认归属。请先备份并移出 '+dir);
@@ -59,12 +53,12 @@ export function planSkill(agent:Agent,install?:{version:string,cli:string}) {
   const record = install && {owner,...install,sha256:digest(source)};
   const action = !record ? (state==='absent'?'absent':'remove') : state==='absent'?'install':
     record.cli===status.cli && record.version===status.version && record.sha256===status.sha256?'current':'update';
-  const plan = {agent,dir,action,previous:status.version} as const;
+  const plan = {agent:target.agent,agents:target.agents,dir,action,previous:status.version} as const;
   function apply() {
-    if(JSON.stringify(skillStatus(agent))!==JSON.stringify(status))throw Error('技能目录已变化，请重试 '+dir);
+    if(JSON.stringify(skillStatus(target))!==JSON.stringify(status))throw Error('技能目录已变化，请重试 '+dir);
     if(action==='current'||action==='absent')return plan;
     // Stage outside the discovery directory so an Agent cannot see incomplete or duplicate skills.
-    const base = agentHome(agent);
+    const base = dirname(target.skillsDir);
     mkdirSync(dirname(dir),{recursive:true});
     const temp = mkdtempSync(join(base,'.mindmap-stage-'));
     let backup:string|undefined;

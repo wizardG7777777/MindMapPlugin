@@ -1,6 +1,6 @@
 {
   "name": "@mindmap-plugin/cli",
-  "version": "1.0.0-alpha.72",
+  "version": "1.0.0-alpha.73",
   "private": true,
   "description": "Offline HTML graph editing with manual save and disk-change refresh.",
   "type": "module",
@@ -10,6 +10,7 @@
   "bin": { "mindmap-cli": "dist/html/mindmap.mjs" },
   "files": [
     "dist/html/mindmap.mjs",
+    "dist/html/skills-notices.txt",
     "dist/html/file-interface.md",
     "dist/html/skills/mindmap-open/SKILL.md",
     "dist/html/skills/mindmap-open/references/file-interface.md",

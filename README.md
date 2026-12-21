@@ -4,30 +4,36 @@
 
 ### 一条命令安装 CLI 和 Agent 技能
 
-需要 Node.js 22.18.0 或更高版本和随附的 npm、npx。将可信的本地安装包放在独立目录，进入该目录后运行以下命令。当前 CLI 为 `alpha.72`，沿用编辑器 `alpha.71`。包名 `@mindmap-plugin/cli` 仅供本地测试，尚未发布到 npm。
+需要 Node.js 22.18.0 或更高版本和随附的 npm、npx。将可信的本地安装包放在独立目录，进入该目录后运行以下命令。当前 CLI 为 `alpha.73`，沿用编辑器 `alpha.71`。包名 `@mindmap-plugin/cli` 仅供本地测试，尚未发布到 npm。
 
 ```sh
-npx --offline --yes ./mindmap-plugin-cli-1.0.0-alpha.72.tgz init --agent codex
+npx --offline --yes ./mindmap-plugin-cli-1.0.0-alpha.73.tgz init
 ```
 
-从本仓库根目录使用压缩包时，将路径改为 `./dist/mindmap-plugin-cli-1.0.0-alpha.72.tgz`。部分 npm 版本从最近的项目根目录解析相对路径。PowerShell 限制脚本时可使用 `npx.cmd` 和 `mindmap-cli.cmd`。
+从本仓库根目录使用压缩包时，将路径改为 `./dist/mindmap-plugin-cli-1.0.0-alpha.73.tgz`。部分 npm 版本从最近的项目根目录解析相对路径。PowerShell 限制脚本时可使用 `npx.cmd` 和 `mindmap-cli.cmd`。
 
 安装器把 `mindmap-cli` 装到 npm 全局目录，部署离线编辑器与七套主题，用临时文件验证创建、读取和校验，然后注册 `mindmap-open`。无需登录或启动后台服务。可删除安装包和 npx 缓存。已经打开的 Agent 可能需要重启才能发现新技能。
 
+默认使用 [Vercel Skills 的 Agent 检测接口](https://github.com/vercel-labs/skills/blob/main/docs/api.md)识别本机和当前目录的 Agent。安装器会向 `~/.agents/skills` 和检测到的用户级专用目录各写一份技能。Codex、Cursor、Gemini CLI 等共享同一份。没有检测到 Agent 时仅写共享目录。目录存在只是检测线索，可能包含旧配置，安装前可追加 `--dry-run` 查看位置。
+
 | 安装选项 | 效果 |
 | --- | --- |
-| `--agent codex` | 注册到 `~/.agents/skills/mindmap-open` |
-| `--agent claude` | 注册到 `~/.claude/skills/mindmap-open` |
-| `--agent all` | 同时注册到以上两个目录 |
+| `--select` | 显示检测结果和编号，输入编号或 ID，多选用逗号分隔。回车采用自动方案 |
+| `--agent auto,trae-cn` | 保留自动检测结果，额外注册 Trae CN |
+| `--agent codex,claude-code` | 只写指定目标的技能目录。兼容旧参数 `claude` |
+| `--agent shared` | 只写共享目录 `~/.agents/skills/mindmap-open` |
+| `--skills-dir "./my-agent/skills"` | 指定技能父目录，支持重复传入。与 `--agent auto` 组合可保留自动检测 |
+| `--agent all` | **包括未安装的 Agent**，会创建全部受支持的用户级目录。通常用默认的 `auto` 即可 |
 | `--skip-skills` | 只安装 CLI 和编辑器资源 |
 | `--prefix <目录>` | 指定可写的 npm 前缀。Windows 将该目录加入 PATH，macOS 和 Linux 将其 bin 子目录加入 PATH |
 | `--dry-run` | 预览写入位置。npx 仍可能生成自己的临时缓存 |
-| `--json` | 将结果作为单份 JSON 输出，配合明确的安装目标使用 |
+| `--json` | 将检测结果和实际目标作为单份 JSON 输出 |
 
-在交互终端只传 `init` 可选择目标。自动化时明确指定 `--agent` 或 `--skip-skills`。同一版本可重复执行，同名命令或自定义技能发生冲突时会提示并保留原文件。安装器不会替你改写 PATH。安装后可按需使用以下命令。
+只提供项目级目录的 Agent 需要显式传入 `--skills-dir`。以 Replit 为例，在目标项目根目录执行 `mindmap-cli init --skills-dir ./.agents/skills`。同一版本可重复执行，同名命令或自定义技能发生冲突时会提示并保留原文件。安装器不会替你改写 PATH。安装后可按需使用以下命令。
 
 ```sh
 mindmap-cli doctor
+mindmap-cli skills agents
 mindmap-cli skills list
 mindmap-cli create "项目管理.html" "项目管理"
 mindmap-cli open "项目管理.html"
@@ -35,11 +41,11 @@ mindmap-cli open "项目管理.html"
 
 编辑期间保留启动进程。默认打开系统浏览器，使用 `--url` 可由宿主浏览器打开。双击 HTML 仍然可用。安装包内的操作说明位于 `dist/html/file-interface.md`。
 
-**从源码运行**　在根目录用 `npm --prefix app ci` 准备开发依赖。运行 `npm run setup -- --agent codex` 可直接构建并安装。运行 `npm run pack:local` 只在 `dist/` 生成离线包。运行 `npm run test:install` 在临时用户目录中验证一键安装，`npm run test:package` 验证安装后的命令和文件绑定。根包保留 `private: true`。
+**从源码运行**　构建需要 Node.js 22.20.0 或更高版本。在根目录用 `npm --prefix app ci` 准备开发依赖。运行 `npm run setup` 可直接构建并自动安装，`npm run setup -- --select` 可手动选择。运行 `npm run pack:local` 只在 `dist/` 生成离线包。运行 `npm run test:install` 在临时用户目录中验证一键安装，`npm run test:package` 验证安装后的命令和文件绑定。根包保留 `private: true`。
 
 ### 升级、卸载和分享
 
-使用新版本的本地包重复执行安装命令即可升级。补装技能可用 `mindmap-cli init --agent claude`。移除技能用 `mindmap-cli skills remove --agent all`，也可只指定其中一个 Agent。更新和移除时会在相应的 `.agents` 或 `.claude` 下保留旧版备份。技能有自定义修改时，请先备份并移出冲突目录。
+使用新版本的本地包重复执行安装命令即可升级。补装技能可用 `mindmap-cli init --select`。移除已知目录的技能用 `mindmap-cli skills remove --agent all`，也可只指定一个目标。**移除共享副本会影响使用它的所有 Agent。** 自定义目录需要给 `init`、`skills list` 和 `skills remove` 传入同一 `--skills-dir`。更新和移除时在技能父目录的上一级保留旧版备份。技能有自定义修改时，请先备份并移出冲突目录。
 
 如需完整卸载，先移除技能，再运行 `npm uninstall -g @mindmap-plugin/cli`。自定义前缀需要同时传入原来的 `--prefix <目录>`。原有 `mindmap` 命令与新版分开安装，升级不会自动移除旧包。请勿从公共仓库安装同名的 `mindmap`。
 
@@ -73,7 +79,7 @@ mindmap-cli upgrade "原图.html" "新版.html"
 
 一份本地 HTML 可以保存多个数据集和视图。节点关系图、统计图和排期图共享数据。视图可以并排对照。单击文字或图形直接修改，Tab 在同一对象上切换，Enter 提交，Esc 放弃当前输入。切到阅读模式可锁定编辑。可用范围见[架构与交互](docs/design/multiple-views.md)、[数据格式](docs/design/document-format.md)及[审查步骤](verification/multiple-views/README.md)。
 
-使用 Node.js 22.18.0 及以上版本。在根目录运行 `npm --prefix app ci` 安装依赖，然后运行 `npm run prepare:verification`。输出的 `studio` 是五组示例数据和 24 个视图，`starter` 从一个新节点开始。每次生成新的独立目录，单次构建不会覆盖这些测试副本。
+使用 Node.js 22.20.0 及以上版本。在根目录运行 `npm --prefix app ci` 安装依赖，然后运行 `npm run prepare:verification`。输出的 `studio` 是五组示例数据和 24 个视图，`starter` 从一个新节点开始。每次生成新的独立目录，单次构建不会覆盖这些测试副本。
 
 要保留旧图并创建新版副本，运行 `npm run upgrade:copy -- --v3 "原图.html" "多视图副本.html"`。普通保存保留旧格式。请勿直接修改版本标记。开发验证使用 `npm run check`、`npm test`、`npm run test:workspace` 和[旧版回归](verification/undirected-edges/README.md)。
 

@@ -3,7 +3,7 @@
   "version": "1.0.0-alpha.71",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.18.0" },
+  "engines": { "node": ">=22.20.0" },
   "scripts": {
     "build": "node scripts/build.ts",
     "check": "tsc --noEmit",
@@ -29,6 +29,7 @@
     "@types/react-dom": "19.3.0",
     "esbuild": "0.28.2",
     "playwright-core": "1.62.1",
+    "skills": "1.12.1",
     "typescript": "7.0.2"
   }
 }

@@ -1,6 +1,6 @@
 # Skill 状态
 
-安装包内含 `mindmap-open` 和 `references/file-interface.md`。按[一条命令安装 CLI 和 Agent 技能](../README.md#一条命令安装-cli-和-agent-技能)安装，或用已安装的 `mindmap-cli init --agent all` 注册到 Codex 和 Claude Code。用 `mindmap-cli skills list` 核对本地文件，是否加载请在 Agent 中核对。
+安装包内含 `mindmap-open` 和 `references/file-interface.md`。按[一条命令安装 CLI 和 Agent 技能](../README.md#一条命令安装-cli-和-agent-技能)安装，或用已安装的 `mindmap-cli init` 自动检测并注册。用 `mindmap-cli init --select` 手动补选，`mindmap-cli skills agents` 查看可用目标，`mindmap-cli skills list` 核对本地文件。是否加载请在 Agent 中核对。
 
 图表读写和可编辑打开使用[统一文件接口](../docs/design/file-interface.md)。默认浏览器、指定浏览器和本地文件授权的使用方法见 [mindmap-open](mindmap-open/SKILL.md)。
 

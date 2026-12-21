@@ -20,7 +20,7 @@ alpha.43 将往返曲线与折线分配到两个节点的相对外侧。选中�
 
 ## 构建与检查
 
-在 `app/` 中运行 `npm ci`、`npm run check`、`npm test`、`npm run build`。
+源码构建需要 Node.js 22.20.0 或更高版本。在 `app/` 中运行 `npm ci`、`npm run check`、`npm test`、`npm run build`。
 安装依赖后，也可在仓库根目录运行 `npm run check`、`npm test`、`npm run build`，或对应的 `check:html`、`test:html`、`build:html` 同义命令。根目录仅转发到本应用，不再包含旧 CLI/WebUI 的入口或依赖。
 产物位于 `dist/html/`，包含 `maps/minimal.html`、`mindmap.mjs` 和固定版本的 `runtime/1.0.0-alpha.71/`。
 CLI 最低运行版本是 Node.js 22.18.0。根目录执行 `npm pack` 会先构建，再按 `package.json` 的 files 白名单打包。命令行版本读取 npm 包版本。运行版本独立取自 `src/model.ts` 的 `RELEASE`，改变运行代码或样式时须更新运行版本、保留历史版本并同步资源白名单。不可用同一版本号分发不同内容。`npm run test:package -- --browser` 使用安装后的入口执行 Chrome 回归，`npm run test:lifecycle` 验证升级、卸载和离线编辑。
