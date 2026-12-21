@@ -6,20 +6,22 @@ import { charts } from './chart-api.ts';
 import { readFileSync } from 'node:fs';
 import { deploy,doctor,listRuntimes,listThemes,manageTheme } from './resource-store.ts';
 import { inspect,migrate,standalone } from './document-resources.ts';
+import { listSkills,setup,setupHelp } from './setup.ts';
 declare const MINDMAP_CLI_VERSION:string;
 
-const usage = `mindmap create <file.html> [title]
-mindmap open <file.html> [--view] [--url] [--stdio]
-mindmap read|validate|watch <file.html>
-mindmap save|update <file.html>   # JSON on stdin
-mindmap upgrade <file.html> <copy.html>
-mindmap check <port>
-mindmap doctor | repair | runtime list | theme list
-mindmap theme install <manifest.json> | theme remove <id@version>
-mindmap inspect <file.html>
-mindmap migrate|repair <file.html> [copy.html | --in-place] [--runtime-dir <trusted-directory>]
-mindmap standalone <file.html> [copy.html]
-mindmap --help | --version
+const usage = `${setupHelp}
+mindmap-cli create <file.html> [title]
+mindmap-cli open <file.html> [--view] [--url] [--stdio]
+mindmap-cli read|validate|watch <file.html>
+mindmap-cli save|update <file.html>   # JSON on stdin
+mindmap-cli upgrade <file.html> <copy.html>
+mindmap-cli check <port>
+mindmap-cli doctor | repair | runtime list | theme list
+mindmap-cli theme install <manifest.json> | theme remove <id@version>
+mindmap-cli inspect <file.html>
+mindmap-cli migrate|repair <file.html> [copy.html | --in-place] [--runtime-dir <trusted-directory>]
+mindmap-cli standalone <file.html> [copy.html]
+mindmap-cli --help | --version
 Keep the open process running. Stop with Ctrl+C, or send close on stdin with --stdio.
 --url emits private JSON for the caller. Do not log or share the address.`;
 const print=(value:unknown)=>console.log(JSON.stringify(value));
@@ -71,6 +73,9 @@ async function main([action,path,...args]:string[]) {
   if (action==='--version'||action==='-v') {console.log(typeof MINDMAP_CLI_VERSION==='string'?MINDMAP_CLI_VERSION:
     JSON.parse(readFileSync(new URL('../../package.json',import.meta.url),'utf8')).version);return;}
   if (action==='--help'||action==='-h'||action==='help') {console.log(usage);return;}
+  if(action==='init')return setup(false,path===undefined?[]:[path,...args]);
+  if(action==='skills' && path==='list' && !args.length)return print(listSkills());
+  if(action==='skills' && path==='remove')return setup(true,args);
   if(!path && (action==='doctor'||action==='repair')){
     if(action==='repair')deploy(true);
     const result=doctor();print(result);

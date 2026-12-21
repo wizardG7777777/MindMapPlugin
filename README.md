@@ -2,44 +2,66 @@
 
 ## 多视图编辑器 · 1.0.0-alpha.71
 
-### 安装命令行工具
+### 一条命令安装 CLI 和 Agent 技能
 
-在 Windows、macOS 或 Linux 上使用 Node.js 22.18.0 及以上版本。当前仅分发本地安装包。在安装包所在目录运行以下命令。
+需要 Node.js 22.18.0 或更高版本和随附的 npm、npx。将可信的本地安装包放在独立目录，进入该目录后运行以下命令。当前 CLI 为 `alpha.72`，沿用编辑器 `alpha.71`。包名 `@mindmap-plugin/cli` 仅供本地测试，尚未发布到 npm。
 
 ```sh
-npm install --global ./mindmap-1.0.0-alpha.71.tgz
-mindmap --version
-mindmap create "项目管理.html" "项目管理"
-mindmap open "项目管理.html"
+npx --offline --yes ./mindmap-plugin-cli-1.0.0-alpha.72.tgz init --agent codex
 ```
 
-Windows PowerShell 限制脚本时可以使用 `npm.cmd` 和 `mindmap.cmd`。未加入全局命令路径时，也可在项目目录执行 `npm install ./mindmap-1.0.0-alpha.71.tgz`，再用 `npm exec -- mindmap --help`。请使用本地安装包的明确路径，避免从公共仓库下载同名程序。
+从本仓库根目录使用压缩包时，将路径改为 `./dist/mindmap-plugin-cli-1.0.0-alpha.72.tgz`。部分 npm 版本从最近的项目根目录解析相对路径。PowerShell 限制脚本时可使用 `npx.cmd` 和 `mindmap-cli.cmd`。
 
-编辑期间保留启动进程。桌面环境下默认打开系统浏览器，使用 `--url` 可交由宿主浏览器打开。双击 HTML 仍然可用。安装包内的操作说明位于 `dist/html/file-interface.md`。
+安装器把 `mindmap-cli` 装到 npm 全局目录，部署离线编辑器与七套主题，用临时文件验证创建、读取和校验，然后注册 `mindmap-open`。无需登录或启动后台服务。可删除安装包和 npx 缓存。已经打开的 Agent 可能需要重启才能发现新技能。
 
-从源码打包时，在仓库根目录运行 `npm --prefix app ci`，然后运行 `npm pack`。打包前自动构建。运行 `npm run test:package` 可在临时目录离线安装并验证。工作区保留 `private: true`，不向 npm 发布。
+| 安装选项 | 效果 |
+| --- | --- |
+| `--agent codex` | 注册到 `~/.agents/skills/mindmap-open` |
+| `--agent claude` | 注册到 `~/.claude/skills/mindmap-open` |
+| `--agent all` | 同时注册到以上两个目录 |
+| `--skip-skills` | 只安装 CLI 和编辑器资源 |
+| `--prefix <目录>` | 指定可写的 npm 前缀。Windows 将该目录加入 PATH，macOS 和 Linux 将其 bin 子目录加入 PATH |
+| `--dry-run` | 预览写入位置。npx 仍可能生成自己的临时缓存 |
+| `--json` | 将结果作为单份 JSON 输出，配合明确的安装目标使用 |
+
+在交互终端只传 `init` 可选择目标。自动化时明确指定 `--agent` 或 `--skip-skills`。同一版本可重复执行，同名命令或自定义技能发生冲突时会提示并保留原文件。安装器不会替你改写 PATH。安装后可按需使用以下命令。
+
+```sh
+mindmap-cli doctor
+mindmap-cli skills list
+mindmap-cli create "项目管理.html" "项目管理"
+mindmap-cli open "项目管理.html"
+```
+
+编辑期间保留启动进程。默认打开系统浏览器，使用 `--url` 可由宿主浏览器打开。双击 HTML 仍然可用。安装包内的操作说明位于 `dist/html/file-interface.md`。
+
+**从源码运行**　在根目录用 `npm --prefix app ci` 准备开发依赖。运行 `npm run setup -- --agent codex` 可直接构建并安装。运行 `npm run pack:local` 只在 `dist/` 生成离线包。运行 `npm run test:install` 在临时用户目录中验证一键安装，`npm run test:package` 验证安装后的命令和文件绑定。根包保留 `private: true`。
 
 ### 升级、卸载和分享
 
-从 `alpha.68` 开始，`mindmap create` 创建的 HTML 使用用户目录里的固定版本编辑器。升级或卸载 npm 包之后，保留这个目录即可在原电脑上离线双击、编辑和保存。Chrome 和 Edge 通过“关联原文件”获得读写授权，Firefox 使用“下载保存”。卸载后 CLI 和绑定服务不可用。
+使用新版本的本地包重复执行安装命令即可升级。补装技能可用 `mindmap-cli init --agent claude`。移除技能用 `mindmap-cli skills remove --agent all`，也可只指定其中一个 Agent。更新和移除时会在相应的 `.agents` 或 `.claude` 下保留旧版备份。技能有自定义修改时，请先备份并移出冲突目录。
+
+如需完整卸载，先移除技能，再运行 `npm uninstall -g @mindmap-plugin/cli`。自定义前缀需要同时传入原来的 `--prefix <目录>`。原有 `mindmap` 命令与新版分开安装，升级不会自动移除旧包。请勿从公共仓库安装同名的 `mindmap`。
+
+从 `alpha.68` 开始，`mindmap-cli create` 创建的 HTML 使用用户目录里的固定版本编辑器。升级或卸载 npm 包之后，保留这个目录即可在原电脑上离线双击、编辑和保存。Chrome 和 Edge 通过“关联原文件”获得读写授权，Firefox 使用“下载保存”。卸载后 CLI 和绑定服务不可用。
 
 **旧图需要单独处理。** `alpha.67` 及更早的文档可能引用旧安装目录、构建目录或测试目录。升级前先备份原图及对应的 `runtime/<版本>` 文件夹。新版 CLI 不会扫描硬盘或自动改写旧图。以下命令分别检查依赖、按旧版本迁移和创建新版副本。请选用需要的操作，输出文件须为新文件。
 
 ```sh
-mindmap inspect "原图.html"
-mindmap migrate "原图.html" "迁移版.html" --runtime-dir "./备份/runtime/1.0.0-alpha.67"
-mindmap upgrade "原图.html" "新版.html"
+mindmap-cli inspect "原图.html"
+mindmap-cli migrate "原图.html" "迁移版.html" --runtime-dir "./备份/runtime/1.0.0-alpha.67"
+mindmap-cli upgrade "原图.html" "新版.html"
 ```
 
-默认只创建副本。确认需要保留原文件名时，可将输出文件名改成 `--in-place`，如 `mindmap migrate "原图.html" --in-place`。它先保存一份 `原图.html.bak`，再更新运行资源引用。备份已存在或原图有并发修改时拒绝覆盖。已有目标版本的公共资源时可省略 `--runtime-dir`。只导入可信的原运行目录。旧安装包已删除且没有旧资源时，使用 `upgrade` 为兼容的旧文档生成当前版本副本。
+默认只创建副本。确认需要保留原文件名时，可将输出文件名改成 `--in-place`，如 `mindmap-cli migrate "原图.html" --in-place`。它先保存一份 `原图.html.bak`，再更新运行资源引用。备份已存在或原图有并发修改时拒绝覆盖。已有目标版本的公共资源时可省略 `--runtime-dir`。只导入可信的原运行目录。旧安装包已删除且没有旧资源时，使用 `upgrade` 为兼容的旧文档生成当前版本副本。
 
-换电脑、发给别人或清理用户目录前，点左上角“文件 → 导出独立 HTML”，或运行 `mindmap standalone "原图.html" "独立版.html"`。单文件带编辑器、样式、主题和已打包图片，可以离线继续编辑。普通“下载副本”保持原来的存储形式。只打开可信来源的 HTML。
+换电脑、发给别人或清理用户目录前，点左上角“文件 → 导出独立 HTML”，或运行 `mindmap-cli standalone "原图.html" "独立版.html"`。单文件带编辑器、样式、主题和已打包图片，可以离线继续编辑。普通“下载副本”保持原来的存储形式。只打开可信来源的 HTML。
 
-点顶部“主题”可统一当前数据集的全部视图，包括对照图和后续新增的视图。其他数据集独立保存各自的主题。用 `mindmap theme install ./manifest.json` 安装后，新建图可以直接选择。查看本机的版本和完整性可用 `mindmap doctor`，部署或修复当前版本可用 `mindmap repair`。
+点顶部“主题”可统一当前数据集的全部视图，包括对照图和后续新增的视图。其他数据集独立保存各自的主题。用 `mindmap-cli theme install ./manifest.json` 安装后，新建图可以直接选择。查看本机的版本和完整性可用 `mindmap-cli doctor`，部署或修复当前版本可用 `mindmap-cli repair`。
 
 ### 编辑器
 
-18 种视图默认使用碧湖。顶部“主题”提供晴空、碧湖、林间、暖阳、迈阿密 · 白天、迈阿密 · 黑夜和猫狗小窝。切换主题可一次撤销，保留已经手动标记的对象颜色。旧文档需要先用 `mindmap upgrade` 创建使用新版运行资源的副本。
+18 种视图默认使用碧湖。顶部“主题”提供晴空、碧湖、林间、暖阳、迈阿密 · 白天、迈阿密 · 黑夜和猫狗小窝。切换主题可一次撤销，保留已经手动标记的对象颜色。旧文档需要先用 `mindmap-cli upgrade` 创建使用新版运行资源的副本。
 
 在图形上右键可复制、展开详情、改色或隐藏，在空白处右键可新建。按住 Ctrl 或 Shift 单击增减选择，也可从空白处拖动框选。Ctrl+D 复制，Ctrl+F 查找。单击连线选中，双击或按 F2 改说明，拖动端点改接。汇总图形可逐条查看来源。
 

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, readFile, realpath, readdir, rm, writeFile, chmod } from 'node:fs/promises';
+import { mkdtemp, readFile, realpath, readdir, rm, writeFile, chmod, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const manifest=JSON.parse(await readFile(join(root,'package.json'),'utf8'));
+const [name]=Object.keys(manifest.bin);
 const work=await realpath(await mkdtemp(join(tmpdir(),'mindmap npm-')));
 process.env.MINDMAP_DATA_HOME=join(work,'shared data');
 const win=process.platform==='win32';
@@ -24,12 +25,13 @@ const npm=(args,cwd=work)=>{
     cwd,encoding:'utf8',windowsHide:true,timeout:120000,
   });
   assert.equal(child.status,0,child.stderr||child.error?.message);
+  return child.stdout;
 };
 const bin=global=>global?(win?prefix:join(prefix,'bin')):join(work,'node_modules','.bin');
 function command(global,args) {
   // Use npm's real .cmd shim on Windows. Only fixed test strings go through cmd.
-  if (win) return [process.env.ComSpec||'cmd.exe',['/d','/s','/c','mindmap.cmd',...args]];
-  return [join(bin(global),'mindmap'),args];
+  if (win) return [process.env.ComSpec||'cmd.exe',['/d','/s','/c',name+'.cmd',...args]];
+  return [join(bin(global),name),args];
 }
 function options(global){
   return {cwd:work,windowsHide:true,env:{...process.env,PATH:bin(global)+delimiter+process.env.PATH}};
@@ -86,18 +88,18 @@ async function checkSession(){
 
 try {
   const input=process.argv.slice(2).find(arg=>!arg.startsWith('--'));
-  const archive=input?resolve(input):join(work,manifest.name+'-'+manifest.version+'.tgz');
-  if(!input)npm(['pack','--pack-destination',work],root);
+  if(!input)npm(['run','build'],root);
+  const archive=input?resolve(input):join(work,JSON.parse(npm(['pack','--ignore-scripts','--json','--pack-destination',work],root))[0].filename);
   for(const global of [false,true]){
     npm(['install','--offline','--ignore-scripts','--no-audit','--no-fund','--engine-strict',
       ...(global?['--global','--prefix',prefix]:[]),archive]);
     assert.equal(run(global,['--version']),manifest.version);
-    assert.match(run(global,['--help']),/mindmap open/);
+    assert.ok(run(global,['--help']).includes(name+' open'));
   }
   const installed=join(work,'node_modules',manifest.name);
   const pkg=JSON.parse(await readFile(join(installed,'package.json'),'utf8'));
   assert.equal(pkg.engines.node,'>=22.18.0');
-  assert.equal(pkg.bin.mindmap,'dist/html/mindmap.mjs');
+  assert.equal(pkg.bin[name],'dist/html/mindmap.mjs');
   const files=(await readdir(installed,{recursive:true,withFileTypes:true})).filter(e=>e.isFile())
     .map(e=>join(e.parentPath,e.name).slice(installed.length+1).replaceAll('\\','/'));
   assert.deepEqual(files.sort(),[...manifest.files,'package.json','README.md'].sort());
@@ -108,7 +110,12 @@ try {
     assert.equal(createHash('sha256').update(bytes).digest('hex'),assets.files[name].sha256);
   }
   console.log(process.platform,process.arch,process.version,'offline local and global install, bin and assets OK');
+  const initial=call(['doctor']);
+  assert.equal(initial.state,'uninitialized');
+  assert.deepEqual(initial.problems,[]);
+  await assert.rejects(stat(initial.home),{code:'ENOENT'});
   const first=call(['create',filename,'项目管理']);
+  assert.equal(call(['doctor']).state,'ready');
   assert.equal(first.chart.title,'项目管理');
   assert.equal(JSON.parse(run(false,['read',filename])).revision,first.revision);
   const changed=call(['update',filename],{revision:first.revision,changes:[{op:'replace',path:'/title',value:'修改'}]});
@@ -137,7 +144,7 @@ try {
     console.log('Testing installed CLI in '+(process.argv.includes('--firefox')?'Firefox':'Chrome'));
     const browser=spawnSync(process.execPath,[join(root,'app/test/browser/file-interface.mjs'),
       ...(process.argv.includes('--firefox')?['--firefox']:[])],{
-      cwd:work,stdio:'inherit',timeout:120000,env:{...process.env,MINDMAP_TEST_CLI:join(installed,pkg.bin.mindmap)},
+      cwd:work,stdio:'inherit',timeout:120000,env:{...process.env,MINDMAP_TEST_CLI:join(installed,pkg.bin[name])},
     });
     assert.equal(browser.status,0);
   }

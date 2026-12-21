@@ -61,7 +61,13 @@ const review=await reviewData();
 await writeFile(resolve(output,'maps/studio.html'),serializeDocument(review));
 for(const set of review.datasets)
   await writeFile(resolve(output,'maps',set.id+'.html'),serializeDocument(subset(review,set.id)));
-await writeFile(resolve(output,'file-interface.md'),await readFile(resolve(root,'../docs/design/file-interface.md')));
+const fileInterface = await readFile(resolve(root,'../docs/design/file-interface.md'));
+await writeFile(resolve(output,'file-interface.md'),fileInterface);
+const skillDir = resolve(output,'skills/mindmap-open');
+const skill = await readFile(resolve(root,'../skills/mindmap-open/SKILL.md'),'utf8');
+await mkdir(resolve(skillDir,'references'),{recursive:true});
+await writeFile(resolve(skillDir,'SKILL.md'),skill.replace('../../docs/design/file-interface.md','references/file-interface.md'));
+await writeFile(resolve(skillDir,'references/file-interface.md'),fileInterface);
 const packageReadme = await readFile(resolve(root, 'PACKAGE-README.md'), 'utf8');
 await writeFile(resolve(output, 'README.md'), packageReadme.replaceAll('{{RELEASE}}', RELEASE));
 const manifest: Record<string, unknown> = { release: RELEASE, format: DOCUMENT_FORMAT, binding:1,

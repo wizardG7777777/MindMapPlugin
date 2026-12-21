@@ -80,7 +80,7 @@ export function installRuntime(version=RELEASE,source=join(seeds,'runtime',versi
     if(lstatSync(dir).isSymbolicLink())throw Error('运行目录不能是符号链接。');
     let current;
     try {current=verify(dir,version);}
-    catch {if(!repair)throw Error('公共运行资源损坏，请运行 mindmap repair。');}
+    catch {if(!repair)throw Error('公共运行资源损坏，请运行 mindmap-cli repair。');}
     if(current){
       if(fingerprint(current)!==fingerprint(expected))throw Error('同版本资源内容不同，已保留原版本。请使用新的运行版本。');
       return dir;
@@ -176,16 +176,26 @@ export function doctor(){
   const runtimes=listRuntimes();
   const problems:string[]=[];
   let themes:string[]=[];
+  const fresh=!runtimes.length && !existsSync(managed('runtime')) &&
+    !existsSync(managed('themes')) && !existsSync(managed('registry.json'));
   try {
+    const expected=verify(join(seeds,'runtime',RELEASE),RELEASE);
     themes=listThemes(problems).map(themeKey);
     for(const t of parse(join(seeds,'themes.json')) as ThemePack[]) {
+      checkTheme(t);
+      if(fresh)continue;
       if(!themes.includes(themeKey(t))||json(readTheme(t.id,t.version))!==json(t))problems.push('需要修复主题 '+themeKey(t));
     }
+    if(!fresh){
+      if(!runtimes.some(r=>r.version===RELEASE&&r.valid))problems.push('请运行 mindmap-cli repair 部署当前运行资源。');
+      else if(fingerprint(verify(sharedDirectory(),RELEASE))!==fingerprint(expected))
+        problems.push('同版本公共运行资源与安装包内容不一致。');
+    }
   }catch(e){problems.push((e as Error).message);}
-  if(!runtimes.some(r=>r.version===RELEASE&&r.valid))problems.push('请运行 mindmap repair 部署当前运行资源。');
-  else if(fingerprint(verify(sharedDirectory(),RELEASE))!==fingerprint(verify(join(seeds,'runtime',RELEASE),RELEASE)))
-    problems.push('同版本公共运行资源与安装包内容不一致。');
-  return {home:dataHome(),runtime:RELEASE,runtimes,themes,problems,valid:!problems.length&&runtimes.every(r=>r.valid)};
+  const valid=!problems.length&&runtimes.every(r=>r.valid);
+  return {home:dataHome(),runtime:RELEASE,runtimes,themes,problems,valid,
+    state:!valid?'damaged':fresh?'uninitialized':'ready',
+    hint:valid && fresh?'运行 mindmap-cli init，或在首次创建图表时自动部署资源。':undefined};
 }
 // Use only editors installed in the managed store. A document may point
 // anywhere; its script must never become the client of a writable session.

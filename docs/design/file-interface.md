@@ -4,13 +4,13 @@ HTML 是唯一持久化的图表数据源。用户仍能双击文件，开发者
 
 ## 快速使用
 
-CLI 要求 Node.js 22.18.0 或更新版本。使用本地 npm 安装包时，在安装包所在目录运行 `npm install -g ./mindmap-1.0.0-alpha.71.tgz`，下列命令中的 `node mindmap.mjs` 换成 `mindmap`。Windows 也可用 `mindmap.cmd`。安装包已经包含编辑器和编译后的 CLI，不依赖系统安装的 TypeScript 或 esbuild。
+CLI 要求 Node.js 22.18.0 或更新版本。安装后使用 `mindmap-cli`，Windows 也可用 `mindmap-cli.cmd`。从独立目录中的本地安装包离线安装可运行 `npx --offline --yes ./mindmap-plugin-cli-1.0.0-alpha.72.tgz init --agent codex`。将 codex 换成 claude 或 all 可更改技能目标。用 `--skip-skills` 替换 `--agent codex` 可跳过技能。
 
-仓库根目录先执行 `npm --prefix app ci`、`npm run build`。独立包在包含 `mindmap.mjs` 的目录使用下面的命令。仓库内也可把 `node mindmap.mjs` 换为 `npm run --silent mindmap --`。
+独立包在包含 `mindmap.mjs` 的目录把下面的 `mindmap-cli` 换为 `node mindmap.mjs`。源码仓库先执行 `npm --prefix app ci`、`npm run build`，再用 `npm run --silent mindmap --` 代替 `mindmap-cli`。
 
 ```sh
-node mindmap.mjs create "项目管理.html" "项目管理"
-node mindmap.mjs open "项目管理.html"
+mindmap-cli create "项目管理.html" "项目管理"
+mindmap-cli open "项目管理.html"
 ```
 
 默认在系统浏览器中原地编辑，编辑时保留进程，结束时按 Ctrl+C。用户可以通过 `open "项目管理.html" --view` 走普通 HTML 打开流程。普通打开也可编辑，`--view` 不构成只读权限。只打开可信来源的图表。移动文件时保留运行资源的相对位置或使用升级副本。
@@ -19,21 +19,21 @@ Windows 使用 PowerShell 打开浏览器，macOS 调用 `open`，Linux 桌面�
 
 ### 升级、卸载和分享
 
-从 `alpha.68` 开始，`mindmap create` 创建的 HTML 使用用户目录里的固定版本编辑器。升级或卸载 npm 包之后，保留这个目录即可在原电脑上离线双击、编辑和保存。Chrome 和 Edge 通过“关联原文件”获得读写授权，Firefox 使用“下载保存”。卸载后 CLI 和绑定服务不可用。
+从 `alpha.68` 开始，`mindmap-cli create` 创建的 HTML 使用用户目录里的固定版本编辑器。升级或卸载 npm 包之后，保留这个目录即可在原电脑上离线双击、编辑和保存。Chrome 和 Edge 通过“关联原文件”获得读写授权，Firefox 使用“下载保存”。卸载后 CLI 和绑定服务不可用。
 
 **旧图需要单独处理。** `alpha.67` 及更早的文档可能引用旧安装目录、构建目录或测试目录。升级前先备份原图及对应的 `runtime/<版本>` 文件夹。新版 CLI 不会扫描硬盘或自动改写旧图。以下命令分别检查依赖、按旧版本迁移和创建新版副本。请选用需要的操作，输出文件须为新文件。
 
 ```sh
-mindmap inspect "原图.html"
-mindmap migrate "原图.html" "迁移版.html" --runtime-dir "./备份/runtime/1.0.0-alpha.67"
-mindmap upgrade "原图.html" "新版.html"
+mindmap-cli inspect "原图.html"
+mindmap-cli migrate "原图.html" "迁移版.html" --runtime-dir "./备份/runtime/1.0.0-alpha.67"
+mindmap-cli upgrade "原图.html" "新版.html"
 ```
 
-默认只创建副本。确认需要保留原文件名时，可将输出文件名改成 `--in-place`，如 `mindmap migrate "原图.html" --in-place`。它先保存一份 `原图.html.bak`，再更新运行资源引用。备份已存在或原图有并发修改时拒绝覆盖。已有目标版本的公共资源时可省略 `--runtime-dir`。只导入可信的原运行目录。旧安装包已删除且没有旧资源时，使用 `upgrade` 为兼容的旧文档生成当前版本副本。
+默认只创建副本。确认需要保留原文件名时，可将输出文件名改成 `--in-place`，如 `mindmap-cli migrate "原图.html" --in-place`。它先保存一份 `原图.html.bak`，再更新运行资源引用。备份已存在或原图有并发修改时拒绝覆盖。已有目标版本的公共资源时可省略 `--runtime-dir`。只导入可信的原运行目录。旧安装包已删除且没有旧资源时，使用 `upgrade` 为兼容的旧文档生成当前版本副本。
 
-换电脑、发给别人或清理用户目录前，点左上角“文件 → 导出独立 HTML”，或运行 `mindmap standalone "原图.html" "独立版.html"`。单文件带编辑器、样式、主题和已打包图片，可以离线继续编辑。普通“下载副本”保持原来的存储形式。只打开可信来源的 HTML。
+换电脑、发给别人或清理用户目录前，点左上角“文件 → 导出独立 HTML”，或运行 `mindmap-cli standalone "原图.html" "独立版.html"`。单文件带编辑器、样式、主题和已打包图片，可以离线继续编辑。普通“下载副本”保持原来的存储形式。只打开可信来源的 HTML。
 
-点顶部“主题”可统一当前数据集的全部视图，包括对照图和后续新增的视图。其他数据集独立保存各自的主题。用 `mindmap theme install ./manifest.json` 安装后，新建图可以直接选择。查看本机的版本和完整性可用 `mindmap doctor`，部署或修复当前版本可用 `mindmap repair`。
+点顶部“主题”可统一当前数据集的全部视图，包括对照图和后续新增的视图。其他数据集独立保存各自的主题。用 `mindmap-cli theme install ./manifest.json` 安装后，新建图可以直接选择。查看本机的版本和完整性可用 `mindmap-cli doctor`，部署或修复当前版本可用 `mindmap-cli repair`。
 
 ## 本机资源与主题
 
@@ -48,7 +48,7 @@ mindmap upgrade "原图.html" "新版.html"
 | 命令 | 操作 |
 | --- | --- |
 | `runtime list` | 列出已部署版本和完整性 |
-| `doctor` | 检查本地资源，存在问题时退出码为 1 |
+| `doctor` | 只读检查。初次部署前返回 uninitialized，就绪后返回 ready，发现资源问题返回 damaged 并以 1 退出 |
 | `repair` | 重新部署损坏或缺失的当前资源和内置主题 |
 | `inspect 文件.html` | 查看模式、运行版本、所选主题、外部引用与可用性。对外部文件只检查是否存在 |
 | `repair 文件.html [副本.html]` | 修复公共资源，并重新生成引用该版本的副本，支持与 migrate 相同的 --runtime-dir |
@@ -99,21 +99,21 @@ Firefox 的“打开其他图”使用文件选择框读取内容，切换成功
 局部更新使用 JSON Pointer，支持 JSON Patch 的 add、replace 和 remove。路径从 chart 起算，数组下标从 0 开始，`-` 表示追加，`~1` 与 `~0` 分别表示斜线和波浪号。示例使用 PowerShell 在独立包内更新视图标题。
 
 ```powershell
-$doc = node mindmap.mjs read "项目管理.html" | ConvertFrom-Json
+$doc = mindmap-cli read "项目管理.html" | ConvertFrom-Json
 $request = @{
   revision = $doc.revision
   changes = @(@{op = "replace"; path = "/views/0/name"; value = "项目关系"})
 }
-$request | ConvertTo-Json -Depth 10 -Compress | node mindmap.mjs update "项目管理.html"
+$request | ConvertTo-Json -Depth 10 -Compress | mindmap-cli update "项目管理.html"
 ```
 
 ## 浏览器与 Agent
 
 直接打开本地 HTML 无需常驻进程。支持文件句柄时，点击“关联原文件”并选中当前图。浏览器允许校验文件名和内容，不提供完整本地路径。关联不会写盘或重建草稿。此后通过文件观察、每 500 毫秒检查和窗口重新聚焦检查接收变化。首次写回仍需浏览器授权。只支持下载时，使用下述绑定模式可获得连续保存与外部刷新。
 
-默认方式为 `mindmap open "项目管理.html"`，由系统打开浏览器。编辑器通过回环地址访问指定文件。启动进程与浏览器必须能通过该地址彼此通信。要指定浏览器时可以使用以下流程。
+默认方式为 `mindmap-cli open "项目管理.html"`，由系统打开浏览器。编辑器通过回环地址访问指定文件。启动进程与浏览器必须能通过该地址彼此通信。要指定浏览器时可以使用以下流程。
 
-1. 由宿主启动 `node mindmap.mjs open "项目管理.html" --url --stdio`，捕获标准输出首行的 `{mode,url}`。编辑模式应为 `edit`。普通打开返回 `view` 与本地文件地址，无常驻进程。
+1. 由宿主启动 `mindmap-cli open "项目管理.html" --url --stdio`，捕获标准输出首行的 `{mode,url}`。编辑模式应为 `edit`。普通打开返回 `view` 与本地文件地址，无常驻进程。
 2. 编辑地址包含本次会话的访问凭据。只在内存中传递，禁止打印到日志、消息、命令参数或文件。无法私密接收地址时，不加 `--url` 即可在默认浏览器中打开。
 3. 直接把完整地址交给浏览器。初始快照读入后，编辑器发起版本检查。首次经授权返回 304 时，服务在标准错误输出一次 `MindMap connected`。调用方也可等待编辑会话的 `session.watching`。该信号仅确认已开始同步，实际写回应以保存后读回为准。等待超过 15 秒会提示排查，进程继续等待。`check` 仅供诊断，旧调用方可继续使用 `open-editable.mjs`。
 4. 浏览器中“保存”且没有断连提示表示原文件已绑定。“保存…”和“下载保存”表示尚未绑定。断开后保留页面，点“重试连接”。避免刷新未保存的草稿。

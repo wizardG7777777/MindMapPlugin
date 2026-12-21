@@ -1,16 +1,18 @@
 {
-  "name": "mindmap",
-  "version": "1.0.0-alpha.71",
+  "name": "@mindmap-plugin/cli",
+  "version": "1.0.0-alpha.72",
   "private": true,
   "description": "Offline HTML graph editing with manual save and disk-change refresh.",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"
   },
-  "bin": { "mindmap": "dist/html/mindmap.mjs" },
+  "bin": { "mindmap-cli": "dist/html/mindmap.mjs" },
   "files": [
     "dist/html/mindmap.mjs",
     "dist/html/file-interface.md",
+    "dist/html/skills/mindmap-open/SKILL.md",
+    "dist/html/skills/mindmap-open/references/file-interface.md",
     "dist/html/themes.json",
     "dist/html/runtime/1.0.0-alpha.71/app.js",
     "dist/html/runtime/1.0.0-alpha.71/app.css",
@@ -19,6 +21,9 @@
   ],
   "scripts": {
     "prepack": "npm run build",
+    "pack:local": "npm run build && npm pack --ignore-scripts --pack-destination dist",
+    "setup": "npm run build && node dist/html/mindmap.mjs init",
+    "test:install": "node app/test/install.mjs",
     "test:package": "node app/test/npm-package.mjs",
     "test:lifecycle": "node app/test/runtime-lifecycle.mjs",
     "mindmap": "node app/scripts/mindmap.ts",

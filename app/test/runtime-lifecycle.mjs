@@ -15,8 +15,10 @@ const cliOnly=process.argv.includes('--cli-only');
 const repo=fileURLToPath(new URL('../../',import.meta.url));
 const work=await mkdtemp(join(tmpdir(),'mindmap upgrade-'));
 const prefix=join(work,'install'),home=join(work,'用户资源'),docs=join(work,'我的文件');
-const installed=join(prefix,...process.platform==='win32'?[]:['lib'],'node_modules','mindmap');
-const cli=join(installed,'dist/html/mindmap.mjs');
+const manifest=JSON.parse(await readFile(join(repo,'package.json'),'utf8'));
+const modules=join(prefix,...process.platform==='win32'?[]:['lib'],'node_modules');
+const installed=join(modules,manifest.name);
+const cli=join(installed,Object.values(manifest.bin)[0]);
 const env={...process.env,MINDMAP_DATA_HOME:home};
 const file=join(docs,'旧图 #1.html'), portable=join(docs,'离线.html'), exported=join(docs,'浏览器导出.html');
 const previous=process.argv.find(s=>s.startsWith('--previous='))?.slice(11);
@@ -36,7 +38,7 @@ async function successor(){
   const src=join(work,'future'),app=join(src,'app');
   await mkdir(app,{recursive:true});
   for(const name of ['app/src','app/scripts','app/package.json','app/PACKAGE-README.md',
-      'verification/undirected-edges/mixed.html','docs/design/file-interface.md','README.md'])
+      'verification/undirected-edges/mixed.html','docs/design/file-interface.md','skills/mindmap-open','README.md'])
     await cp(join(repo,name),join(src,name),{recursive:true});
   const version='9.0.0-test.1',model=join(app,'src/model.ts');
   const code=await read(model);
@@ -190,8 +192,12 @@ try{
   const old=join(docs,'original.html'),migrated=join(docs,'migrated.html'),backup=join(work,'legacy');
   if(previous){
     install(resolve(previous));
-    const {chart}=command('create',old);
+    const oldCli=existsSync(cli)?cli:join(modules,'mindmap/dist/html/mindmap.mjs');
+    const {chart}=JSON.parse(run(oldCli,['create',old]));
     await cp(dirname(fileURLToPath(new URL(chart.resources.scripts[0],pathToFileURL(old)))),backup,{recursive:true});
+    // The renamed CLI can coexist with the original package. Simulate the old
+    // installation being removed so a legacy document really loses its assets.
+    if(oldCli!==cli)npm(['uninstall','--global','--prefix',prefix,'--ignore-scripts','mindmap']);
   }
   install(pkg);
   assert.equal(run(cli,['--version']),JSON.parse(await read(join(repo,'package.json'))).version);
@@ -248,7 +254,7 @@ try{
   await exercise(browser,file,'升级后',true);
   if(!cliOnly&&!useFirefox)await linkedSave(browser,file,'升级后原地保存');
   await browser?.close();
-  npm(['uninstall','--global','--prefix',prefix,'--ignore-scripts','mindmap']);
+  npm(['uninstall','--global','--prefix',prefix,'--ignore-scripts',manifest.name]);
   assert.ok(!existsSync(installed)&&!existsSync(cli));
   assert.equal(await read(file),original);
   if(!cliOnly)browser=await launchBrowser();
