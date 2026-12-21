@@ -1,6 +1,6 @@
 # mindmap/3 多视图文档格式
 
-适用于 MindMap 1.0.0-alpha.67。文档仍以一个 UTF-8 HTML 文件保存，编辑器资源按运行版本共用。生成文件请使用 [document-codec.ts](../../app/src/document-codec.ts)，字段定义见 [document.ts](../../app/src/document.ts)。普通卡片图继续支持 `mindmap/1` 和 `mindmap/2`。
+适用于 MindMap 1.0.0-alpha.71。文档仍以一个 UTF-8 HTML 文件保存，编辑器资源按运行版本共用。生成文件请使用 [document-codec.ts](../../app/src/document-codec.ts)，字段定义见 [document.ts](../../app/src/document.ts)。普通卡片图继续支持 `mindmap/1` 和 `mindmap/2`。
 
 ## 从一组住宅观测生成两张图
 
@@ -67,14 +67,17 @@ if (process.argv[2]) await writeFile(process.argv[2], html, { flag: 'wx' });
 | `format` | 唯一的 `<meta name="format" content="mindmap/3">` |
 | `lang`、`title` | `html[lang]` 和 `head > title` |
 | `classes` | `body > section` 的类名列表，必须含 `map` |
+| `themes` | 可选，经过校验的主题清单快照，按 id 和版本去重 |
+| `datasetThemes` | 可选，键为数据集 ID，值为内置或随文档保存的主题 `id@版本`，例如 `{"cards":"forest@1.0.0"}` |
+| `images` | 可选，Markdown 图片原始 URL 到离线图片 data URL 的映射。导出时打包，不扩写节点正文 |
 | `resources.css`、`resources.scripts` | 头部各一个样式表引用和一个带 `defer` 的外部脚本引用 |
 | 其他文档内容 | 该 section 内唯一的 `<script type="application/json" id="mindmap-data">` 数据块 |
 
-数据块必须包含 `datasets`、`relations`、`views` 三个数组和 `active` 视图 ID。至少有一个视图，`active` 必须存在。可以省略 `calculations`、`assetBase`。`format`、`lang`、`title`、`classes`、`resources` 不得在 JSON 中再次声明。只使用规定的标签和属性，避免混入旧版节点、额外脚本或界面元素。
+数据块必须包含 `datasets`、`relations`、`views` 三个数组和 `active` 视图 ID。至少有一个视图，`active` 必须存在。可以省略 `calculations`、`assetBase`、`themes`、`datasetThemes`、`images`。`format`、`lang`、`title`、`classes`、`resources` 不得在 JSON 中再次声明。只使用规定的标签和属性，避免混入旧版节点、额外脚本或界面元素。
 
 JSON 使用双引号，禁止重复键。序列化时 `<`、`>`、`&` 分别转义为 `\u003c`、`\u003e`、`\u0026`，使正文中的 `</script>` 等文字安全留在数据块内。只打开来源可信的 HTML 和运行资源。
 
-运行资源路径分别以 `runtime/1.0.0-alpha.67/app.css` 和 `runtime/1.0.0-alpha.67/app.js` 结尾。优先使用相对于 HTML 的路径，使整个目录可以离线移动。复制单个文件到别处时需维持资源引用有效。`assetBase` 可为 `file:`、`http:` 或 `https:` 的绝对 URL，供内容中的相对素材使用。运行包路径单独解析。
+运行资源路径分别以 `runtime/1.0.0-alpha.71/app.css` 和 `runtime/1.0.0-alpha.71/app.js` 结尾。CLI 新文档使用用户数据目录下的绝对 `file:` 地址，示例包仍使用相对路径。独立文档的两个地址分别为 `data:text/css;base64,…#/runtime/<版本>/app.css` 和 `data:text/javascript;base64,…#/runtime/<版本>/app.js`，两者必须成对并指向相同版本。版本与资源地址一起记录，CLI 版本单独维护。`assetBase` 可为 `file:`、`http:` 或 `https:` 的绝对 URL，供内容中的相对素材使用。运行包路径单独解析。
 
 ## 标识、数据集与字段
 
@@ -137,8 +140,8 @@ JSON 使用双引号，禁止重复键。序列化时 `<`、`>`、`&` 分别转�
 
 - `filter: {field, equals}` 按一个字段的值筛选。`exclude` 列出在本视图隐藏的记录 ID。节点关系图也支持隐藏，会保留隐藏节点的位置和关联线。字段筛选仅用于统计图和规划图。`semantic` 可限定关系语义。`compare` 可对照同一数据集中的另一张图。节点关系图不参与对照。
 - `aggregate` 可选 `sum`、`mean`、`count`、`min`、`max`。在支持聚合的视图中默认求和。
-- 18 种视图共用七套主题。`palette` 可选 `sky`（晴空）、`ocean`（碧湖）、`forest`（林间）、`warm`（暖阳）、`miami-day`（迈阿密 · 白天）、`miami-night`（迈阿密 · 黑夜）、`pets`（猫狗小窝）。省略时节点关系图用晴空，其他图用碧湖。配色随视图保存，单独指定的对象颜色优先。对照时各图沿用自己的配色，顶部工具栏跟随主视图。
-- alpha.64 及之前的节点关系图曾用 `ocean` 表示浅蓝色“默认”。创建新版升级副本时只把这类节点关系图的 `ocean` 转为 `sky`，其他图仍用碧湖。直接读取和保存旧文件时保留其原有标识。
+- 18 种视图共用七套主题。内置主题有 `sky`（晴空）、`ocean`（碧湖）、`forest`（林间）、`warm`（暖阳）、`miami-day`（迈阿密 · 白天）、`miami-night`（迈阿密 · 黑夜）、`pets`（猫狗小窝）。未配置时使用碧湖。顶栏、节点关系图、统计图、排期图和并排对照视图都按所属数据集解析主题。通过“主题”选择或导入一次即可应用到该数据集的全部视图，保留单独指定的对象颜色。
+- 从 alpha.69 开始，`datasetThemes` 优先。旧文档升级时按视图存储顺序选取同一数据集首个显式 `theme` 或 `palette`，将其写到数据集主题映射，并移除旧视图级主题设置。对于 alpha.64 及更早的节点关系图，先将原本表示晴空的 `ocean` 还原为 `sky`。普通读写旧文件时保留原字段。
 - `colors` 以本数据集的记录 ID 映射到 `#rrggbb` 颜色，`lineKinds` 以显式关系 ID 映射到 `bezier`、`orthogonal` 或 `straight`。两者均为当前视图的可选配置。节点关系图的线型继续写入 `layout.lines`。删除对象时同步清理无效引用。
 - 折线视图的可选 `lineEdges` 数组为每条比较线或带笔记的原有线段保存 `id`、`kind`、`source`、`target`、`direction` 和 `label`。每端使用构成该点的完整来源行 ID 数组。相同类型下，同一对端点只保存一条。笔记为不超过 1024 个 Unicode 码点的多行纯文本。
 - `kind: "segment"` 对应同系列相邻点，方向固定为 `undirected`。清空笔记会移除该条配置。 `kind: "comparison"` 对应同列不同系列，允许 `directed` 或 `undirected`，空笔记仍保留连线。隐藏、筛选或重新分组后，只有仍符合端点条件的笔记才显示。删除来源行会清理引用。这些视图标注不参与其他视图的关系计算。

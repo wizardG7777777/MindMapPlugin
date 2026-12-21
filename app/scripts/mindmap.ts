@@ -3,7 +3,10 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
 import { charts } from './chart-api.ts';
-import { RELEASE } from '../src/model.ts';
+import { readFileSync } from 'node:fs';
+import { deploy,doctor,listRuntimes,listThemes,manageTheme } from './resource-store.ts';
+import { inspect,migrate,standalone } from './document-resources.ts';
+declare const MINDMAP_CLI_VERSION:string;
 
 const usage = `mindmap create <file.html> [title]
 mindmap open <file.html> [--view] [--url] [--stdio]
@@ -11,6 +14,11 @@ mindmap read|validate|watch <file.html>
 mindmap save|update <file.html>   # JSON on stdin
 mindmap upgrade <file.html> <copy.html>
 mindmap check <port>
+mindmap doctor | repair | runtime list | theme list
+mindmap theme install <manifest.json> | theme remove <id@version>
+mindmap inspect <file.html>
+mindmap migrate|repair <file.html> [copy.html | --in-place] [--runtime-dir <trusted-directory>]
+mindmap standalone <file.html> [copy.html]
 mindmap --help | --version
 Keep the open process running. Stop with Ctrl+C, or send close on stdin with --stdio.
 --url emits private JSON for the caller. Do not log or share the address.`;
@@ -60,9 +68,35 @@ function keepAlive(close:()=>void,stdio:boolean) {
 async function main([action,path,...args]:string[]) {
   const [major,minor]=process.versions.node.split('.').map(Number);
   if (major<22 || major===22&&minor<18) throw Error('MindMap CLI 需要 Node.js 22.18.0 或更高版本。');
-  if (action==='--version'||action==='-v') {console.log(RELEASE);return;}
+  if (action==='--version'||action==='-v') {console.log(typeof MINDMAP_CLI_VERSION==='string'?MINDMAP_CLI_VERSION:
+    JSON.parse(readFileSync(new URL('../../package.json',import.meta.url),'utf8')).version);return;}
   if (action==='--help'||action==='-h'||action==='help') {console.log(usage);return;}
-  if (!path || (args.length && !['create','open','upgrade'].includes(action))) throw Error(usage);
+  if(!path && (action==='doctor'||action==='repair')){
+    if(action==='repair')deploy(true);
+    const result=doctor();print(result);
+    if(!result.valid)process.exitCode=1;
+    return;
+  }
+  if(!path)throw Error(usage);
+  if(action==='runtime'&&path==='list'&&!args.length){print(listRuntimes());return;}
+  if(action==='theme'){
+    deploy();
+    if(path==='list'&&!args.length)print(listThemes());
+    else if(args.length===1)print(manageTheme(path,args[0]));
+    else throw Error(usage);
+    return;
+  }
+  if(action==='migrate'||action==='repair'||action==='standalone'){
+    const inPlace=action!=='standalone'&&args[0]==='--in-place';
+    if(inPlace)args.shift();
+    const copy=!inPlace&&args[0]&&!args[0].startsWith('--')?args.shift()!:path.replace(/\.html?$/i,'-'+action+'.html');
+    if(action==='standalone'&&!args.length)print(await standalone(path,copy));
+    else if(action!=='standalone'&&(!args.length||args.length===2&&args[0]==='--runtime-dir'))
+      print(migrate(path,inPlace?{inPlace:true}:copy,args[1],action==='repair'));
+    else throw Error(usage);
+    return;
+  }
+  if(args.length&&!['create','open','upgrade'].includes(action))throw Error(usage);
   switch(action){
     case 'open': {
       if (args.some(flag=>!['--view','--url','--stdio'].includes(flag))) throw Error(usage);
@@ -88,6 +122,7 @@ async function main([action,path,...args]:string[]) {
       if (args.length>1) throw Error(usage);
       print(charts.create(path,args[0]));
       break;
+    case 'inspect': print(inspect(path));break;
     case 'read': print(charts.read(path));break;
     case 'update': print(charts.update(path,await input()));break;
     case 'save': print(charts.save(path,await input()));break;

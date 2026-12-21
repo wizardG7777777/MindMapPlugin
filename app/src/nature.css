@@ -1,5 +1,6 @@
 /* Keep tokens local to the painted surface. A companion has its own light,
    landscape and text contrast even if the main pane uses a night theme. */
+[data-flat] {--cap-light:none}
 [data-nature][data-palette=sky] {
   --mm-ink:#183459;--mm-muted:#415f83;--mm-accent:#245fae;--mm-rule:#c5dbf3;
   --mm-paper:#f7fbff;--mm-soft:#e5f1ff;
@@ -7,9 +8,6 @@
   --nt-tint:#d5e9ff;--nt-cap:#b4d1fb;--nt-haze:#ecf7ff;
   --nt-land:url('./nature-sky.svg');
   --nt-detail:url('./nature-airliner.svg');--nt-anchor:98%;
-  --cap-light:radial-gradient(circle at right 22px bottom -4px,#fff6 23px,transparent 24px),
-    radial-gradient(circle at right 50px bottom -6px,#fff5 18px,transparent 19px),
-    radial-gradient(circle at right 71px bottom -3px,#fff4 10px,transparent 11px);
 }
 [data-nature][data-palette=ocean] {
   --mm-ink:#123d42;--mm-muted:#366367;--mm-accent:#116b68;--mm-rule:#b7dcd6;
@@ -18,9 +16,6 @@
   --nt-tint:#c8ece6;--nt-cap:#a9e0d6;--nt-haze:#eaf9f6;
   --nt-land:url('./nature-ocean.svg');
   --nt-detail:url('./nature-pavilion.svg');--nt-anchor:90%;
-  --cap-light:radial-gradient(ellipse 77px 16px at 100% 100%,#fff6 96%,transparent 100%),
-    radial-gradient(ellipse 92px 14px at 68% 113%,#fff5 96%,transparent 100%),
-    linear-gradient(112deg,transparent 42%,var(--nt-light));
 }
 [data-nature][data-palette=forest] {
   --mm-ink:#203f30;--mm-muted:#49654f;--mm-accent:#2e6a47;--mm-rule:#cbddbd;
@@ -39,8 +34,6 @@
   --nt-tint:#ffe3bb;--nt-cap:#ffdaa3;--nt-haze:#fff6e4;
   --nt-land:url('./nature-warm.svg');
   --nt-detail:url('./nature-cottage.svg');--nt-anchor:94%;
-  --cap-light:radial-gradient(circle at right 23px top 23px,#fff6 20px,#fff3 21px 31px,transparent 32px),
-    linear-gradient(112deg,transparent 35%,var(--nt-light));
 }
 .mm-workspace[data-nature] {
   &:not(.is-node-graph) {background:linear-gradient(125deg,var(--mm-soft),var(--nt-tint))}
@@ -65,6 +58,12 @@
   & .mm-inline :is(input,select) {border-color:var(--mm-accent)}
   & .mm-inline ::selection {background:var(--nt-tint);color:var(--mm-ink)}
   & :is(.mm-head,.mm-navigation) :focus-visible {outline-color:var(--mm-accent)}
+}
+.mm-workspace[data-flat] {
+  &:not(.is-node-graph) {background:var(--mm-soft)}
+  & .mm-head {background:var(--mm-paper)}
+  & .mm-logo, & .mm-head .mm-cta {background:var(--mm-accent);box-shadow:none}
+  & .mm-tabs button[aria-current] {background:var(--mm-soft)}
 }
 @media(max-width:590px) {
   .mm-workspace[data-nature] .mm-insight {background:var(--mm-paper)}
@@ -93,6 +92,9 @@
   & :is(input,select,button):focus-visible {outline-color:var(--mm-accent)}
   & :is(.mm-statistics,.mm-planning) {background:transparent}
   & :is(.mm-statistics footer,.plan-after) {text-shadow:0 0 3px white,0 0 6px white}
+}
+.mm-stage[data-flat] {
+  background:var(--mm-paper);box-shadow:none;
 }
 @container(max-width:650px) {
   .mm-stage[data-nature] .mm-caption {margin-inline:10px;gap:6px;padding:10px 0 7px}

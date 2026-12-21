@@ -1,5 +1,5 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import { isMiami, isNature } from './chart-palettes.ts';
+import { isFlatPalette, isMiami } from './chart-palettes.ts';
 import { skyGradientStops } from './miami-paint.tsx';
 import { PetHead } from './pet-shapes.tsx';
 import {EdgeLabelLayout} from './edge-label.ts';
@@ -86,7 +86,8 @@ function strokes(ctx:PlotInput,points:Point[],columns:Map<string,Point[]>,area:B
  * continue through every joint, including gaps in a series. */
 function seriesPaint(ctx:PlotInput,points:Point[],bottom:number){
   const paints=new Map<string,string>();
-  if(!isMiami(ctx.view.palette)&&!isNature(ctx.view.palette)&&ctx.view.palette!=='pets')return {paints,wash:null};
+  const {palette}=ctx.view;
+  if(!palette||isFlatPalette(palette))return {paints,wash:null};
   const groups=partition(points,p=>p.series);
   const wash=<g pointerEvents="none" aria-hidden="true">{Array.from(groups,([key,line],i)=>{
     if(line.length<2)return null;

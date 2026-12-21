@@ -112,7 +112,12 @@ export function applyRows(doc:DocumentModel, id:string, changes:RowChange[]) {
 /** Validate and propagate in isolation. No draft escapes on error. A known-good
  * history entry can reuse unaffected datasets without running unrelated schedules. */
 export function transact(doc:DocumentModel, action:Mutation, incremental=false):DocumentModel {
-  const draft=structuredClone(doc);
+  // Runtime URLs can be several MB in a portable file. Copy their arrays,
+  // share the immutable strings across undo frames and retain isolation.
+  const draft:DocumentModel={...structuredClone({...doc,resources:undefined,images:undefined}),
+    resources:{scripts:[...doc.resources.scripts],css:[...doc.resources.css]}};
+  if(doc.images)draft.images={...doc.images};
+  else delete draft.images;
   action(draft);
   validateDocument(draft);
   const affected=new Set<string>();
@@ -213,7 +218,9 @@ export class DocumentHistory {
     }
   }
   private commit(next:DocumentModel,remember:boolean) {
-    if (JSON.stringify(next)===JSON.stringify(this.current)) return false;
+    const equal=(a:string[],b:string[])=>a.length===b.length&&a.every((s,i)=>s===b[i]);
+    if(equal(next.resources.scripts,this.current.resources.scripts)&&equal(next.resources.css,this.current.resources.css)&&
+      JSON.stringify({...next,resources:undefined})===JSON.stringify({...this.current,resources:undefined}))return false;
     if (remember) {
       this.past.push(this.current);
       if (this.past.length>100) this.past.shift();

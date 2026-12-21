@@ -40,8 +40,8 @@ export interface PlotInput extends ChartProps {
   editable:(id?:string) => boolean;
 }
 
-export const swatch = (view: ChartView, n:number) => {
-  const colors = chartPalettes[view.palette ?? 'ocean'].colors;
+export const swatch = (view: ChartView & {seriesColors?:readonly string[]}, n:number) => {
+  const colors = view.seriesColors ?? chartPalettes[view.palette ?? 'ocean'].colors;
   return colors[n] ?? 'hsl(' + ((n*137.508)%360) + (view.palette==='miami-night'?' 100% 59%)':' 53% 44%)');
 };
 
@@ -56,13 +56,13 @@ export function markIdsColor(view:ChartView,ids:string[],fallback:string) {
 }
 
 /** Pick a contrasting label when users tint a filled object. */
-export function labelInk(color:string) {
+export function labelInk(color:string,dark='#101822') {
   if(!/^#[\da-f]{6}$/i.test(color))return '#fff';
   const [r,g,b]=[1,3,5].map(i=>{
     const c=parseInt(color.slice(i,i+2),16)/255;
     return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
   });
-  return .2126*r+.7152*g+.0722*b>.18?'#101822':'#fff';
+  return .2126*r+.7152*g+.0722*b>.18?dark:'#fff';
 }
 
 /** Freeze the chart's measurement scale through pointer capture to avoid zooming under the cursor. */

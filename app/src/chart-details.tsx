@@ -10,7 +10,7 @@ import {clamp} from './statistics-geometry.ts';
 import './chart-details.css';
 
 export interface ChartDetail {view:string;ids:string[];anchor:Element}
-interface Props {chart:ChartProps;detail:ChartDetail|null;base:string|null;onClose:()=>void}
+interface Props {images?:Record<string,string>;chart:ChartProps;detail:ChartDetail|null;base:string|null;onClose:()=>void}
 
 /** Names and bin membership can change while the card is open. Reacquire the
  * mark by stable source ID, never by text, index, or an incident relation. */
@@ -102,7 +102,7 @@ function fixedTotal(chart:ChartProps,row:DataRow) {
   return {field,changes:group&&allocation(stack,group,field,view.editPolicy)};
 }
 
-function Card({chart,detail,base,onClose,rows}:Props&{detail:ChartDetail;rows:DataRow[]}) {
+function Card({chart,detail,base,images,onClose,rows}:Props&{detail:ChartDetail;rows:DataRow[]}) {
   const [page,setPage]=useState(0);
   const index=Math.min(page,rows.length-1),row=rows[index];
   const {ref:panel,hold}=usePosition(detail,row.id);
@@ -152,7 +152,7 @@ function Card({chart,detail,base,onClose,rows}:Props&{detail:ChartDetail;rows:Da
   };
   const prose=(f:Field,kind:string)=>!text(f)&&!writable(f)?null:
     <div className={'field '+kind} {...action(f)}>
-      {text(f)?<Preview source={text(f)} base={base} hideImages={false}/>:<span className="mm-detail-empty">添加{f.name}</span>}
+      {text(f)?<Preview images={images} source={text(f)} base={base} hideImages={false}/>:<span className="mm-detail-empty">添加{f.name}</span>}
     </div>;
   return <article className="mm-chart-details node expanded" ref={panel}
       aria-label="展开详情" data-detail-row={row.id} data-detail-count={rows.length}>

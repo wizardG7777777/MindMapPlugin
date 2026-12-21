@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { checkSource } from '../src/check-source.ts';
 import { bindFile } from './bind-file.ts';
 import { chartFile, createChart, requireHTML, type Chart } from './chart-file.ts';
-import { editorDirectory, editorResources } from './runtime.ts';
+import {boundEditor} from './resource-store.ts';
 import { upgradeCopy } from './upgrade-copy.ts';
 
 /** Run this in the browser's host environment, independently from the launcher.
@@ -35,8 +35,8 @@ async function openChart(input:string, view=false) {
     const file=chartFile(input);
     return {mode:'view' as const,url:pathToFileURL(file.path).href,close:()=>{}};
   }
-  editorResources(input);
-  const binding=await bindFile(input,'http',editorDirectory);
+  const resources=chartFile(input).read().chart.resources;
+  const binding=await bindFile(input,'http',boundEditor(resources));
   return {mode:'edit' as const,...binding};
 }
 

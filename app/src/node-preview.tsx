@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import Markdown from 'react-markdown';
+import Markdown,{defaultUrlTransform} from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
@@ -10,8 +10,9 @@ function ImagePreview({ src, alt }: { src?: string; alt?: string }) {
   useEffect(() => setFailed(false), [src]);
   return failed || !src ? <span className="image-warning">{imageWarning}</span> : <img src={src} alt={alt ?? ''} onError={() => setFailed(true)} />;
 }
-export function Preview({ source, hideImages, base }: { source: string; hideImages: boolean; base: string | null }) {
+export function Preview({ source, hideImages, base, images }: { images?:Record<string,string>; source: string; hideImages: boolean; base: string | null }) {
   return <Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}
+    urlTransform={(url,key)=>key==='src'&&images&&Object.hasOwn(images,url)?images[url]:defaultUrlTransform(url)}
     components={{ img: ({ src, alt }) => {
       if (hideImages) return null;
       let resolved: string | undefined;

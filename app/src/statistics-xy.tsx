@@ -235,7 +235,7 @@ export function cartesian(ctx: PlotInput): Plot {
             stroke={paint.enabled||pets?'var(--mi-divider,#fff)':undefined} strokeWidth={paint.enabled||pets?Math.min(h*.16,stacked?2.5:1):undefined}/>
           {pets&&<PetBar index={pet} prefix={ctx.prefix} x={frame.left} y={Math.min(origin,b)}
             width={barWidth} height={h} radius={radius} label={stackLabel} fill={fill} inset={value<0||stacked&&slot!==topSlot}/>}
-          {paint.enabled&&!stacked&&h>16&&barWidth>12&&<path pointerEvents="none" aria-hidden="true"
+          {paint.enabled&&!paint.flat&&!stacked&&h>16&&barWidth>12&&<path pointerEvents="none" aria-hidden="true"
             d={'M '+(frame.left+5)+' '+(b+(value<0?-6:6))+' h '+(barWidth-10)} stroke={view.palette==='miami-night'?fill:'#ffffffaa'} strokeWidth="2" strokeLinecap="round"/>}
           {!drag&&<rect x={frame.left} y={b-5} width={barWidth} height={10} fill="transparent"/>}
           {show&&<text data-st-value="" x={labelX} y={b+(value<0?24:pets?-19:-16)} textAnchor="middle">{text}</text>}

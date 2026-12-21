@@ -26,9 +26,11 @@ export const natureThemes = {
 export type NaturePalette = keyof typeof natureThemes;
 export const isNature = (value?:ChartPalette):value is NaturePalette =>
   value!==undefined && Object.hasOwn(natureThemes,value);
+// One rendering choice for SVG marks, HTML cards, legends and workspace chrome.
+export const isFlatPalette = (value?:ChartPalette) =>
+  value==='sky'||value==='ocean'||value==='warm';
 
-export const paletteFor = (view:{kind:string;palette?:ChartPalette}):ChartPalette =>
-  view.palette ?? (view.kind==='nodeGraph'?'sky':'ocean');
+export const defaultPalette:ChartPalette='ocean';
 
 // The legend and the cells must share the same stops.
 export const neonHeatStops=['#200e40','#52129e','#8a20dc','#d314bd','#ff2874','#ff7a15','#ffeb29'] as const;

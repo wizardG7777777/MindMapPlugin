@@ -53,6 +53,7 @@ function editorResources(script: string): Graph['resources'] {
 /** Reopening from another directory must not depend on the download location.
  * A file input hides the parent directory, so never borrow the previous chart's image base. */
 export function prepareCopy(model: Pick<Graph, 'resources' | 'assetBase'>, base: string | null, runtime?: string) {
+  if(model.resources.scripts[0]?.startsWith('data:'))return;
   if (runtime !== undefined || !base) {
     model.resources = editorResources(runtime ?? '');
   } else {

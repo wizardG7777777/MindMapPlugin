@@ -4,6 +4,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import {selectedTheme,setDatasetTheme,bundledThemes,retainUsedThemes} from '../src/theme-pack.ts';
+import {DocumentHistory} from '../src/document-engine.ts';
+import {alternativeView,duplicateView,removeView} from '../src/visual-actions.ts';
 import { checkSource } from '../src/check-source.ts';
 import { reviewData, subset } from '../scripts/review-data.ts';
 import { parseGraph, RELEASE, serializeGraph } from '../src/model.ts';
@@ -45,21 +48,66 @@ test('strict v3 accepts independent observations at coincident positions, no car
   assert.throws(()=>toGraph(model), /节点关系图/);
 });
 
-test('the four landscape themes round-trip on every kind and only legacy node defaults migrate', async () => {
+test('legacy palettes round trip untouched and upgrades consolidate them by dataset', async () => {
   const doc=await reviewData();
   for(const palette of ['sky','ocean','forest','warm'] as const){
     for(const v of doc.views)v.palette=palette;
-    assert.deepEqual(parseDocument(serializeDocument(doc),{upgrade:true}),doc);
+    assert.deepEqual(parseDocument(serializeDocument(doc)),doc);
+    const copy=parseDocument(serializeDocument(doc),{upgrade:true});
+    assert.ok(copy.views.every(v=>selectedTheme(copy,v).id===palette&&!v.palette));
   }
   for(const v of doc.views)v.palette='ocean';
   const html=serializeDocument(doc).replaceAll('runtime/'+RELEASE+'/', 'runtime/1.0.0-alpha.64/');
   assert.equal(serializeDocument(parseDocument(html)),html);
   const upgraded=parseDocument(html,{upgrade:true});
   assert.ok(upgraded.views.some(v=>v.kind==='nodeGraph'));
-  for(const v of upgraded.views)assert.equal(v.palette,v.kind==='nodeGraph'?'sky':'ocean');
+  for(const v of upgraded.views)assert.equal(selectedTheme(upgraded,v).id,v.dataset==='cards'?'sky':'ocean');
 });
 
-test('Miami and pet views round-trip independently and keep object-specific colors', () => {
+test('one dataset theme covers comparisons, new views and undo without editing source data', async()=>{
+  const doc=await reviewData();
+  const group=doc.views.filter(v=>v.dataset==='cards');
+  group[1].compare=group[2].id;
+  group[2].colors={design:'#010203'};
+  assert.deepEqual(new Set(group.map(v=>selectedTheme(doc,v).id)),new Set(['ocean']));
+  const history=new DocumentHistory(doc);
+  const pack=bundledThemes.find(t=>t.id==='forest')!;
+  history.apply(d=>setDatasetTheme(d,'cards',pack));
+  const themed=history.current;
+  assert.deepEqual(themed.datasetThemes,{cards:'forest@1.0.0'});
+  assert.deepEqual(themed.datasets,doc.datasets);
+  assert.deepEqual(themed.views,doc.views);
+  assert.deepEqual(themed.relations,doc.relations);
+  for(const v of themed.views)assert.equal(selectedTheme(themed,v).id,v.dataset==='cards'?'forest':'ocean');
+  assert.ok(history.undo());
+  assert.deepEqual(history.current,doc);
+  const copy=parseDocument(serializeDocument(themed));
+  duplicateView(copy);
+  alternativeView(copy,'pie');
+  removeView(copy);
+  assert.ok(copy.views.filter(v=>v.dataset==='cards').every(v=>selectedTheme(copy,v).id==='forest'));
+  assert.deepEqual(subset(copy,'homes').datasetThemes,{});
+  const invalidKeys:Record<string,string>[]=[{bad:'forest@1.0.0'},{cards:'absent@1.0.0'}];
+  for(const datasetThemes of invalidKeys)assert.throws(()=>validateDocument({...doc,datasetThemes}),/主题/);
+});
+
+test('legacy conflicts resolve once in document order and keep versioned imported themes when exported',()=>{
+  const doc=housing();
+  const custom={...bundledThemes[0],id:'spring',name:'春日',version:'2.3.1'};
+  doc.themes=[custom];
+  doc.views.push({...doc.views[0],id:'first',theme:'spring@2.3.1',palette:'sky'},
+    {...doc.views[0],id:'second',palette:'miami-night'});
+  doc.active='second';
+  const source=serializeDocument(doc);
+  assert.deepEqual(parseDocument(source),doc);
+  const copy=parseDocument(source,{upgrade:true});
+  assert.deepEqual(copy.datasetThemes,{sales:'spring@2.3.1'});
+  assert.ok(copy.views.every(v=>!v.theme&&!v.palette&&selectedTheme(copy,v).id==='spring'));
+  retainUsedThemes(copy);
+  assert.deepEqual(parseDocument(serializeDocument(copy)).themes,[custom]);
+});
+
+test('legacy Miami and pet metadata round-trip independently and keep object-specific colors', () => {
   const model=housing();
   model.views.push({...model.views[0],id:'day',palette:'miami-day',colors:{a:'#a34587'}});
   model.views.push({...model.views[0],id:'night',palette:'miami-night',colors:{b:'#d28b45'}});

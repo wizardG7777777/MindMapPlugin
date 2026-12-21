@@ -221,10 +221,10 @@ export function points(ctx:PlotInput):Plot {
           <circle cx={a} cy={b} r={r+2/zoom} fill="var(--mi-divider,white)" stroke={dot.fill} strokeWidth={1/zoom}/>
         </g>}
         <circle className="st-dot" cx={a} cy={b} r={r} fill={sky?sky.fill(dot.fill,!!view.colors?.[row.id]):dot.fill}
-          style={sky&&bubble&&!grouped&&dots.length<=100?{color:dot.fill,filter:night?'drop-shadow(0 0 4px currentColor)':'drop-shadow(0 2px 2px var(--nt-shadow,#22556b2b))'}:undefined}
-          stroke={pets?undefined:grouped||zoom>1?'var(--mm-paper)':bubble&&sky?'color-mix(in srgb, '+dot.fill+' 55%, white)':undefined}
+          style={sky&&!sky.flat&&bubble&&!grouped&&dots.length<=100?{color:dot.fill,filter:night?'drop-shadow(0 0 4px currentColor)':'drop-shadow(0 2px 2px var(--nt-shadow,#22556b2b))'}:undefined}
+          stroke={pets?undefined:grouped||zoom>1?'var(--mm-paper)':bubble&&sky&&!sky.flat?'color-mix(in srgb, '+dot.fill+' 55%, white)':undefined}
           strokeWidth={grouped||zoom>1?1.6/zoom:sky&&bubble?1.6:undefined}
-          fillOpacity={pets ? 0 : bubble ? (night ? .96 : sky&&!view.colors?.[row.id] ? .91 : .71) : .91} data-chart-node={row.id}/>
+          fillOpacity={pets ? 0 : sky?.flat ? 1 : bubble ? (night ? .96 : sky&&!view.colors?.[row.id] ? .91 : .71) : .91} data-chart-node={row.id}/>
         {dot.pet!==undefined&&r>0&&<PetHead x={a} y={b} size={r*2} index={dot.pet} color={dot.fill}/>}
         {sheen&&r>0&&!view.colors?.[row.id]&&<g pointerEvents="none" aria-hidden="true">
           <circle cx={a} cy={b} r={r} fill={'url(#'+sheen+')'}/>

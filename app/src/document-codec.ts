@@ -1,4 +1,6 @@
 import { parse, type DefaultTreeAdapterMap } from 'parse5';
+import {embedded,validEmbedded} from './portable.ts';
+import {checkTheme,themeKey,themeByKey,upgradeThemes} from './theme-pack.ts';
 import { isChartPalette } from './chart-palettes.ts';
 import { DOCUMENT_FORMAT, NODE_GRAPH_NAME, graphLayouts, viewKinds, type Calculation, type ChartView, type DocumentModel, type Field, type NodeGraphLayout, type LineLayout, type Relation } from './document.ts';
 import { numeric, newRow } from './document-defaults.ts';
@@ -123,9 +125,16 @@ export function validateDocument(doc: DocumentModel): void {
   check(object(doc) && doc.format === DOCUMENT_FORMAT && typeof doc.title === 'string' && typeof doc.lang === 'string' &&
     strings(doc.classes) && doc.classes.includes('map') && doc.classes.every(id), '文档格式、标题、语言或样式引用无效。');
   check(object(doc.resources) && strings(doc.resources.css) && strings(doc.resources.scripts), '缺少运行资源引用。');
+  if(doc.themes!==undefined) {
+    check(Array.isArray(doc.themes)&&new Set(doc.themes.map(t=>themeKey(checkTheme(t)))).size===doc.themes.length,'主题列表无效或重复。');
+  }
+  if(doc.images!==undefined)check(object(doc.images)&&Object.values(doc.images).every(v=>
+    typeof v==='string' && /^data:image\/(png|jpeg|gif|webp|avif);base64,[A-Za-z0-9+/]+=*$/.test(v)),'内嵌图片无效。');
   if (doc.assetBase !== undefined) check(typeof doc.assetBase === 'string' && URL.canParse(doc.assetBase) &&
     ['file:', 'http:', 'https:'].includes(new URL(doc.assetBase).protocol), '文档资源基址无效。');
   const sets = indexById(doc.datasets, '数据集');
+  if(doc.datasetThemes!==undefined)check(object(doc.datasetThemes)&&Object.entries(doc.datasetThemes).every(
+    ([id,key])=>sets.has(id)&&typeof key==='string'&&!!themeByKey(doc,key)),'数据集主题缺失或引用无效。');
   const views = indexById(doc.views, '视图');
   check(views.has(doc.active), '需要至少一个视图及有效的当前视图标识。');
   const rows = new Map(doc.datasets.map(set => [set.id, indexById(set.rows, set.id + ' 记录')]));
@@ -207,6 +216,7 @@ export function validateDocument(doc: DocumentModel): void {
       (v.editPolicy === undefined || ['direct','positive','negative','adjacent','proportional','readonly'].includes(v.editPolicy)) &&
       (v.schedule === undefined || ['manual','check','auto'].includes(v.schedule)) &&
       (v.palette === undefined || isChartPalette(v.palette)) &&
+      (v.theme === undefined || typeof v.theme==='string' && doc.themes?.find(t=>themeKey(t)===v.theme)?.base===v.palette && !!v.palette) &&
       (v.bins === undefined || Number.isInteger(v.bins) && v.bins > 0 && v.bins <= 512) &&
       (v.sizeReference === undefined || v.kind==='bubble' && number(v.sizeReference) && v.sizeReference>0) &&
       optional(v.editable, isBool) && optional(v.overlay, isBool) && optional(v.semantic, isText) &&
@@ -237,7 +247,7 @@ const payloadId = 'mindmap-data';
 export function isDocumentSource(source: string): boolean {
   // Check actual tags. Words inside notes or a card title are not format identifiers.
   if (!source.includes(DOCUMENT_FORMAT) && !source.includes(payloadId) && !source.includes('&#')) return false;
-  const root = elements(parse(source))[0];
+  const root = elements(parse(source.replace(/data:text\/(?:javascript|css);base64,[a-zA-Z0-9+/=]+#/g,'data:#')))[0];
   const head = elements(root).find(el => el.tagName === 'head');
   return !!head && elements(head).some(el => el.tagName === 'meta' && attr(el, 'name') === 'format' && attr(el, 'content') === DOCUMENT_FORMAT);
 }
@@ -246,6 +256,10 @@ function runtime(resources: Graph['resources']) {
   const current=DOCUMENT_RELEASES.find(release=>resources.scripts[0]?.endsWith('runtime/'+release+'/app.js'))??RELEASE;
   for (const [urls, ext] of [[resources.css, 'css'], [resources.scripts, 'js']] as const) {
     const url = urls[0];
+    if(embedded(resources)) {
+      check(urls.length===1 && validEmbedded(url,current,ext),'独立 HTML 的编辑器或样式无效。');
+      continue;
+    }
     const suffix = 'runtime/' + current + '/app.' + ext;
     const base = 'file:///workspace/';
     check(urls.length === 1 && (url === suffix || url.endsWith('/' + suffix)) &&
@@ -309,7 +323,19 @@ function readPayload(source: string) {
 }
 
 export function parseDocument(source: string, options:{upgrade?:boolean}={}): DocumentModel {
-  const doc = parse(source, { sourceCodeLocationInfo: true, onParseError: e => { throw new Error('HTML 行 ' + e.startLine + ' · ' + e.code); } });
+  // Avoid millions of tokenizer operations on each standalone open. Replace
+  // only canonical quoted base64 attributes and restore them before validation.
+  const refs=new Map<string,string>();
+  const compact=source.includes('data:text/javascript;base64,')?source.replace(
+    /(?:src|href)="(data:text\/(?:javascript|css);base64,[a-zA-Z0-9+/=]+#\/runtime\/[a-zA-Z0-9.-]+\/app\.(?:css|js))"/g,
+    (attribute:string,uri:string)=>{
+      const marker='mindmap-embedded-'+refs.size;
+      if(refs.size>=2||source.includes(marker))return attribute;
+      refs.set(marker,uri);
+      return attribute.replace(uri,marker);
+    }):source;
+  const restore=(url='')=>refs.get(url)??url;
+  const doc = parse(compact, { sourceCodeLocationInfo: true, onParseError: e => { throw new Error('HTML 行 ' + e.startLine + ' · ' + e.code); } });
   const only = (node: Tree, tag: string) => {
     const list = elements(node).filter(el => el.tagName === tag);
     check(list.length === 1, '文档需要唯一的 ' + tag + ' 元素。');
@@ -344,7 +370,7 @@ export function parseDocument(source: string, options:{upgrade?:boolean}={}): Do
   const result: DocumentModel = {
     ...payload, format: DOCUMENT_FORMAT, title: rawText(title), lang: attr(root,'lang'),
     classes: (attr(section,'class') ?? '').split(/\s+/).filter(Boolean),
-    resources: {css: [attr(style,'href') ?? ''], scripts: [attr(app,'src') ?? '']},
+    resources: {css: [restore(attr(style,'href'))], scripts: [restore(attr(app,'src'))]},
   };
   validateDocument(result);
   const release=runtime(result.resources);
@@ -353,6 +379,7 @@ export function parseDocument(source: string, options:{upgrade?:boolean}={}): Do
   if(options.upgrade&&LEGACY_PALETTE_RELEASES.includes(release)){
     for(const v of result.views)if(v.kind==='nodeGraph'&&v.palette==='ocean')v.palette='sky';
   }
+  if(options.upgrade)upgradeThemes(result);
   if(options.upgrade||!LEGACY_GRAPH_VIEW_RELEASES.includes(release)){
     const datasets=new Map(result.datasets.map(d=>[d.id,d]));
     for(const v of previous){
@@ -424,7 +451,8 @@ export function toGraph(doc: DocumentModel, viewId = doc.active, legacy = false)
     const line = Object.hasOwn(lines,id) ? lines[id] : {kind:'bezier' as const};
     node.edges.push({...line, id, target, label, ...(!legacy ? {direction} : {})});
   }
-  return structuredClone(graph);
+  return {...structuredClone({...graph,resources:undefined}),
+    resources:{scripts:[...graph.resources.scripts],css:[...graph.resources.css]}};
 }
 
 /** Manual port constraints belong to endpoints. Swap them on reversal, clear only a replaced endpoint on reconnection. */

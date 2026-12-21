@@ -4,7 +4,8 @@ import { pathToFileURL } from 'node:url';
 import { FORMAT, RELEASE, parseGraph, serializeGraph } from '../src/model.ts';
 import { fromGraph, isDocumentSource, parseDocument, serializeDocument } from '../src/document-codec.ts';
 
-import { editorResources } from './runtime.ts';
+import { deploy, references, listThemes } from './resource-store.ts';
+import {includeThemes} from '../src/theme-pack.ts';
 
 /** Migration is a new file, never a change to a running binding or its shared resources. */
 export async function upgradeCopy(input: string, output: string, toV3 = false) {
@@ -15,7 +16,8 @@ export async function upgradeCopy(input: string, output: string, toV3 = false) {
     const document=parseDocument(original,{upgrade:true});
     if(!toV3 || document.resources.scripts[0].endsWith('runtime/'+RELEASE+'/app.js'))
       throw Error('已是多视图文档。旧版多视图可用 --v3 创建新版副本。');
-    document.resources=editorResources(output);
+    document.resources=references(deploy());
+    includeThemes(document,listThemes());
     if (base) document.assetBase??=base;
     await writeFile(output,serializeDocument(document),{flag:'wx'});
     return;
@@ -23,13 +25,15 @@ export async function upgradeCopy(input: string, output: string, toV3 = false) {
   const { graph, diagnostics } = parseGraph(original, false);
   if (!graph || diagnostics.length) throw new Error('请先修复原图。' + diagnostics.map(d => d.message).join(' '));
   if (graph.format && !toV3) throw new Error('已是新版文件。升级到多视图文档请指定 --v3。');
-  graph.resources = editorResources(output);
+  graph.resources = references(deploy());
   if (base) graph.assetBase ??= base;
   if (!toV3) {
     graph.format = FORMAT;
     for (const node of graph.nodes) for (const edge of node.edges) edge.direction = 'directed';
   }
-  await writeFile(output, toV3 ? serializeDocument(fromGraph(graph)) : serializeGraph(graph), { flag: 'wx' });
+  const doc=toV3?fromGraph(graph):undefined;
+  if(doc)includeThemes(doc,listThemes());
+  await writeFile(output, doc ? serializeDocument(doc) : serializeGraph(graph), { flag: 'wx' });
 }
 
 if (process.argv[1] && /[\\/]upgrade-copy\.(ts|mjs)$/.test(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href) {

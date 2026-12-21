@@ -112,11 +112,11 @@ function ToolMenu({ extra, enabled, label, heading, context, selected, options, 
     </div>;
 }
 
-export function Toolbar({ direction, onDirection, enabled, saveLocked, download, contextMenuOpen = false, selectedShape, selectedLine, drawingLine, onShape, onLine, onOpen, onSave }: {
+export function Toolbar({ direction, onDirection, enabled, saveLocked, download, contextMenuOpen = false, selectedShape, selectedLine, drawingLine, onShape, onLine, onOpen, onSave, onExport }: {
   download?: boolean;
   direction?: DirectionOptions; onDirection(choice: DirectionChoice): void;
   enabled: boolean; saveLocked?:boolean; contextMenuOpen?: boolean; selectedShape?: Shape; selectedLine?: Edge['kind']; drawingLine?: { kind: Edge['kind']; hasStart: boolean };
-  onShape: (shape: Shape) => void; onLine: (kind: Edge['kind']) => void; onOpen: () => void; onSave: () => void;
+  onShape: (shape: Shape) => void; onLine: (kind: Edge['kind']) => void; onOpen: () => void; onSave: () => void; onExport?: () => void;
 }) {
   const [menu, dispatch] = useReducer(toolbarMenuState, { tool: null, mode: 'closed' });
   useEffect(() => { if (contextMenuOpen && menu.tool) dispatch({ tool: menu.tool, event: 'dismiss' }); }, [contextMenuOpen, menu.tool]);
@@ -128,6 +128,9 @@ export function Toolbar({ direction, onDirection, enabled, saveLocked, download,
     <button className="tool-button" aria-label="保存" title={download?'下载 HTML 副本（Ctrl+S），不会自动写回原文件':undefined} onClick={onSave} disabled={!enabled||saveLocked}>
       <svg viewBox="0 0 28 28" aria-hidden="true"><path d={download?'M14 3v15m-6-6 6 6 6-6M4 17v7h20v-7':'M5 3h16l4 4v18H3V3Zm3 0v8h12V3M8 25V16h12v9'} /></svg><span>{download?'下载保存':'保存'}</span>
     </button>
+    {onExport&&<button className="tool-button" aria-label="导出独立 HTML" title="导出独立 HTML" onClick={onExport} disabled={!enabled}>
+      <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3v15m-6-6 6 6 6-6M4 17v7h20v-7"/></svg><span>导出</span>
+    </button>}
     <div className="tool-divider" />
     <ToolMenu enabled={enabled && !contextMenuOpen} label="节点" heading="节点形状" context={selectedShape ? '更改选中节点' : '新增节点'}
       selected={selectedShape} icon={<ShapeIcon shape={selectedShape ?? 'round-rect'} />}

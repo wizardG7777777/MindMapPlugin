@@ -1,5 +1,5 @@
 import React from 'react';
-import { isMiami, isNature } from './chart-palettes.ts';
+import { isFlatPalette, isMiami, isNature } from './chart-palettes.ts';
 import type { ChartProps, InlineRequest } from './document.ts';
 import { layoutNetwork, type Position } from './planning-layout.ts';
 import { network, sankey, type Flow } from './planning.ts';
@@ -155,8 +155,8 @@ export function flowBands({props,width,height,prefix}:FlowProps) {
         const color=markIdsColor(props.view,ids,colors.get(b.from)!);
         const manual=ids.every(id=>props.view.colors?.[id]===color);
         const to=(explicit?props.view.colors?.[b.to]:undefined)??colors.get(b.to)!;
-        const stops=!manual&&(nature?flowStops(color,to):skyGradientStops(props.view,color));
-        const gradient=(miami||pets||nature)&&!manual;
+        const gradient=!manual&&!isFlatPalette(props.view.palette)&&(miami||pets||nature);
+        const stops=gradient&&(nature?flowStops(color,to):skyGradientStops(props.view,color));
         return <g key={b.id} data-flow={b.id}
           {...selectable(props,'sankey',b.ids,label,anchor=>editFlow(props,b,anchor,label,explicit?'label':'weight'),b)}>
           <title>{label}{b.binding&&'relation' in b.binding&&props.view.editable?' · 双击编辑说明，Tab 切换权重':''}</title>
@@ -305,6 +305,8 @@ export function flowNetwork({props,width,height,prefix}:FlowProps) {
         const {x,y}=points.get(k)!,node=vertices.get(k)!, color=colorOf(k);
         const manual=node.ids.every(id=>props.view.colors?.[id]===color);
         const ink=nature&&!manual?'var(--mm-ink)':labelInk(color);
+        const fill=paint.flat&&!manual
+          ? 'color-mix(in srgb, '+color+' 23%, white)' : paint.fill(color,manual);
         return <g key={k} data-participant={k} data-chart-node={explicit?k:undefined} {...selectable(props,'participant',node.ids,node.name,anchor=>{
           if (!node.binding) return props.onSelect(node.ids,node.name);
           inlineRow(props,node.binding.row,node.binding.field,anchor,node.name);
@@ -316,7 +318,7 @@ export function flowNetwork({props,width,height,prefix}:FlowProps) {
             <rect x={x-28} y={y+12} width={56} height={18} rx={8} fill="#fff8e9" stroke={color}/>
             <text data-plan-part="label" x={x} y={y+26} textAnchor="middle" className="plan-token">{truncate(node.name,55)}</text>
             <PetFeet x={x} y={y+11} width={42} index={colorIndex.get(k)!}/>
-          </>:<circle cx={x} cy={y} r={29} stroke={nature?color:undefined} fill={paint.fill(color,manual)}/>}
+          </>:<circle cx={x} cy={y} r={29} stroke={nature?color:undefined} fill={fill}/>}
           {!pets&&([...node.name].length>3 ?
             <text data-plan-part="label" style={{fill:ink}} x={x} y={y-3} textAnchor="middle" className="plan-token">
               <tspan x={x}>{[...node.name].slice(0,2).join('')}</tspan>

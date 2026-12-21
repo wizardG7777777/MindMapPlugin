@@ -123,3 +123,37 @@
     stroke:var(--p-text);stroke-width:1.5
   }
 }
+
+/* In flat themes, lightness distinguishes completed work from the
+   remaining interval, while dashed outlines distinguish conflicts. */
+.mm-stage[data-flat] .mm-planning {
+  & :is(.plan-line,.plan-after) {text-shadow:none}
+  & [data-participant] circle {filter:none}
+  & .plan-toggle button[aria-pressed=true] {box-shadow:none}
+  & :is(.plan-toggle,.plan-calendar) {box-shadow:none;outline:1px solid var(--p-rule);outline-offset:-1px}
+  & .plan-calendar {background:white}
+  & .plan-task [data-handle=move] {box-shadow:none;outline-offset:-1px}
+  & .plan-task [data-handle=move]:not(:focus-visible) {outline:1px solid var(--bar)}
+  & .plan-task:not([data-warning=true]) [data-handle=move]:has(.plan-done) {
+    background:color-mix(in srgb,var(--bar) 18%,white)
+  }
+  & .plan-task:not([data-warning=true]) .plan-done {background:var(--bar)}
+  & .plan-task:not([data-warning=true]) [data-handle]::after {background:var(--dark)}
+  & .plan-task[data-warning=true] :is([data-handle=move],.plan-done) {background-image:none}
+  & .plan-task[data-warning=true] [data-handle=move]:not(:focus-visible) {outline:2px dashed #762d10}
+  & .plan-task [data-plan-field] {background:white;color:var(--p-text);border-radius:4px;padding:0 4px}
+
+  & .plan-board section:not([data-over=true]) {
+    background:color-mix(in srgb,var(--lane) 9%,white);
+    box-shadow:none;outline:1px solid color-mix(in srgb,var(--lane) 30%,white);outline-offset:-1px
+  }
+  & :is(.plan-tree,.plan-board) button {background:white;box-shadow:none}
+  & .plan-tree button[data-root=true] {background:color-mix(in srgb,var(--coat) 21%,white)}
+  & .plan-tiles button {
+    background:color-mix(in srgb,var(--tile) 36%,white);
+    box-shadow:none;outline:2px solid var(--mm-paper);outline-offset:-2px
+  }
+  & :is(.plan-tree,.plan-board,.plan-tiles) button:is(:hover,:focus-visible,[aria-pressed=true]) {
+    box-shadow:none;outline:2px solid var(--p-active);outline-offset:-2px
+  }
+}

@@ -5,7 +5,7 @@ import { activateCard, inlineRow } from './planning-inline.ts';
 import { RelationWire } from './planning-wire.tsx';
 import { ChartRelationControls } from './chart-relations.tsx';
 import {labelInk, swatch} from './statistics-plot.tsx';
-import {isNature} from './chart-palettes.ts';
+import {isFlatPalette,isNature} from './chart-palettes.ts';
 import {skyBackground} from './miami-paint.tsx';
 import {PetEars, PetFeatures, PetFeet} from './pet-shapes.tsx';
 import { isoDay, type ScheduledTask } from './planning-schedule.ts';
@@ -199,6 +199,8 @@ export function Gantt({props,plan,width}: {props:ChartProps;plan:Plan;width:numb
           <div key={day} className="plan-tick" style={{left:px(day)}}>{px(last)-px(day)<30?'':shortDate(day)}</div>)}
         <svg className="plan-wires" width="100%" height="100%">
           <defs><marker id={marker} markerHeight="6" markerWidth="6" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="context-stroke"/></marker></defs>
+          {isFlatPalette(view.palette)&&<path aria-hidden="true" stroke="var(--p-rule)"
+            d={tasks.map((_,i)=>'M0 '+(header+i*rowHeight-.5)+'H'+(begin+plot+14)).join('')}/>}
           {links.map(({id,from,to})=>{
             const a=index.get(from)!, b=index.get(to)!;
             const conflict=!manual&&shown[a].start+shown[a].days>shown[b].start;

@@ -27,7 +27,9 @@ import { changeDirection, undoDirection, type DirectionChange, type DirectionCho
 import { AutomaticPorts, graphWithAutomaticPorts, connectionGeometry, type PortSnapshot } from './automatic-ports.ts';
 import { shapeLayoutStyle } from './shape-layout.ts';
 import { EdgeCrossings, edgeColor, natureEdgeColor, nightEdgeColor, petEdgeColor } from './edge-crossings.ts';
-import { isNature, paletteFor } from './chart-palettes.ts';
+import { browserResources, embedded, embedImages, imageSources, base64, imageType } from './portable.ts';
+import { themeStyle,selectedTheme,retainUsedThemes } from './theme-pack.ts';
+import { isFlatPalette, isNature } from './chart-palettes.ts';
 import { bezierLayout } from './bezier-routing.ts';
 import { changeEdgeLabel, EdgeLabelLayout } from './edge-label.ts';
 import { EdgeEndpoints, type EndpointPreview } from './edge-endpoints.tsx';
@@ -297,7 +299,8 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     if (s.book && last && !s.frames.has(last) &&
         !['selection','view','navigate','float','expand'].includes(last.kind)) {
       if(s.frames.size>=100)s.frames.delete(s.frames.keys().next().value!);
-      s.frames.set(last,structuredClone({...model,zoom:viewRef.current.scale}));
+      s.frames.set(last,{...structuredClone({...model,resources:undefined,zoom:viewRef.current.scale}),
+        resources:{scripts:[...model.resources.scripts],css:[...model.resources.css]}});
     }
     const { width, height } = host.getBoundingClientRect();
     const lastFit = fittedViewport.current;
@@ -1007,7 +1010,45 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       setWarnings([]); projectDocument();
     }
   };
-  const save = async (copy=false) => {
+  const exportHTML = async () => {
+    const s=state.current;
+    if(s.busy||!s.book&&!s.graph)return;
+    try{
+      if(s.book&&!prepareDocument())return;
+      const doc=s.book?parseDocument(serializeDocument(s.book.current),{upgrade:true}):fromGraph(captureGraph());
+      const name=(s.importedName??s.session?.handle.name??decodeURIComponent(new URL(initialBase).pathname.split('/').pop()||'思维导图.html'))
+        .replace(/\.html?$/i,'-独立.html');
+      const missing=imageSources(doc).filter(url=>!doc.images?.[url]);
+      // A file: page has no general read permission. Only attach files the
+      // user explicitly chooses, never fetch a path taken from Markdown.
+      const selected=new Map<string,File>();
+      if(missing.length){
+        const names=missing.map(url=>decodeURIComponent(new URL(url,'file:///').pathname.split('/').pop()??''));
+        if(new Set(names).size!==names.length)throw Error('图片重名，请使用 CLI 导出独立 HTML。');
+        if(!window.confirm('请在下一步选择这些图片以便离线显示。\n'+names.join('\n')))return;
+        const input=document.createElement('input');
+        input.type='file';input.multiple=true;input.accept='image/png,image/jpeg,image/webp,image/gif,image/avif';
+        const files=await new Promise<File[]|null>(resolve=>{
+          input.onchange=()=>resolve(Array.from(input.files??[]));
+          input.oncancel=()=>resolve(null);
+          input.click();
+        });
+        if(!files)return;
+        for(const file of files)selected.set(file.name,file);
+      }
+      await embedImages(doc,async url=>{
+        const name=decodeURIComponent(new URL(url,'file:///').pathname.split('/').pop()??'');
+        const file=selected.get(name);
+        if(!file)throw Error('缺少图片 '+name);
+        return 'data:'+imageType(name)+';base64,'+base64(new Uint8Array(await file.arrayBuffer()));
+      });
+      retainUsedThemes(doc);
+      doc.resources=await browserResources();
+      downloadHTML(name,serializeDocument(doc));
+      setDownloadNotice('已请求下载 '+name+'，原文件保持不变。');
+    }catch(error){warn(errorText(error));}
+  };
+  const save = async (copy=false,downloadCopy=false) => {
     if (state.current.busy || (!state.current.graph && !state.current.book)) return;
     if(state.current.bindingIssue && !copy && !(await retryBinding()))return;
     closeMenu(); updateConnection(null);
@@ -1019,15 +1060,16 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     state.current.busy = true;
     if (book) render();
     const { importedName, bindingIssue } = state.current;
-    const picker = window.showSaveFilePicker;
-    const base = importedName ? null : bindingIssue ? bindingIssue.handle?.originalURL ?? null : initialBase;
-    const runtime = importedName || !picker || !base ? runtimeScript : undefined;
+    const picker = downloadCopy?undefined:window.showSaveFilePicker;
+    const base = importedName ? null : bindingIssue ? bindingIssue.handle?.originalURL ?? null :
+      copy&&state.current.session?state.current.base:initialBase;
+    const runtime = importedName || !picker || !base || copy&&state.current.session ? runtimeScript : undefined;
     const source = () => {
       if (book) {
         const snapshot=savingGraph && captureGraph();
         const doc=snapshot?transact(book.current,recordGraph(snapshot,state.current.history.some(movedNodes)),true)
           :structuredClone(book.current);
-        if (!session) prepareCopy(doc, base, runtime);
+        if (!session && !embedded(doc.resources)) prepareCopy(doc, base, runtime);
         return serializeDocument(doc);
       }
       const graph = captureGraph();
@@ -1341,10 +1383,13 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const book=state.current.book;
   const currentView=book&&activeView(book.current);
   const colors=currentView?.colors;
-  const graphPalette=graph&&currentView ? paletteFor(currentView) : undefined;
+  const graphTheme=graph&&currentView&&book?selectedTheme(book.current,currentView):undefined;
+  const graphPalette=graphTheme?.base;
   const nature=isNature(graphPalette);
   const pets=graphPalette==='pets';
-  const edgeInk=nature ? (index:number)=>natureEdgeColor(graphPalette,index)
+  const edgeInk=graphTheme&&(graphTheme.id!==graphTheme.base||graphTheme.version!=='1.0.0')
+    ? (index:number)=>graphTheme.colors[index]??edgeColor(index)
+    : nature ? (index:number)=>natureEdgeColor(graphPalette,index)
     : pets?petEdgeColor:graphPalette==='miami-night'?nightEdgeColor:edgeColor;
   const gridSize=pets||nature?Math.max(18,24*view.scale):24*view.scale;
   const reading=!!book&&state.current.reading;
@@ -1378,14 +1423,16 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
         if(state.current.graph)projectDocument();
         else render();
       }}
+      onCopy={()=>void save(true,true)} onExport={()=>void exportHTML()}
       onSave={()=>void save()} onOpen={()=>void open()} onLinkOriginal={linkOriginal} busy={state.current.busy}
       canUndo={book.canUndo || !!state.current.history.length} manuallyMoved={state.current.history.some(movedNodes)}
       onUndo={()=>{if(state.current.graph)window.dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true}));else undoDocument()}}
       error={warnings.at(-1)} onError={message=>setWarnings(message?[message]:[])} temporary={temporary} download={download}
       bindingIssue={issue?.reason} />}
-    <div className={book ? 'mm-node-graph' : undefined} data-palette={graphPalette} data-nature={nature||undefined}
+    <div className={book ? 'mm-node-graph' : undefined} data-palette={graphPalette} style={themeStyle(graphTheme)} data-nature={nature||undefined}
+      data-flat={isFlatPalette(graphPalette)||undefined}
       data-reading={reading||undefined} hidden={!!book && !graph}>
-    <Toolbar contextMenuOpen={!!menu} enabled={!!graph && !state.current.busy} saveLocked={locked} download={download} selectedShape={graph?.nodes.find(n => n.id === focus)?.shape}
+    <Toolbar onExport={book?undefined:()=>void exportHTML()} contextMenuOpen={!!menu} enabled={!!graph && !state.current.busy} saveLocked={locked} download={download} selectedShape={graph?.nodes.find(n => n.id === focus)?.shape}
       direction={directionOptions(selectedEdgeId)} onDirection={chooseDirection}
       selectedLine={selectedLine} drawingLine={connection ? { kind: connection.kind, hasStart: !!connection.start } : undefined}
       onOpen={() => void open()} onSave={() => void save()} onShape={chooseShape} onLine={chooseLine} />
@@ -1487,7 +1534,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
                 const pasted = truncate(event.clipboardData.getData('text/plain'), LIMITS[field] - length(before + after));
                 edit(node.id, field, before + pasted + after);
                 requestAnimationFrame(() => input.setSelectionRange(before.length + pasted.length, before.length + pasted.length));
-              }} /> : <Preview source={node[field]} hideImages={field === 'title' && !isExpanded} base={state.current.base} />}
+              }} /> : <Preview images={book?.current.images} source={node[field]} hideImages={field === 'title' && !isExpanded} base={state.current.base} />}
           </div>;
           const shaped = !isExpanded && ['diamond', 'parallelogram', 'circle'].includes(node.shape);
           const footprint = expandedFootprints.current.get(node.id);
@@ -1514,7 +1561,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
             }}>
             <div className="node-sizing" aria-hidden="true">
               {(['title', 'card', ...(isExpanded && node.notes ? ['notes'] : [])] as Field[]).map(field => <div key={field} className={`field ${field}`}>
-                <Preview source={node[field]} hideImages={field === 'title' && !isExpanded} base={state.current.base} />
+                <Preview images={book?.current.images} source={node[field]} hideImages={field === 'title' && !isExpanded} base={state.current.base} />
               </div>)}
             </div>
             {shaped && <NodeOutline shape={node.shape} />}

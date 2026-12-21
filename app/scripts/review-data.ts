@@ -117,6 +117,7 @@ export async function reviewData():Promise<DocumentModel> {
 export function subset(doc:DocumentModel,id:string):DocumentModel {
   const copy=structuredClone(doc);
   copy.datasets=copy.datasets.filter(d=>d.id===id);
+  if(copy.datasetThemes)copy.datasetThemes=Object.fromEntries(Object.entries(copy.datasetThemes).filter(([key])=>key===id));
   copy.relations=copy.relations.filter(r=>r.dataset===id);
   copy.views=copy.views.filter(v=>v.dataset===id);
   copy.calculations=copy.calculations?.filter(c=>c.dataset===id);

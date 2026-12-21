@@ -19,7 +19,10 @@ import type {BindingIssue} from './binding-recovery.ts';
 import { StatisticsChart } from './statistics.tsx';
 import { PlanningChart } from './planning.tsx';
 import './workspace.css';
-import { chartPalettes, isChartPalette, isMiami, isNature, paletteFor } from './chart-palettes.ts';
+import {isFlatPalette,isMiami,isNature} from './chart-palettes.ts';
+import {setDatasetTheme,selectedTheme,themeStyle} from './theme-pack.ts';
+import {ThemeMenu} from './theme-menu.tsx';
+import {embedded} from './portable.ts';
 import { NatureIcon } from './nature-icon.tsx';
 import './nature.css';
 import './nature-graph.css';
@@ -34,7 +37,7 @@ import './pets.css';
 interface WorkspaceProps {
   manuallyMoved:boolean; base:string|null;
   doc:DocumentModel; apply:Apply; reading:boolean; onReading:(next:boolean)=>void;
-  onSave():void; onOpen():void; onLinkOriginal?():void; onUndo():void; canUndo:boolean;
+  onSave():void; onExport():void; onCopy():void; onOpen():void; onLinkOriginal?():void; onUndo():void; canUndo:boolean;
   error?:string; onError:(message:string)=>void; temporary:boolean; download:boolean; busy:boolean;
   bindingIssue?:BindingIssue['reason'];
 }
@@ -68,8 +71,19 @@ const canEdit=(v:ChartView)=>v.editable && v.editPolicy!=='readonly';
 const connectionMode=(v:ChartView)=>v.kind==='line'&&v.encoding.series?'both':chartTools(v).link;
 const planning=['gantt','hierarchy','network','sankey','treemap','kanban'];
 
-export function Workspace({doc,apply,onSave,onOpen,onLinkOriginal,onUndo,canUndo,error,onError,temporary,download,busy,reading,onReading,bindingIssue,manuallyMoved,base}:WorkspaceProps) {
+export function Workspace({doc,apply,onSave,onExport,onCopy,onOpen,onLinkOriginal,onUndo,canUndo,error,onError,temporary,download,busy,reading,onReading,bindingIssue,manuallyMoved,base}:WorkspaceProps) {
   const view=activeView(doc);
+  const filePanel=useRef<HTMLDetailsElement>(null);
+
+  const pack=selectedTheme(doc,view);
+  const runtime=doc.resources.scripts[0]?.match(/runtime\/([^/]+)\/app\.js$/)?.[1];
+  useEffect(()=>{
+    const close=(e:Event)=>{const el=filePanel.current;if(el&&!el.contains(e.target as Node))el.open=false};
+    const escape=(e:KeyboardEvent)=>{if(e.key==='Escape'&&filePanel.current)filePanel.current.open=false};
+    document.addEventListener('pointerdown',close);
+    document.addEventListener('keydown',escape);
+    return ()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',escape)};
+  },[]);
   const [selection,setSelection]=useState<Selection|null>(null);
   const [run,setRun]=useState<EditRun|null>(null);
   const [link,setLink]=useState<LinkStart|null>(null);
@@ -89,9 +103,9 @@ export function Workspace({doc,apply,onSave,onOpen,onLinkOriginal,onUndo,canUndo
   const projection=useMemo(()=>viewData(doc,view),[doc,view]);
   const data=projection.dataset;
   // Resolve defaults for rendering without writing them into untouched documents.
-  const renderViews=useMemo(()=>new Map(doc.views.map(v=>[v.id,
-    {...v,palette:paletteFor(v),editable:reading?false:v.editable}])),[doc,reading]);
-  const palette=paletteFor(view);
+  const palette=pack.base;
+  const renderViews=useMemo(()=>new Map(doc.views.filter(v=>v.dataset===data.id).map(v=>[v.id,
+    {...v,palette,seriesColors:pack.colors,editable:reading?false:v.editable}])),[doc,data.id,pack,reading,palette]);
   const nodeGraph=view.kind==='nodeGraph';
   const mode=manuallyMoved?'free':view.layout?.mode??'free';
   const visibleViews=doc.views.filter(v=>v.dataset===data.id);
@@ -386,7 +400,6 @@ export function Workspace({doc,apply,onSave,onOpen,onLinkOriginal,onUndo,canUndo
       if(action==='duplicate')duplicateView(d);
       if(action==='remove')removeView(d);
       if(action==='arrange')arrangeNodeGraph(d,v,param);
-      if(action==='palette'&&isChartPalette(param))v.palette=param;
       if(action==='policy')v.editPolicy=param as ChartView['editPolicy'];
     });
     if(ok)clear();
@@ -449,9 +462,9 @@ export function Workspace({doc,apply,onSave,onOpen,onLinkOriginal,onUndo,canUndo
     };
     const Chart=planning.includes(v.kind)?PlanningChart:StatisticsChart;
     const filter=v.filter, values=filter?Array.from(new Set(data.rows.map(r=>r.values[filter.field]??null))):[];
-    return <section key={v.id} className="mm-stage" data-figure={v.id} data-palette={rendered.palette}
-      data-nature={isNature(rendered.palette)||undefined} aria-label={v.name}>
-      {v.palette==='pets'&&<PetRoom/>}
+    return <section key={v.id} className="mm-stage" data-figure={v.id} data-palette={rendered.palette} style={themeStyle(pack)}
+      data-nature={isNature(rendered.palette)||undefined} data-flat={isFlatPalette(rendered.palette)||undefined} aria-label={v.name}>
+      {palette==='pets'&&<PetRoom/>}
       <div className="mm-caption">
         <h1>{reading?v.name:<button className="mm-title" title="点击修改图表标题" onClick={e=>rename(e.currentTarget,v)}>{v.name}</button>}</h1>
         {v.name!==names[v.kind]&&<span>{names[v.kind]}</span>}
@@ -470,21 +483,21 @@ export function Workspace({doc,apply,onSave,onOpen,onLinkOriginal,onUndo,canUndo
         </select>}
         {!reading&&!primary&&<button onClick={()=>{clear();setView(view.id,{compare:undefined})}}>关闭对照</button>}
         {isNature(rendered.palette)&&<span className="nature-theme">
-          <NatureIcon palette={rendered.palette}/>{chartPalettes[rendered.palette].name}
+          <NatureIcon palette={rendered.palette}/>{pack.name}
         </span>}
-        {v.palette==='pets'&&<span className="pet-theme"><PetBadge index={0} size={25}/><PetBadge index={1} size={25}/>{chartPalettes.pets.name}</span>}
-        {isMiami(v.palette)&&<span className="mm-miami-mode">
+        {palette==='pets'&&<span className="pet-theme"><PetBadge index={0} size={25}/><PetBadge index={1} size={25}/>{pack.name}</span>}
+        {isMiami(palette)&&<span className="mm-miami-mode">
           <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
-            {v.palette==='miami-night'?<path fill="currentColor" d="M21.8 14.3A10 10 0 0 1 9.7 2.2a10 10 0 1 0 12.1 12.1Z"/>:<>
+            {palette==='miami-night'?<path fill="currentColor" d="M21.8 14.3A10 10 0 0 1 9.7 2.2a10 10 0 1 0 12.1 12.1Z"/>:<>
             <circle cx="12" cy="12" r="6" fill="currentColor"/>
             <path d="M12 1v2M12 21v2M1 12h2M21 12h2M4 4l1.5 1.5M18.5 18.5 20 20M4 20l1.5-1.5M18.5 5.5 20 4"
               stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
             </>}
-          </svg>{chartPalettes[v.palette].name}
+          </svg>{pack.name}
         </span>}
       </div>
       <div className="mm-chart"><Chart {...chartProps}/>
-        <ChartDetails chart={chartProps} detail={detail} base={base} onClose={()=>setDetail(null)}/>
+        <ChartDetails images={doc.images} chart={chartProps} detail={detail} base={base} onClose={()=>setDetail(null)}/>
       </div>
     </section>;
   }
@@ -494,7 +507,7 @@ export function Workspace({doc,apply,onSave,onOpen,onLinkOriginal,onUndo,canUndo
   const shortcut=current?'Delete '+(current.kind==='node'?'跨图删除':'删除')+noun(target,current)+' · ':'';
   const status=info || (reading?'点选图形查看 · 当前为阅读模式':run?shortcut+run.label+(run.request.tab?'　Tab 下一项 · Esc 取消':'　Enter 确认 · Esc 取消'):'');
   return <div ref={root} className={'mm-workspace'+(nodeGraph?' is-node-graph':'')+(reading?' is-reading':'')} aria-busy={busy}
-    data-palette={palette} data-nature={isNature(palette)||undefined}
+    data-palette={palette} style={themeStyle(pack)} data-nature={isNature(palette)||undefined} data-flat={isFlatPalette(palette)||undefined}
     onContextMenu={e=>{
       if(nodeGraph||reading||busy||!(e.target instanceof Element))return;
       const found=hit(e.target);
@@ -508,9 +521,22 @@ export function Workspace({doc,apply,onSave,onOpen,onLinkOriginal,onUndo,canUndo
       if(e.target instanceof Element && e.target.matches('.mm-chart,.mm-stage,.mm-views,.st-plot,.st-axis line,figure,.mm-caption,.plan-scroll,.st-chart'))clear();
     }}>
     <header className="mm-head">
-      <div className="mm-logo" title={doc.title+' · '+chartPalettes[palette].name}>
-        {isNature(palette)?<NatureIcon palette={palette}/>:view.palette==='pets'?<PetBadge index={0} size={32}/>:<Icon name="book"/>}
-      </div>
+      <details className="mm-file" ref={filePanel}>
+        <summary aria-label="文件" title="文件与导出">
+          <div className="mm-logo">
+            {isNature(palette)?<NatureIcon palette={palette}/>:palette==='pets'?<PetBadge index={0} size={32}/>:<Icon name="book"/>}
+          </div><b>文件</b>
+        </summary>
+        <div className="mm-file-panel" onClick={()=>{if(filePanel.current)filePanel.current.open=false}}>
+          <strong>{doc.title}</strong>
+          <small>{embedded(doc.resources)?'独立 HTML':'外部资源'} · {doc.format}</small>
+          <small>运行资源 {runtime}</small>
+          <small>{pack.name} · {pack.version}</small>
+          <button onClick={onOpen} disabled={busy}>打开…</button>
+          <button onClick={onCopy} disabled={busy||reading}>下载副本</button>
+          <button onClick={onExport} disabled={busy}><Icon name="download"/>导出独立 HTML</button>
+        </div>
+      </details>
       <select aria-label="切换页面" value={data.id} onChange={e=>changeView(doc.views.find(v=>v.dataset===e.target.value)!.id)}>
         {doc.datasets.filter(d=>doc.views.some(v=>v.dataset===d.id)).map(d=><option key={d.id} value={d.id}>{d.name}</option>)}
       </select>
@@ -531,6 +557,10 @@ export function Workspace({doc,apply,onSave,onOpen,onLinkOriginal,onUndo,canUndo
           </optgroup>
           <optgroup label="新建独立页面">{viewKinds.map(k=><option key={k} value={'chart:'+k}>{names[k]}</option>)}</optgroup>
         </Menu>
+        <ThemeMenu key={data.id} dataset={data.name} count={visibleViews.length} current={pack}
+          packs={doc.themes} busy={busy} choose={theme=>{
+            if(apply(d=>setDatasetTheme(d,data.id,theme)))clear();
+          }}/>
         <Menu title="格式" icon="format" value={nodeGraph?'arrange:'+mode:''} act={cmd=>{
           if(cmd==='rename'){const el=root.current?.querySelector('.mm-head select');if(el)rename(el,view,true)}
           else act(cmd);
@@ -538,9 +568,6 @@ export function Workspace({doc,apply,onSave,onOpen,onLinkOriginal,onUndo,canUndo
           {nodeGraph&&<optgroup label="排版方式">
             {Object.entries(graphLayouts).map(([id,label])=><option key={id} value={'arrange:'+id}>{label}</option>)}
           </optgroup>}
-          <optgroup label="配色">
-            {Object.entries(chartPalettes).map(([id,p])=><option key={id} value={'palette:'+id}>{p.name}</option>)}
-          </optgroup>
           {target.kind==='balance'&&<optgroup label="调整差额"><option value="policy:positive">只改{target.positive}</option><option value="policy:negative">只改{target.negative}</option></optgroup>}
           {['pie','stacked'].includes(target.kind)&&<optgroup label="拖动分界时"><option value="policy:direct">直接调整</option><option value="policy:adjacent">保持总额，相邻分摊</option><option value="policy:proportional">保持总额，按比例分摊</option></optgroup>}
           {rel && drawing && <optgroup label="连线">

@@ -7,6 +7,10 @@
   color:var(--mm-ink);
 
   &[data-palette=sky] {--card-rim:var(--nt-cap)}
+  &[data-flat] {
+    & .node-outline {filter:none}
+    & :is(.node:not(.expanded),.expand,.toolbar,.node-submenu,.zoom-control,.navigation-tools > button,.graph-search) {box-shadow:none}
+  }
 
   & .node {
     --cap:var(--nt-cap);

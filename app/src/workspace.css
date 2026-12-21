@@ -23,6 +23,21 @@
 .mm-head select {font-weight:650;max-width:min(32vw,320px);border:none;padding:4px 2px;background:transparent}
 .mm-logo {border-radius:9px;background:var(--mm-accent);color:white;width:30px;height:30px;display:grid;place-items:center}
 .mm-spacer {flex:1}
+.mm-head:has(.mm-file[open]) {z-index:30}
+.mm-file {position:relative;flex:none}
+.mm-file summary {display:flex;align-items:center;gap:5px;cursor:pointer;list-style:none}
+.mm-file summary::-webkit-details-marker {display:none}
+.mm-file summary::after {content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-1px) rotate(45deg)}
+.mm-file summary b {font-size:13px}
+.mm-file-panel {position:absolute;left:0;top:calc(100% + 8px);width:min(244px,90vw);max-height:calc(100vh - 66px);overflow:auto;padding:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;
+  color:#20394a;background:white;border-radius:12px;border:1px solid #dae4ec;box-shadow:0 10px 30px #16334524}
+.mm-file-panel strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mm-file-panel small {color:#53697c}
+.mm-file-panel small:last-of-type {border-bottom:1px solid #e2e8ef;padding-bottom:9px;margin-bottom:4px}
+.mm-workspace .mm-head .mm-file-panel button {justify-content:flex-start;padding:8px;border:0;color:#20394a;background:white}
+.mm-workspace .mm-head .mm-file-panel button:hover {background:#edf5f7}
+@media(min-width:781px){.mm-workspace .mm-insight {left:208px}}
+@media(max-width:410px){.mm-head>select[aria-label="切换页面"]{max-width:18vw}}
 .mm-head button,.mm-caption button,.mm-tabs button,.mm-message button {
   display:inline-flex;gap:6px;align-items:center;justify-content:center;
   border-radius:7px;padding:7px 11px;color:var(--mm-ink);font-size:13px;white-space:nowrap;background:transparent;

@@ -1,5 +1,9 @@
 # 验证记录
 
+- 数据集主题 · `1.0.0-alpha.70` · [单元测试](../app/test/document-codec.test.ts)覆盖同一数据集统一选用主题、旧版冲突处理、复制和新增视图、导出、撤销及无效引用。[浏览器回归](../app/test/browser/workspace.mjs)从顶部“主题”切换七套内置风格，检查菜单只显示主题名称和勾选状态，核对对照图和节点关系图同步、其他数据集隔离、保存重开及“格式”菜单无配色入口。运行 `npm run test:workspace` 可复测。
+
+- [运行资源、主题与独立 HTML](persistent-runtime/README.md) · `1.0.0-alpha.68` · 安装、升级、卸载、旧图迁移、离线编辑及重开。
+
 - [圆角节点退出编辑后残留滚动条](../app/test/browser/node-scroll.mjs) · 在 `1.0.0-alpha.67` 工作区验证
   编辑框的滚动条占用了 15 px，退出编辑后正文被挤到第二行，滚动条因此一直保留。收起的圆角节点改用 `flex-basis: auto` 按内容重新排版，保留原有的 `24rem` 高度上限。
   Edge 复测时，正文可用宽度从 330 px 恢复到 345 px，内容高度从 94 px 恢复到 66 px。长文仍可滚动，缩短后滚动条消失。运行 `npm run test:node-scroll` 验证 Chrome，构建后用 `node app/test/browser/node-scroll.mjs --edge` 或 `--firefox` 复测。

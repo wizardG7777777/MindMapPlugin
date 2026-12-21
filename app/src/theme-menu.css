@@ -1,0 +1,33 @@
+.mm-head:has(.mm-theme-panel) {z-index:30}
+.mm-head .mm-theme {gap:5px;flex-shrink:0}
+.mm-head .mm-theme[aria-expanded=true] {background:var(--mm-soft);border-color:var(--mm-accent)}
+.mm-theme-panel {
+  position:fixed;z-index:1;width:min(230px,calc(100vw - 16px));max-height:calc(100dvh - 62px);overflow:auto;
+  padding:6px;background:var(--mm-paper);border:1px solid var(--mm-rule);border-radius:13px;
+  box-shadow:0 8px 32px #132f4c29;color:var(--mm-ink);
+}
+.mm-theme-scope {display:flex;align-items:baseline;gap:10px;padding:7px 10px 11px;
+  color:var(--mm-muted);font-size:12px;white-space:nowrap}
+.mm-theme-scope strong {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:14px;color:var(--mm-ink)}
+.mm-workspace .mm-head .mm-theme-panel button {
+  width:100%;padding:7px 10px;gap:10px;justify-content:start;border:1px solid transparent;
+  font-size:14px;text-align:left;min-height:34px;outline-offset:-2px;
+}
+.mm-workspace .mm-head .mm-theme-panel button[aria-checked=true] {
+  background:var(--mm-soft);color:var(--mm-accent);font-weight:650;
+}
+.mm-theme-panel button b {flex:1;overflow:hidden;text-overflow:ellipsis;font-weight:inherit}
+@media(min-width:781px){.mm-workspace .mm-insight {right:480px}}
+@media(min-width:591px) and (max-width:780px){.mm-workspace .mm-insight {right:354px}}
+@media(max-width:780px){.mm-head .mm-theme {padding:6px 8px}}
+@media(max-width:520px){.mm-head .mm-theme>svg {display:none}}
+@media(max-width:440px){
+  .mm-head>button[aria-label="打开其他图"] {display:none}
+  .mm-head>select[aria-label="切换页面"] {flex:1;min-width:0}
+  .mm-head .mm-spacer {flex:none}
+}
+@media(max-width:360px){
+  .mm-workspace .mm-head {padding-inline:5px;gap:2px}
+  .mm-head .mm-theme,.mm-head .mm-command,.mm-head .mm-mode,.mm-head button.mm-cta {padding:6px 4px}
+  .mm-head>select[aria-label="切换页面"] {padding-inline:0;max-width:none;font-size:12px}
+}

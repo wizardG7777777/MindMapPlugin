@@ -1,5 +1,6 @@
 // Run via npm run test:package [-- path/to/previously-packed.tgz].
 // Only the npm executable and Node built-ins are required to test an existing tarball.
+import {RELEASE} from '../src/model.ts';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
@@ -13,6 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const manifest=JSON.parse(await readFile(join(root,'package.json'),'utf8'));
 const work=await realpath(await mkdtemp(join(tmpdir(),'mindmap npm-')));
+process.env.MINDMAP_DATA_HOME=join(work,'shared data');
 const win=process.platform==='win32';
 const prefix=join(work,'global');
 const filename='图表 #1.html';
@@ -99,7 +101,7 @@ try {
   const files=(await readdir(installed,{recursive:true,withFileTypes:true})).filter(e=>e.isFile())
     .map(e=>join(e.parentPath,e.name).slice(installed.length+1).replaceAll('\\','/'));
   assert.deepEqual(files.sort(),[...manifest.files,'package.json','README.md'].sort());
-  const runtime=join(installed,'dist','html','runtime',pkg.version);
+  const runtime=join(installed,'dist','html','runtime',RELEASE);
   const assets=JSON.parse(await readFile(join(runtime,'manifest.json'),'utf8'));
   for (const name of ['app.js','app.css']){
     const bytes=await readFile(join(runtime,name));

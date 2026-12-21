@@ -12,6 +12,7 @@ import { launchBrowser, useFirefox } from './launch.mjs';
 const root=fileURLToPath(new URL('../../../dist/html/',import.meta.url));
 const cli=process.env.MINDMAP_TEST_CLI??join(root,'mindmap.mjs');
 const dir=await mkdtemp(join(tmpdir(),'mindmap-interface-'));
+process.env.MINDMAP_DATA_HOME=join(dir,'shared data');
 const file=join(dir,'maps','统一接口 #1.html');
 function run(args,input,expected=0) {
   const child=spawnSync(process.execPath,[cli,...args],{

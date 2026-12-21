@@ -1,3 +1,5 @@
+import {gzipSync} from 'node:zlib';
+import {bundledThemes,tokenNames} from '../src/theme-pack.ts';
 import { build } from 'esbuild';
 import { chmod, mkdir, writeFile, readFile } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
@@ -14,16 +16,33 @@ const output = resolve(root, '../dist/html');
 const runtime = resolve(output, 'runtime', RELEASE);
 const pkg = JSON.parse(await readFile(resolve(root, '../package.json'), 'utf8'));
 const runtimeFiles = ['app.js', 'app.css', 'app.js.LEGAL.txt', 'manifest.json'];
-if (pkg.version !== RELEASE || runtimeFiles.some(name => !pkg.files.includes(`dist/html/runtime/${RELEASE}/${name}`))) {
-  throw Error('请同步 npm 包版本及 files 中的编辑器资源路径。');
+if (runtimeFiles.some(name => !pkg.files.includes(`dist/html/runtime/${RELEASE}/${name}`))) {
+  throw Error('请同步 files 中的编辑器资源路径与运行版本。');
 }
 await mkdir(runtime, { recursive: true });
 await build({ entryPoints: [resolve(root, 'src/app.tsx')], bundle: true, outfile: resolve(runtime, 'app.js'),
   platform: 'browser', format: 'iife', target: ['chrome120', 'firefox140'], minify: true, legalComments: 'linked',
   loader: { '.woff': 'dataurl', '.woff2': 'dataurl', '.ttf': 'dataurl', '.svg': 'dataurl' },
   define: { 'process.env.NODE_ENV': '"production"' } });
+// file: pages cannot reliably fetch their own stylesheet. Carry a compressed
+// copy for offline "export HTML". The portable document omits this extra copy.
+const script=await readFile(resolve(runtime,'app.js'),'utf8');
+const notices=await readFile(resolve(runtime,'app.js.LEGAL.txt'),'utf8');
+const css=gzipSync(await readFile(resolve(runtime,'app.css'))).toString('base64');
+await writeFile(resolve(runtime,'app.js'),'(function mindmapEditor(mindmapStyle){\n'+script+
+  '\n/*'+notices.replaceAll('*/','* /')+'*/\n})/*mindmap-css*/("'+css+'");\n');
+// Ship validated theme parameters separately. The built-in painters remain a
+// fallback for older documents and for offline opening without a catalog.
+const nature=await readFile(resolve(root,'src/nature.css'),'utf8');
+const themes=bundledThemes.map(t=>{
+  const section=nature.split('[data-palette='+t.id+'] {')[1]?.split('}')[0]??'';
+  const tokens=Object.fromEntries([...section.matchAll(/--([a-z-]+):(#[a-f0-9]{6});/gi)]
+    .filter(m=>tokenNames.some(n=>n===m[1])).map(m=>[m[1],m[2]]));
+  return {...t,tokens};
+});
+await writeFile(resolve(output,'themes.json'),JSON.stringify(themes,null,2)+'\n');
 await build({ entryPoints: ['bind-file', 'open-editable', 'mindmap'].map(name => resolve(root, `scripts/${name}.ts`)), bundle: true,
-  outdir: output, outExtension: { '.js': '.mjs' }, platform: 'node', format: 'esm', target: ['node22.18'] });
+  outdir: output, outExtension: { '.js': '.mjs' }, platform: 'node', format: 'esm', target: ['node22.18'], define:{MINDMAP_CLI_VERSION:JSON.stringify(pkg.version)} });
 // npm links the executable directly on macOS and Linux.
 await chmod(resolve(output, 'mindmap.mjs'), 0o755);
 const graph: Graph = {
@@ -45,8 +64,8 @@ for(const set of review.datasets)
 await writeFile(resolve(output,'file-interface.md'),await readFile(resolve(root,'../docs/design/file-interface.md')));
 const packageReadme = await readFile(resolve(root, 'PACKAGE-README.md'), 'utf8');
 await writeFile(resolve(output, 'README.md'), packageReadme.replaceAll('{{RELEASE}}', RELEASE));
-const manifest: Record<string, unknown> = { release: RELEASE, format: DOCUMENT_FORMAT,
-  formats:['mindmap/1',FORMAT,DOCUMENT_FORMAT], transport: 'local relative classic script', files: {} };
+const manifest: Record<string, unknown> = { release: RELEASE, format: DOCUMENT_FORMAT, binding:1,
+  formats:['mindmap/1',FORMAT,DOCUMENT_FORMAT], transport: 'local classic script', files: {} };
 for (const filename of ['app.js', 'app.css']) {
   const bytes = await readFile(resolve(runtime, filename));
   (manifest.files as Record<string, unknown>)[filename] = { bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') };

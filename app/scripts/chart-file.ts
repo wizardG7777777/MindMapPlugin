@@ -7,7 +7,7 @@ import { parseGraph, serializeGraph, FORMAT, LEGACY_FORMAT, type Graph } from '.
 import { fromGraph, isDocumentSource, parseDocument, serializeDocument } from '../src/document-codec.ts';
 import { DOCUMENT_FORMAT, type DocumentModel } from '../src/document.ts';
 import { transact } from '../src/document-engine.ts';
-import { editorResources } from './runtime.ts';
+import {deploy, references, listThemes} from './resource-store.ts';
 
 export type Chart = Graph | DocumentModel;
 const digest = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
@@ -37,7 +37,8 @@ export function starterChart(title:string,resources:Graph['resources']) {
 
 export function createChart(path: string, title=basename(path).replace(/\.html?$/i,'')) {
   requireHTML(path);
-  const doc=starterChart(title,editorResources(path));
+  const doc=starterChart(title,references(deploy()));
+  doc.themes=listThemes();
   writeFileSync(path, checked(doc), {flag:'wx'});
   return chartFile(path).read();
 }

@@ -244,12 +244,55 @@ try{
   await cp(join(root,'maps','studio.html'),html);
   const original=await read();
   const miami=await open();
-  const format=miami.locator('select[aria-label="格式"]');
+  const themes=button(miami,'主题');
+  const choose=async id=>{
+    await themes.click();
+    await miami.locator('[data-theme="'+id+'@1.0.0"]').click();
+  };
+  assert.equal(await miami.locator('[aria-label="格式"] option[value^="palette:"],[aria-label="格式"] option[value="import-theme"]').count(),0);
+  await go(miami,'free');
+  assert.equal(await miami.locator('.mm-node-graph').getAttribute('data-palette'),'ocean');
+  await choose('forest');
+  await go(miami,'cards-bubble');
+  assert.equal(await miami.locator('.mm-stage').first().getAttribute('data-palette'),'forest');
+  await button(miami,'撤销').click();
+  assert.equal(await miami.locator('.mm-stage').first().getAttribute('data-palette'),'ocean');
+  await themes.click();
+  assert.deepEqual(await miami.getByRole('menuitemradio').allTextContents(),
+    ['晴空','碧湖','林间','暖阳','迈阿密 · 白天','迈阿密 · 黑夜','猫狗小窝']);
+  assert.equal(await miami.getByRole('menuitemradio',{checked:true}).innerText(),'碧湖');
+  await miami.keyboard.press('Escape');
+  await miami.locator('.mm-compare').selectOption('cards-pie');
+  await themes.click();
+  const panel=miami.getByRole('menu',{name:'选择数据集主题'});
+  assert.equal(await panel.locator('button').count(),7);
+  assert.equal(await panel.locator('i,[style*="background-color"],input[type="file"],[role="menuitem"]').count(),0);
+  assert.equal(await panel.getByText('导入主题',{exact:false}).count(),0);
+  await panel.getByRole('menuitemradio',{name:'晴空',exact:true}).click();
+  await miami.locator('.mm-stage[data-palette=sky]').nth(1).waitFor();
+  const solid=await miami.locator('.mm-stage[data-palette=sky]').evaluateAll(panes=>panes.map(pane=>{
+    // The background track behind the share uses a CSS variable, not a series color.
+    const marks=pane.querySelectorAll('.st-dot,[data-mark="pie"] > path,[data-mark="legend"] > rect[width="11"],[data-mark="legend"] g > rect[height="4"]');
+    return {
+      kind:pane.querySelector('[data-chart]').dataset.chart,
+      flat:marks.length>0&&[...marks].every(el=>/^#[\da-f]{6}$/i.test(el.getAttribute('fill'))&&
+        getComputedStyle(el).filter==='none'&&getComputedStyle(el).fillOpacity==='1')
+    };
+  }));
+  assert.deepEqual(solid,[{kind:'bubble',flat:true},{kind:'pie',flat:true}]);
+  await go(miami,'free');
+  assert.equal(await miami.locator('.mm-node-graph').getAttribute('data-palette'),'sky');
+  await go(miami,'homes-scatter');
+  assert.equal(await miami.locator('.mm-stage').first().getAttribute('data-palette'),'ocean');
+  await go(miami,'cards-bubble');
+  await button(miami,'撤销').click();
+  await miami.locator('.mm-stage[data-palette=ocean]').nth(1).waitFor();
+  await miami.locator('.mm-compare').selectOption('');
   const samples=new Map(original.views.map(v=>[v.kind,v.id]));
   assert.deepEqual(new Set(samples.keys()),new Set(viewKinds));
   for(const [kind,id] of samples){
     await go(miami,id);
-    await format.selectOption('palette:pets');
+    await choose('pets');
     const pane=miami.locator((kind==='nodeGraph'?'.mm-node-graph':'.mm-stage')+'[data-palette="pets"]').first();
     await pane.locator('.pet-room').waitFor();
     // Exclude the room and heading. A theme with only decorative chrome fails.
@@ -280,76 +323,99 @@ try{
     }
   }
   await go(miami,'cards-bubble');
-  await format.selectOption('palette:pets');
+  await choose('pets');
   await go(miami,'cards-pie');
-  await format.selectOption('palette:pets');
+  await choose('pets');
   await miami.locator('.mm-compare').selectOption('cards-bubble');
   await miami.locator('.mm-stage:nth-child(2) [data-chart="bubble"] [data-pet]').first().waitFor();
-  await format.selectOption('palette:ocean');
-  assert.deepEqual(await miami.locator('.mm-stage').evaluateAll(panes=>panes.map(el=>!!el.querySelector('[data-pet]'))),[false,true]);
+  await choose('ocean');
+  assert.deepEqual(await miami.locator('.mm-stage').evaluateAll(panes=>panes.map(el=>!!el.querySelector('[data-pet]'))),[false,false]);
+  await go(miami,'homes-scatter');
+  assert.equal(await miami.locator('.mm-stage').first().getAttribute('data-palette'),'pets');
+  await go(miami,'cards-pie');
   await miami.locator('.mm-compare').selectOption('');
   const pets=await save(miami,false);
   assert.deepEqual(pets.datasets,original.datasets);
-  assert.equal(pets.views.find(v=>v.id==='cards-bubble').palette,'pets');
-  console.log('Pet marks present inside all views, independent in comparisons and preserved on save.');
+  assert.equal(pets.datasetThemes.cards,'ocean@1.0.0');
+  assert.equal(pets.datasetThemes.homes,'pets@1.0.0');
+  console.log('Pet marks present inside all views, synchronized in comparisons and preserved on save.');
   const landscapes=['sky','ocean','forest','warm'];
   const nodeCaps=new Set(),taskPaints=new Set(),manualPaints=new Set();
   for(const palette of [...landscapes,'miami-day','miami-night'])for(const [kind,id] of samples){
+    const flat=['sky','ocean','warm'].includes(palette);
     await go(miami,id);
-    await format.selectOption('palette:'+palette);
+    await choose(palette);
     const pane=miami.locator((kind==='nodeGraph'?'.mm-node-graph':'.mm-stage')+'[data-palette="'+palette+'"]').first();
     await pane.locator(kind==='nodeGraph'?'.node':'.st-plot,.plan-scroll').first().waitFor();
     assert.equal(await pane.locator('.st-empty,.plan-placeholder').count(),0,kind);
     assert.ok(await pane.locator('[data-mark],.node').count(),kind);
     if(landscapes.includes(palette)){
-      assert.deepEqual(await format.locator('optgroup[label="配色"] option').allTextContents(),
-        ['晴空','碧湖','林间','暖阳','迈阿密 · 白天','迈阿密 · 黑夜','猫狗小窝']);
       const terrain=kind==='nodeGraph'?pane.locator('.canvas'):pane;
       assert.ok(await terrain.evaluate(el=>getComputedStyle(el,'::before').backgroundImage.includes('data:image/svg+xml')));
+      assert.equal(await pane.evaluate(el=>el.hasAttribute('data-flat')),flat,palette+' '+kind);
       if(kind==='nodeGraph'){
-        const cap=await pane.locator('.node:not(.shaped) .node-heading .field.title').first().evaluate(el=>getComputedStyle(el).backgroundColor);
+        const title=pane.locator('.node:not(.shaped) .node-heading .field.title').first();
+        const cap=await title.evaluate(el=>getComputedStyle(el).backgroundColor);
+        if(flat)assert.equal(await title.evaluate(el=>getComputedStyle(el).backgroundImage),'none');
         if(palette==='sky')assert.equal(cap,'rgb(180, 209, 251)');
         nodeCaps.add(cap);
       }
       if(kind==='gantt'){
         const normal=pane.locator('.plan-task[data-critical=false] [data-handle=move]').first();
-        const fill=await normal.evaluate(el=>getComputedStyle(el).backgroundImage);
-        assert.match(fill,/linear-gradient/);
-        taskPaints.add(fill);
+        const taskPaint=async locator=>{
+          const paints=await locator.evaluateAll(bars=>bars.map(el=>{
+            const {backgroundColor,backgroundImage}=getComputedStyle(el);
+            return {color:backgroundColor,image:backgroundImage};
+          }));
+          assert.ok(paints.length);
+          for(const paint of paints){
+            assert.deepEqual(paint,paints[0]);
+            if(flat)assert.equal(paint.image,'none');else assert.match(paint.image,/linear-gradient/);
+          }
+          return flat?paints[0].color:paints[0].image;
+        };
+        taskPaints.add(await taskPaint(normal));
         await pane.locator('[data-schedule=manual]').click();
-        const manual=await pane.locator('.plan-task [data-handle=move]').evaluateAll(bars=>
-          bars.map(el=>getComputedStyle(el).backgroundImage));
-        assert.ok(manual.length&&manual.every(p=>p===manual[0]&&p.includes('linear-gradient')));
-        manualPaints.add(manual[0]);
+        manualPaints.add(await taskPaint(pane.locator('.plan-task [data-handle=move]')));
         await pane.locator('[data-schedule=auto]').click();
       }
       if(kind==='hierarchy'||kind==='kanban'){
         const card=pane.locator(kind==='kanban'?'.plan-board section':'.plan-tree button[data-root=true]').first();
-        assert.match(await card.evaluate(el=>getComputedStyle(el).backgroundImage),/gradient/);
+        const bg=await card.evaluate(el=>getComputedStyle(el).backgroundImage);
+        if(flat)assert.equal(bg,'none');else assert.match(bg,/gradient/);
       }
     }
     assert.ok(await pane.locator('[fill^="url(#"],[stroke^="url(#"]').evaluateAll(items=>items.every(el=>{
       const ref=el.getAttribute('fill')?.startsWith('url(#')?el.getAttribute('fill'):el.getAttribute('stroke');
       return el.closest('svg').querySelector(ref.slice(4,-1));
     })),kind);
-    const sky=['bar','balance','stacked','histogram','bubble','network','scatter','box','pie','line','radar','sankey']
+    if(flat){
+      assert.equal(await pane.locator('svg radialGradient,svg linearGradient').count(),0,palette+' '+kind+' flat marks');
+      if(kind==='pie'||kind==='bubble'){
+        const marks=pane.locator(kind==='pie'?'[data-mark=pie] > path':'.st-dot');
+        assert.ok(await marks.evaluateAll(nodes=>nodes.length>0&&nodes.every(el=>
+          /^#[\da-f]{6}$/i.test(el.getAttribute('fill'))&&getComputedStyle(el).filter==='none'&&getComputedStyle(el).fillOpacity==='1')),
+          palette+' '+kind+' solid colors');
+      }
+    }
+    const usesGradient=!flat&&['bar','balance','stacked','histogram','bubble','network','scatter','box','pie','line','radar','sankey']
       .includes(kind);
     const gradients=await pane.locator('[data-sky]').evaluateAll(nodes=>
       nodes.map(node=>Array.from(node.querySelectorAll('stop'),s=>s.offset.baseVal)));
-    assert.equal(gradients.length>0,sky,kind+' sky gradients');
+    assert.equal(gradients.length>0,usesGradient,palette+' '+kind+' gradients');
     for(const offsets of gradients){
       assert.equal(offsets.length,5);
       assert.equal(offsets[0],0);
       assert.equal(offsets[4],1);
       assert.ok(offsets.every((x,i)=>!i||x>offsets[i-1]));
     }
-    if(kind==='pie'){
+    if(kind==='pie'&&!flat){
       assert.ok(await pane.locator('radialGradient[data-sky][gradientUnits="userSpaceOnUse"]').count());
     }
     if(kind==='line'){
       const refs=await pane.locator('[data-line-edge="segment"] .edge-visible').evaluateAll(paths=>paths.map(p=>p.getAttribute('stroke')));
-      assert.ok(refs.length&&refs.every(s=>s.startsWith('url(#')));
-      assert.ok(new Set(refs).size<refs.length,'segments share a continuous series gradient');
+      assert.ok(refs.length&&refs.every(s=>flat?/^#[\da-f]{6}$/i.test(s):s.startsWith('url(#')));
+      assert.ok(new Set(refs).size<refs.length,'segments share a series color or gradient');
     }
     if(kind==='nodeGraph'&&palette==='miami-night'){
       const bg=await pane.locator('.node:not(.shaped)').first().evaluate(el=>getComputedStyle(el).backgroundColor);
@@ -357,10 +423,11 @@ try{
     }
     if(kind==='treemap'){
       const tile=pane.locator('.plan-tiles button[data-group=false]').first();
-      assert.ok(await tile.evaluate(el=>{
+      assert.equal(await tile.evaluate(el=>{
         const style=getComputedStyle(el);
-        return !!style.getPropertyValue('--tile-sky') && style.backgroundImage.split('linear-gradient(').length===3;
-      }),'leaf gradient visible on '+palette);
+        return style.backgroundImage==='none'?'solid':
+          style.getPropertyValue('--tile-sky') && style.backgroundImage.split('linear-gradient(').length===3?'gradient':'unexpected';
+      }),flat?'solid':'gradient','leaf paint on '+palette);
     }
     if(kind==='heatmap'){
       const contrast=await pane.locator('[data-mark="heatmap"]').evaluateAll(cells=>{
@@ -380,18 +447,25 @@ try{
   assert.equal(taskPaints.size,4);
   assert.equal(manualPaints.size,4);
   await go(miami,'cards-bubble');
-  await format.selectOption('palette:miami-night');
+  await choose('miami-night');
   await go(miami,'cards-pie');
-  await format.selectOption('palette:miami-day');
+  await choose('miami-day');
   await miami.locator('.mi-pie-center').waitFor();
   await miami.locator('.mm-compare').selectOption('cards-bubble');
   assert.deepEqual(await miami.locator('.mm-stage').evaluateAll(panes=>panes.map(el=>
-    getComputedStyle(el).getPropertyValue('--mm-ink').trim())),['#103e4b','#fff5ec']);
-  await format.selectOption('palette:ocean');
+    getComputedStyle(el).getPropertyValue('--mm-ink').trim())),['#103e4b','#103e4b']);
+  await choose('ocean');
   assert.equal(await miami.locator('.mi-pie-center').count(),0);
   const themed=await save(miami,false);
   assert.deepEqual(themed.datasets,original.datasets);
-  assert.equal(themed.views.find(v=>v.kind==='nodeGraph').palette,'miami-night');
+  assert.equal(themed.datasetThemes.cards,'ocean@1.0.0');
+  assert.equal(themed.datasetThemes.homes,'miami-night@1.0.0');
+  await end();
+  const reopenedThemes=await open();
+  await go(reopenedThemes,'free');
+  assert.equal(await reopenedThemes.locator('.mm-node-graph').getAttribute('data-palette'),'ocean');
+  await go(reopenedThemes,'homes-scatter');
+  assert.equal(await reopenedThemes.locator('.mm-stage').first().getAttribute('data-palette'),'miami-night');
   await end();
   await cp(join(root,'maps','studio.html'),html);
   console.log('Four landscape themes and Miami day and night rendered all chart kinds and preserved the data.');

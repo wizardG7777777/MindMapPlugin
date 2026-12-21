@@ -1,6 +1,6 @@
 import React from 'react';
 import type { ChartView } from './document.ts';
-import { chartPalettes, isMiami, isNature, natureThemes, neonHeatStops, petHeatStops } from './chart-palettes.ts';
+import { chartPalettes, isFlatPalette, isMiami, isNature, natureThemes, neonHeatStops, petHeatStops } from './chart-palettes.ts';
 
 // The first three sets use sampled sky colors. The other five adapt those
 // transitions to the remaining series so adjacent sectors stay distinct.
@@ -29,22 +29,14 @@ const daySkies:Record<string,readonly Stop[]>={
   [bay]:[[0,'#bef0ef',6],[.18,'#8bd5e1',12],[.50,'#4e9fbf',20],[.82,'#367ba1',15],[1,'#204c72',6]],
   [hibiscus]:[[0,'#ffe2ed',6],[.18,'#ffbdd8',12],[.50,'#f993b7',20],[.82,'#de749e',15],[1,'#a63d75',6]],
 };
-// Each landscape has its own reflected light. On the secondary series limit
-// that tint to the ends of the ramp so similarly sized categories stay distinct.
-const reflections:Record<keyof typeof natureThemes,readonly [string,string]>={
-  sky:['#a8deff','#54b2f3'],
-  ocean:['#8fe9cc','#3bbcb0'],
-  forest:['#cce57f','#80b950'],
-  warm:['#ffdc7b','#f4933b'],
-};
 function skyStops(view:ChartView,color:string):readonly Stop[]|undefined {
-  if(view.kind==='heatmap')return;
-  if(isNature(view.palette)){
-    const {light,shade}=natureThemes[view.palette];
+  if(view.kind==='heatmap'||isFlatPalette(view.palette))return;
+  if(view.palette==='forest'){
+    const {light,shade}=natureThemes.forest;
     // Network participants need a pale disc under the name, framed by the series hue.
     if(view.kind==='network')return [[0,'#fff',6],[.45,light,12],[.73,light,23],[.91,light,63],[1,color,100]];
-    if(color===chartPalettes[view.palette].colors[0]){
-      const [glint,middle]=reflections[view.palette];
+    if(color===chartPalettes.forest.colors[0]){
+      const glint='#cce57f',middle='#80b950';
       return [[0,glint,6],[.28,middle,10],[.60,middle,59],[.83,color,100],[1,shade,70]];
     }
     return [[0,light,44],[.26,light,68],[.58,color,100],[.85,shade,88],[1,shade,68]];
@@ -98,8 +90,10 @@ export function skyGradientStops(view:ChartView,color:string,mode:'surface'|'str
 export function miamiPaint(view:ChartView,prefix:string,ring?:{cx:number;cy:number;inner:number;radius:number}) {
   const ids=new Map<string,string>();
   const nature=isNature(view.palette), enabled=isMiami(view.palette)||nature,night=view.palette==='miami-night';
+  // Keep the nature layout and editing affordances even for solid marks.
+  const flat=isFlatPalette(view.palette);
   function fill(color:string,manual:boolean) {
-    if(!enabled||manual)return color;
+    if(!enabled||flat||manual)return color;
     let id=ids.get(color);
     if(!id){
       id=prefix+'-paint-'+ids.size;
@@ -130,7 +124,7 @@ export function miamiPaint(view:ChartView,prefix:string,ring?:{cx:number;cy:numb
       </linearGradient>;
     })}</defs>;
   }
-  return {enabled,fill,definitions};
+  return {enabled,flat,fill,definitions};
 }
 
 // Low values merge with the paper. High values are dark by day and luminous at night.

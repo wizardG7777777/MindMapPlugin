@@ -55,3 +55,10 @@
     background:var(--mi-heat);box-shadow:inset 0 0 0 1px var(--mi-track)
   }
 }
+.mm-stage[data-flat] .mm-statistics {
+  --mi-divider:white;
+  & :is(figcaption,footer) {text-shadow:none}
+  & .st-key i {box-shadow:none}
+  & [data-line-edge="segment"] .edge-visible, & .pt-folder-bg {filter:none}
+  & [data-mark="legend"] rect {stroke:none}
+}

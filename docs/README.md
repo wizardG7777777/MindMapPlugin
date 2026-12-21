@@ -1,6 +1,6 @@
 # 文档
 
-## 当前版本 1.0.0-alpha.67
+## 当前版本 1.0.0-alpha.71
 
 [统一文件接口和浏览器接入](design/file-interface.md)
 

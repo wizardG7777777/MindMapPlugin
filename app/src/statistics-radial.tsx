@@ -98,11 +98,11 @@ export function pie(ctx:PlotInput):Plot {
         <PetSlice {...{cx,cy,inner,radius,from,to,color,padding}} index={i}/>
       </g>}
       {leader&&<g pointerEvents="none"><path d={leader} fill="none" stroke={color} strokeWidth={1.5}/></g>}
-      {paint.enabled&&!leader&&<g pointerEvents="none" aria-hidden="true">
+      {paint.enabled&&!paint.flat&&!leader&&<g pointerEvents="none" aria-hidden="true">
         <rect x={slice.x-share.length*4-4} y={slice.y-10} width={share.length*8+8} height={20} rx={10} fill="var(--mi-badge)" fillOpacity=".9"/>
       </g>}
       <text className="st-reverse st-pie-share" data-st-value="" data-inline-avoid=""
-        style={{fill:leader||paint.enabled?'var(--mm-ink)':labelInk(color)}} x={slice.x} y={slice.y+4} textAnchor={slice.anchor}>{share}</text>
+        style={{fill:leader||(paint.enabled&&!paint.flat)?'var(--mm-ink)':labelInk(color,paint.flat?'#000409':undefined)}} x={slice.x} y={slice.y+4} textAnchor={slice.anchor}>{share}</text>
     </>,undefined,undefined,'pie',edit));
     const rowY=legendTop+i*rowStep;
     labels.push(mark('legend-'+g.key,g.rows,label,<>

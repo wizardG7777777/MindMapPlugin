@@ -1,3 +1,4 @@
+import type { ThemePack } from './theme-pack.ts';
 import type { ChartPalette } from './chart-palettes.ts';
 import type { Direction, Edge, Graph, Shape } from './model.ts';
 
@@ -47,7 +48,9 @@ export interface ChartView {
   bins?:number; overlay?:boolean; sizeReference?:number; semantic?:string; editable?:boolean;
   positive?:string; negative?:string; editPolicy?:'direct'|'positive'|'negative'|'adjacent'|'proportional'|'readonly';
   schedule?:'manual'|'check'|'auto'; metrics?:string[];
+  /** Legacy per-view settings. Rendering receives the dataset's resolved palette. */
   palette?:ChartPalette;
+  theme?:string;
   colors?:Record<string,string>;
   /** Left and right edges as fractions of each bar's available horizontal slot. */
   barBounds?:Record<string,[number,number]>;
@@ -60,6 +63,11 @@ export interface DocumentModel {
   resources:Graph['resources']; assetBase?:string;
   datasets:Dataset[]; relations:Relation[]; views:ChartView[]; active:string;
   calculations?: Calculation[];
+  /** Snapshots let a browser offer installed themes without filesystem access. */
+  themes?:ThemePack[];
+  /** Dataset id -> pinned theme key. Presentation is separate from source rows. */
+  datasetThemes?:Record<string,string>;
+  images?:Record<string,string>;
 }
 export interface RowChange { id:string; values:Values }
 /** In-place text editing at a live rendered label. Coordinates stay owned by the chart. */

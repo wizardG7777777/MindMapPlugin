@@ -1,5 +1,4 @@
 import { activeView, sourceData, viewData } from './document-engine.ts';
-import { paletteFor } from './chart-palettes.ts';
 import { copiedEnds } from './object-commands.ts';
 import { hierarchy, taskPlan } from './planning.ts';
 import { adjustLineAnchors } from './document-codec.ts';
@@ -266,7 +265,7 @@ export function alternativeView(doc:DocumentModel,kind:ViewKind) {
   const encoding=alternatives(prev,ds)[kind];
   if(!encoding)throw Error('当前图不支持这种转换。');
   const next:ChartView={id:newId('view'),kind,name:names[kind],encoding,dataset:ds.id,editable:true,
-    filter:prev.filter,exclude:prev.exclude?.slice(),palette:paletteFor(prev)};
+    filter:prev.filter,exclude:prev.exclude?.slice()};
   if(kind==='radar')next.metrics=ds.fields.filter(numeric).map(f=>f.id);
   if(kind==='bubble'||kind==='scatter')next.overlay=doc.relations.some(r=>r.dataset===ds.id);
   doc.views.push(next);doc.active=next.id;
