@@ -1,0 +1,33 @@
+Dil|Demo|Galeri|Tema|Özellikler|Kurulum|Tarayıcı dilini kullan
+Yapay zekâ ajanınız *her şemayı* çizsin|Zihin haritanızı, proje takviminizi, veri analizinizi veya karmaşık ağınızı bir cümleyle anlatın.|Ajanım için kur|Örnekleri gör
+Bir grafik seçin|18 görünüm ve doğrudan düzenlenebilen 19 örnek.|Oynat|Duraklat|Tam ekran|Çık|Sıfırla
+Düzenlenebilir örnek · Değişiklikler yerel|Çevrimdışı çalışmak için Dosya menüsünden bağımsız HTML olarak aktarın. Yenilemek örnekleri sıfırlar.|Açılıyor…|Yüklenemedi. Sayfayı yenileyin.|MindMap düzenleyici|Yerel düzenleyici · Demo
+Sayfa ve grafikler için farklı renkler deneyin|Tema seç|Temayı düzenleme modunda değiştirin.|Yerel belge açık. Dosya menüsünden kaydedin.|Önce düzenlemeyi bitirin veya kaydedin.|Kaydedilmeyen değişiklikler kaybolacak. Devam edilsin mi?|Kendi görünümünüzü düzenliyorsunuz.
+Günlük işler için şemalar|Çevrimdışıyken bile tek dosyada farklı görünümler.
+Kendi sözlerinizle|Fikrinizi anlatın, ajan grafiği seçip çizsin.|Çoklu görünüm|Aynı verileri farklı grafiklerde yan yana inceleyin.|Yapay zekâ ile çalışın|Ajanın çizdiği taslağı doğrudan düzenleyin.
+Çevrimdışı düzenleme|Yerel dosyaları internet olmadan açıp düzenleyin.|Tek dosya paylaşın|Tarayıcıda düzenlenebilen bağımsız HTML gönderin.|Farklı ajanlar|Codex, Claude Code ve diğer ajanlarla çizin.
+Ajanınıza çizmeyi öğretin|Tek komut yeterli. GitHub veya npm hesabı gerekmez.|Ajanım|Diğer · Otomatik|Ajan kursun|Kendim kurayım|Kararlı|Açık beta
+{node} 22.18.0 veya üstünü kurun. İlk indirme {source} üzerinden yapılır. Gerekirse 10 saniyelik süreyi artırın veya paketi aşağıdan indirin.|Bu istemi terminali kullanabilen bir ajana gönderin.|Komutu terminale yapıştırıp çalıştırın.|İstemi kopyala|Komutu kopyala|Kopyalandı|Metin seçildi. Kopyalama kısayolunu kullanın.
+{agent} için MindMap ({channel}) kur. Node.js 22.18.0 veya üstü ile npx bulunduğunu doğrula ve şu komutu çalıştır.|Ağ engelliyse indirilmiş güvenilir paketi ayrı bir klasöre koy ve orada şu komutu çalıştır.|{version} ve {doctor} çalıştır. Sürümün {v} ve mindmap-open becerisinin kurulu olduğunu doğrula.
+Beceriyi yüklemek için ajanı yeniden başlatın.|“MindMap ile bir gezi planı zihin haritası çiz ve aç” demeyi deneyin.|PowerShell betikleri engellerse {cmd} ve {cli} kullanın.|Paketi indir|npm’de gör
+Gökyüzü|Yeşim gölü|Orman|Güneş|Miami · Gündüz|Miami · Gece|Kedi ve köpek
+Zihin haritası|Balon|Gantt|Sankey|Pasta|Radar|Sütun|Gruplu sütun|Yığılmış sütun|Fark|Çizgi|Dağılım|Histogram|Kutu grafiği|Isı haritası|Organizasyon|Kanban|Ağaç haritası|Ağ
+Modern web sayfası|Açık modeller|Ev tadilatı|İkinci dil|Kamp bütçesi|Takım gücü|Haftalık müşteri|Mağazalar|Kazanım|Nakit akışı|Site trafiği|Eğitim süresi|Bekleme|Teslimat|Yoğun saatler|Stüdyo|Sprint işleri|Disk alanı|Dil tercihleri
+Modern bir web sayfasının bölümlerini çiz.|Sekiz açık modelin çıktı fiyatını ve akıl yürütmesini karşılaştır. Alan toplam parametreyi göstersin.|Ölçümden teslimata kadar haftalık tadilat planı yap.|Örnek ankette ana dili öğrenilmek istenen dile bağla.|Kamp giderlerinin payını göster.|İki takımı altı beceride karşılaştır.|Kafe bu hafta en çok hangi gün doluydu?|İki mağazanın çeyreklik siparişlerini karşılaştır.|Organik ve reklam kaynaklı yeni kullanıcıları aylık göster.|Aylık gelir, gider ve farkı göster.|İki sitenin yedi günlük ziyaretlerini çiz.|Çalışma saatleriyle sınav puanını karşılaştır.|Beklemeyi beşer dakikalık gruplara ayır.|Üç bölgenin teslimat süresini ve dağılımını karşılaştır.|Oyuncuları gün ve saate göre göster.|Stüdyo ekiplerinin yapısını çiz.|İşleri durumlarına göre ayır.|Dosya türüne göre disk kullanımını göster.|Aynı örnek anketteki dil tercihlerini ağ olarak çiz.
+Yapı · Stil · Etkileşim · Veri|Düzenlemek için kartı açın.|HTML · Yapı|Başlık, menü, gövde ve altlık|Anlamsal öğeler hiyerarşiyi tanımlar.|CSS · Stil|Yazı, renk ve düzen|Medya ve kapsayıcı sorguları genişliğe uyum sağlar.|JavaScript · Etkileşim|Olay, durum ve doğrulama|Düğmeler ve alanlar kullanıcıya yanıt verir.|HTTP · Veri|İstek, yanıt ve önbellek|Tarayıcı ve sunucu veri alışverişi yapar.
+Düzenlenebilir örnekler|Başlık|Metin|Notlar|Model|Milyon çıktı belirteci başına ücret|GPQA Diamond doğruluğu|Toplam parametre|İş|Başlangıç|Süre| gün|Ad|Değer|Seri
+Ölçüm ve proje|Yıkım|Su ve elektrik|Yalıtım ve fayans|Ahşap ve tavan|Boya|Mutfak ve banyo|Temizlik|Müşteri onayı
+Örnek anket|Ana dil|Hedef dil|Katılımcı| kişi|Çince|Japonca|Fransızca|İngilizce|İspanyolca
+Bütçe|Ekipman|Yemek|Ulaşım|Kamp alanı
+Kırmızı|Mavi|Hücum|Strateji|Hız|Dayanıklılık|Savunma|Uyum|puan
+Müşteri|Göl|Dağ|Sipariş|Organik|Reklam|Yeni kullanıcı|Gelir|Gider|Tutar|Site A|Site B|Ziyaret|sa|Puan|Öğrenci|Bekleme süresi|dk|Doğu|Batı|Kuzey|Gün|Saat|Oyuncu
+Geliştirme|Sanat|Operasyon|Arayüz|Sunucu|Eskiz|Modelleme|Topluluk|Etkinlik
+Yapılacak|Sürüyor|Bitti|Durum|Bölüm tasarımı|Metin yazımı|Karakter animasyonu|Bölüm testi|Hata düzeltme|Giriş ekranı|Sahne kurma
+Kullanım|Video|Fotoğraf|Oyun|Belgeler|Diğer
+Dosya|Aç…|Kopya indir|Bağımsız HTML aktar|Ekle|Biçim|Oku|Kaydet|Görünümler|Geri al|Düğüm|Bağ|Ölçek|Ortala|Ara|Düzenle|Karşılaştır|Kapat|Motor|Bağımsız HTML
+Serbest|Izgara|Kuvvet|Hiyerarşi|Ad değiştir|Görünümü kaldır|Görünümü kopyala|Ekle|Seçimi kopyala|Yeni sayfa|Veriyi kullan|Düzen|Sil|İptal|Tamam|Düzenle|Kapat
+hf|Elle|Denetle|Otomatik|İş / tarih|Günlük|Haftalık|düzey|kök|Hiyerarşi|Kartları sürükleyin veya okları kullanın|Yaprak değerine göre alan|Toplam
+Alan|X ekseni|Logaritmik|Doğrusal|Sıklık|örnek|Böl|grup|Düşük|Yüksek|Medyan|Çeyrekler|Bıyık|Kalan|Balon|Nokta|Örnek|Alt öğe|Hücre
+Doğrusal X|Pozitif logaritmik X|Dış etiket|Otomatik etiket|Ardılı bağla|Alt öğe bağla|Farkı ayarla|Yalnızca değiştir|Sınırı sürükle|Doğrudan|Sabit toplam, komşu|Sabit toplam, orantılı|Bağları göster|Yönlü bağ|Yönsüz bağ
+Düzenlemek için şekle veya etikete tıklayın|Bağ için beyaz noktayı, taşımak için ortayı sürükleyin|Aralık için sürükleyin veya düzenlemek için tıklayın|Kutuyu tıklayın|Çizgi medyanı gösterir. Bıyıklar 1,5 çeyrekler arası aralıktaki uç değerlere ulaşır.|Okuma|Düzenlemek için tıkla|Çift tıkla veya F2
+Yeni|Kopyala|Düğüm şekli|Renk|Bağ ekle|Burada gizle|Gizlileri göster|Ayrıntılar|Ayrıntıları kapat|Tümünden sil|Değer ayarı|Sabit toplam|Kaynaklar|Tüm|görünümler|Metin ara|Önceki|Sonraki|Tüm görünümlerden silinir|Ters çevir|Başlangıcı değiştir|Sonu değiştir|Çizgi biçimi|Varsayılan renk|Ayarla|Menü|Nesne|Seç

@@ -46,6 +46,9 @@ export interface ChartView {
   filter?: {field:string; equals:Cell}; exclude?:string[];
   aggregate?: 'sum'|'mean'|'count'|'min'|'max';
   bins?:number; overlay?:boolean; sizeReference?:number; semantic?:string; editable?:boolean;
+  xScale?:'linear'|'log';
+  bubbleLabels?:'outside'|'adaptive';
+  timeUnit?:'day'|'week';
   positive?:string; negative?:string; editPolicy?:'direct'|'positive'|'negative'|'adjacent'|'proportional'|'readonly';
   schedule?:'manual'|'check'|'auto'; metrics?:string[];
   /** Legacy per-view settings. Rendering receives the dataset's resolved palette. */

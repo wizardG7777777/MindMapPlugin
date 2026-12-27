@@ -70,9 +70,10 @@ export function Gantt({props,plan,width}: {props:ChartProps;plan:Plan;width:numb
   const span=last-first;
   const left=width < 415 ? 98 : width < 550 ? 120 : 164;
   // Keep individual days draggable for short plans while bounding very long timelines.
-  const plot=Math.max(width-left-26,Math.min(span*16,1600),156);
+  const weekly=view.timeUnit==='week';
+  const plot=Math.max(width-left-26,Math.min(span*(weekly?6.5:16),1600),156);
   const step=plot/span;
-  const tick=Math.max(1,Math.ceil(53/step));
+  const tick=weekly?7*Math.max(1,Math.ceil(44/(7*step))):Math.max(1,Math.ceil(53/step));
   const begin=left+10;
   const px=(d:number)=>begin+(d-first)*step;
   const cy=(i:number)=>header+(i+.5)*rowHeight;
@@ -168,7 +169,7 @@ export function Gantt({props,plan,width}: {props:ChartProps;plan:Plan;width:numb
 
   return <>
     <div className="plan-line">
-      <span>{isoDay(first)} 至 {isoDay(last-1)}　·　{span} 天</span>
+      <span>{isoDay(first)} 至 {isoDay(last-1)}　·　{weekly?Math.ceil(span/7)+' 周':span+' 天'}</span>
       <div className="plan-toggle" role="group" aria-label="排程方式">
         {(['manual','check','auto'] as const).map((key,i)=><button type="button" key={key}
           aria-pressed={mode===key} data-schedule={key} disabled={!view.editable || view.editPolicy==='readonly'}
@@ -196,7 +197,9 @@ export function Gantt({props,plan,width}: {props:ChartProps;plan:Plan;width:numb
           </button>)}
         </div>
         {Array.from({length:Math.ceil(span/tick)},(_,i)=>first+i*tick).map(day=>
-          <div key={day} className="plan-tick" style={{left:px(day)}}>{px(last)-px(day)<30?'':shortDate(day)}</div>)}
+          <div key={day} className="plan-tick" style={{left:px(day)}} title={isoDay(day)}>
+            {weekly?'第'+((day-first)/7+1)+'周':px(last)-px(day)<30?'':shortDate(day)}
+          </div>)}
         <svg className="plan-wires" width="100%" height="100%">
           <defs><marker id={marker} markerHeight="6" markerWidth="6" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="context-stroke"/></marker></defs>
           {isFlatPalette(view.palette)&&<path aria-hidden="true" stroke="var(--p-rule)"

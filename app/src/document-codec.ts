@@ -215,6 +215,9 @@ export function validateDocument(doc: DocumentModel): void {
     check((v.aggregate === undefined || ['sum','mean','count','min','max'].includes(v.aggregate)) &&
       (v.editPolicy === undefined || ['direct','positive','negative','adjacent','proportional','readonly'].includes(v.editPolicy)) &&
       (v.schedule === undefined || ['manual','check','auto'].includes(v.schedule)) &&
+      (v.timeUnit === undefined || v.kind==='gantt' && ['day','week'].includes(v.timeUnit)) &&
+      (v.xScale === undefined || ['scatter','bubble'].includes(v.kind) && ['linear','log'].includes(v.xScale)) &&
+      (v.bubbleLabels === undefined || v.kind==='bubble' && ['outside','adaptive'].includes(v.bubbleLabels)) &&
       (v.palette === undefined || isChartPalette(v.palette)) &&
       (v.theme === undefined || typeof v.theme==='string' && doc.themes?.find(t=>themeKey(t)===v.theme)?.base===v.palette && !!v.palette) &&
       (v.bins === undefined || Number.isInteger(v.bins) && v.bins > 0 && v.bins <= 512) &&

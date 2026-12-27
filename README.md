@@ -2,6 +2,20 @@
 
 ## 多视图编辑器 · 1.0.0-alpha.71
 
+### 官网在线试用
+
+运行 `npm --prefix app ci` 准备依赖，再运行 `npm run build:site`。构建过程用本项目的 CLI 将 [示例数据](app/scripts/showcase-data.ts) 导出为 `site/demo.html`，其中包含与本地安装包相同的编辑器和样式。首页和图表库共用这份文档。网页示例是预制数据，浏览器内没有调用生成式 AI 服务。
+
+用 `node verification/showcase/server.mjs` 启动只读预览。运行 `npm run test:site` 检查真实编辑、离线导出、会话隔离和禁止回写。发布时只上传构建后的 `site/` 目录，包括生成的 `demo.html`、`catalog.js` 和当前版本的公开安装包。示例只在当前标签页内修改，用户可用「文件 → 导出独立 HTML」下载可离线继续编辑的文档。
+
+#### 多语言宣传页
+
+页面支持 17 个语言版本。普通链接首次打开时，按浏览器首选语言列表的顺序匹配。浏览器跟随系统时，页面也会跟随系统。没有匹配项时使用英语。手动选择会保存在本机，选择「跟随浏览器」可清除偏好，下次打开或刷新时重新匹配。带有 `?lang=` 的链接优先使用指定语言，例如 `/?lang=ja#models` 打开日文气泡图，`/?lang=ar#install` 打开阿拉伯语安装指南。
+
+`app/scripts/locales/` 按语言存放整页文案、安装提示词、演示数据和嵌入编辑器的常用操作。新增语言时按 `zh-CN.txt` 的行序及竖线分隔填写，保留花括号变量和标题强调标记。构建器校验每组字段并用原编辑器导出每种语言的文档。模型、数值、关系、命令和版本由同一份源数据提供。页面切换语言会重新加载示例，编辑后请先导出。语言适配限于官网与示例内容，下载的独立 HTML 使用随包提供的编辑器界面。
+
+运行 `node verification/showcase/server.mjs` 可在本机预览已构建的网站。`node verification/showcase/languages.mjs` 使用 Chrome 验证所有语言、示例、剪贴板内容与 HTML 导出。测试会使用系统剪贴板。
+
 ### 一条命令安装 CLI 和 Agent 技能
 
 需要 Node.js 22.18.0 或更高版本和随附的 npm、npx。将可信的本地安装包放在独立目录，进入该目录后运行以下命令。当前 CLI 为 `alpha.74`，沿用编辑器 `alpha.71`。包名 `@mindmap-plugin/cli` 仅供本地测试，尚未发布到 npm。

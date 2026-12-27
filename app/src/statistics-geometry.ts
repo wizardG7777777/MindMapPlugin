@@ -38,6 +38,25 @@ export function linear(values: number[], start: number, end: number, zero: boole
 
 export type Scale = ReturnType<typeof linear>;
 
+/** Keep raw values in the document. Zoom and drag use the same reversible transform. */
+export function logarithmic(values:number[],start:number,end:number,count=6):Scale {
+  const [min,max]=extent(values);
+  if(min<=0 || min===max)return linear(values,start,end,false,count);
+  const base=Math.log(min),delta=Math.log(max)-base;
+  if(!delta||clean(min)===clean(max))return linear(values,start,end,false,count);
+  const map=(value:number)=>start+(Math.log(Math.max(value,Number.MIN_VALUE))-base)/delta*(end-start);
+  const invert=(px:number)=>clean(Math.exp(base+delta*(px-start)/(end-start)));
+  const ticks=[min], spacing=Math.max(39,Math.abs(end-start)/Math.max(2,count+1));
+  for(let k=Math.floor(Math.log10(min));k<=Math.ceil(Math.log10(max));k++){
+    for(const factor of [1,1.5,2,3,4,5,6,8]){
+      const n=clean(factor*10**k);
+      if(n>min&&n<max&&Math.abs(map(n)-map(ticks.at(-1)!))>=spacing&&Math.abs(end-map(n))>=spacing)ticks.push(n);
+    }
+  }
+  ticks.push(max);
+  return {map,invert,ticks,min,max,step:Math.max(Number.MIN_VALUE,min/10)};
+}
+
 export function boxSummary(samples: number[]) {
   const values = [...samples].sort((a, b) => a - b);
   if (!values.length) throw new Error('箱线图缺少样本。');

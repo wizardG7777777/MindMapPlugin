@@ -79,11 +79,12 @@ export function pointLabels(area:Bounds, dots:(Position & {radius:number})[], cu
     return best;
   }
 
-  function point(dot:Position&{radius:number}, width:number, required=false) {
+  function point(dot:Position&{radius:number}, width:number, required=false, preferSide=false) {
     const gap=Math.max(dot.radius,10*unit)+(controls.length?11:6)*unit;
     // Keep labels stable when the bottom-right resize grip appears on selection.
     const w=gap+width/2, h=gap+12*unit, extra=controls.length?5*unit:0;
     const offsets=[[0,-h],[0,h+extra],[w+extra,0],[-w,0],[w,-h],[-w,-h],[w+extra,h],[-w,h]];
+    if(preferSide)offsets.unshift([w+extra,0],[-w,0]);
     // In a short landscape pane, leave the middle lanes to the arrows and
     // keep edge observations and their numbers on the same baseline.
     if(routes.size&&area.right-area.left>2*(area.bottom-area.top)){
@@ -103,11 +104,11 @@ export function pointLabels(area:Bounds, dots:(Position & {radius:number})[], cu
       }
     }
     const regular=reserve(near,width+3*unit,26*unit);
-    if(regular||(!required && (dots.length>24||area.right-area.left>=440)))return regular;
+    if(regular||(!required && (dots.length>24||(!preferSide&&area.right-area.left>=440))))return regular;
     // Only search locally when the normal anchors do not fit. A large viewport or
     // a live drag must not generate an unbounded number of candidate positions.
     const fallback:Position[]=[];
-    const reach=required?130:98;
+    const reach=preferSide&&dots.length<=24?Math.min(200,Math.max(135,width)):required?130:98;
     for(let y=-reach;y<=reach;y+=8)for(let x=-reach;x<=reach;x+=12){
       if(Math.hypot(x,y)<=reach)fallback.push({x:dot.x+x,y:dot.y+y});
     }

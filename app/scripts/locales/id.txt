@@ -1,0 +1,33 @@
+Bahasa|Demo|Galeri|Tema|Fitur|Pasang|Ikuti bahasa browser
+Agen AI Anda bisa menggambar *diagram apa pun*|Jelaskan peta pikiran, jadwal proyek, analisis data, atau jaringan rumit dalam satu kalimat.|Pasang untuk agen saya|Lihat contoh
+Pilih diagram|18 tampilan dan 19 contoh yang bisa langsung diedit.|Putar|Jeda|Layar penuh|Keluar|Pulihkan
+Contoh yang bisa diedit · Perubahan lokal|Ekspor HTML mandiri dari menu Berkas untuk mengedit secara luring. Muat ulang untuk memulihkan contoh.|Membuka contoh…|Gagal memuat. Muat ulang halaman.|Editor MindMap|Editor lokal · Demo
+Coba warna lain untuk halaman dan diagram|Pilih tema|Ubah tema dalam mode edit.|Dokumen lokal terbuka. Simpan melalui Berkas.|Selesaikan atau simpan sebelum memulihkan.|Perubahan yang belum disimpan akan hilang. Lanjutkan?|Anda mengedit tampilan sendiri.
+Diagram untuk pekerjaan sehari-hari|Beberapa tampilan dalam satu berkas lokal, bahkan tanpa internet.
+Bahasa sehari-hari|Jelaskan ide Anda. Agen memilih dan menggambar diagram.|Berbagai tampilan|Bandingkan diagram berbeda dari data yang sama.|Bersama AI|Edit langsung sketsa yang dibuat AI.
+Edit luring|Buka dan edit berkas lokal tanpa internet.|Bagikan satu berkas|Ekspor HTML mandiri agar penerima bisa mengeditnya di peramban.|Banyak agen|Gunakan Codex, Claude Code, dan agen lainnya.
+Ajari agen Anda menggambar|Cukup satu perintah, tanpa akun GitHub atau npm.|Agen saya|Lainnya · Deteksi otomatis|Minta agen|Pasang sendiri|Stabil|Beta publik
+Pasang {node} 22.18.0 atau lebih baru. Unduhan pertama dari {source}. Jika waktu habis, naikkan batas 10 detik atau unduh paket di bawah.|Kirim instruksi ini ke agen yang dapat mengakses terminal.|Tempel dan jalankan perintah ini di terminal.|Salin instruksi|Salin perintah|Tersalin|Teks dipilih. Gunakan fitur salin.
+Pasang MindMap ({channel}) untuk {agent}. Pastikan Node.js 22.18.0 atau lebih baru dan npx tersedia, lalu jalankan perintah berikut.|Jika jaringan diblokir, taruh paket tepercaya yang sudah diunduh di folder terpisah dan jalankan perintah ini di sana.|Jalankan {version} dan {doctor}. Periksa versi {v} dan pastikan keterampilan mindmap-open terpasang.
+Mulai ulang agen untuk memuat keterampilan.|Coba “Buat dan buka peta pikiran rencana perjalanan dengan MindMap”.|Jika PowerShell memblokir skrip, gunakan {cmd} dan {cli}.|Unduh paket|Lihat di npm
+Langit|Danau giok|Hutan|Mentari|Miami · Siang|Miami · Malam|Kucing dan anjing
+Peta pikiran|Gelembung|Gantt|Sankey|Lingkaran|Radar|Batang|Batang kelompok|Batang bertumpuk|Selisih|Garis|Sebar|Histogram|Diagram kotak|Peta panas|Bagan organisasi|Kanban|Peta pohon|Jaringan
+Web modern|Model terbuka|Renovasi rumah|Bahasa kedua|Biaya kemah|Keahlian tim|Pengunjung|Toko|Akuisisi|Arus kas|Kunjungan web|Durasi latihan|Waktu tunggu|Pengiriman|Jam ramai|Studio|Tugas sprint|Ruang disk|Pilihan bahasa
+Petakan komponen halaman web modern.|Bandingkan harga keluaran dan penalaran delapan model terbuka. Luas menunjukkan jumlah parameter.|Jadwalkan renovasi mingguan dari pengukuran hingga serah terima.|Hubungkan bahasa ibu dan bahasa pilihan dalam simulasi survei.|Tunjukkan porsi biaya kemah.|Bandingkan enam kemampuan tim merah dan biru.|Hari apa kafe paling ramai minggu ini?|Bandingkan pesanan dua toko per kuartal.|Tampilkan pengguna baru dari iklan dan trafik organik per bulan.|Bandingkan pendapatan, pengeluaran dan saldo bulanan.|Gambarkan kunjungan dua situs selama tujuh hari.|Bandingkan jam latihan dan nilai tes.|Kelompokkan waktu tunggu tiap lima menit.|Bandingkan waktu kirim dan variasinya di tiga wilayah.|Tampilkan pemain per hari dan jam.|Gambarkan struktur tim studio.|Kelompokkan tugas yang belum, sedang, dan selesai dikerjakan.|Tampilkan ruang per jenis berkas.|Hubungkan bahasa pilihan dalam simulasi survei yang sama.
+Struktur · Gaya · Interaksi · Data|Buka kartu untuk mengedit.|HTML · Struktur|Judul, menu, isi dan kaki halaman|Elemen semantik menjelaskan hierarki.|CSS · Gaya|Huruf, warna dan tata letak|Kueri media dan kontainer menyesuaikan lebar.|JavaScript · Interaksi|Peristiwa, status dan validasi|Tombol dan formulir merespons tindakan.|HTTP · Data|Permintaan, respons dan cache|Peramban dan server bertukar data.
+Contoh siap edit|Judul|Isi|Catatan|Model|Biaya per sejuta token keluaran|Akurasi GPQA Diamond|Total parameter|Tugas|Mulai|Durasi| hari|Nama|Nilai|Seri
+Ukur dan desain|Pembongkaran|Air dan listrik|Pelapis dan ubin|Kayu dan plafon|Pengecatan|Dapur dan kamar mandi|Pembersihan|Serah terima
+Simulasi survei|Bahasa ibu|Bahasa pilihan|Responden| orang|Mandarin|Jepang|Prancis|Inggris|Spanyol
+Anggaran|Peralatan|Makanan|Transportasi|Lokasi
+Merah|Biru|Serangan|Strategi|Kecepatan|Stamina|Pertahanan|Kerja sama|poin
+Pengunjung|Danau|Bukit|Pesanan|Organik|Iklan|Pengguna baru|Pemasukan|Pengeluaran|Jumlah|Situs A|Situs B|Kunjungan|jam|Nilai tes|Peserta|Lama menunggu|menit|Timur|Barat|Utara|Hari|Jam|Pemain daring
+Pengembangan|Seni|Operasi|Antarmuka|Server|Konsep|Model|Komunitas|Acara
+Antrean|Berjalan|Selesai|Status|Desain level|Tulis teks|Animasi karakter|Uji level|Perbaiki bug|Layar masuk|Buat adegan
+Terpakai|Video|Foto|Gim|Dokumen|Lainnya
+Berkas|Buka…|Unduh salinan|Ekspor HTML mandiri|Sisip|Format|Baca|Simpan|Tampilan|Urungkan|Simpul|Tautan|Zum|Pusat|Cari|Edit|Bandingkan|Tutup perbandingan|Mesin|HTML mandiri
+Bebas|Kisi|Gaya|Hierarki|Ubah nama|Hapus tampilan|Salin tampilan|Tambah|Salin pilihan|Halaman baru|Pakai data ini|Tata letak|Hapus|Batal|OK|Edit|Tutup
+mg|Manual|Periksa|Otomatis|Tugas / tanggal|Harian|Mingguan|tingkat|akar|Hierarki|Seret kartu atau pakai tombol panah|Luas menurut nilai daun|Total
+Luas|Sumbu X|Logaritmik|Linear|Frekuensi|sampel|Bagi dalam|kelas|Rendah|Tinggi|Median|Kuartil|Ujung|Saldo|Gelembung|Titik|Sampel|Anak|Sel
+Sumbu linear|Logaritma positif|Selalu di luar|Label adaptif|Hubungkan penerus|Hubungkan anak|Atur saldo|Ubah hanya|Seret batas|Langsung|Total tetap, tetangga|Total tetap, proporsional|Tampilkan tautan|Tautan berarah|Tautan tak berarah
+Klik bentuk atau label untuk mengedit|Seret titik putih untuk menautkan atau pusat untuk memindahkan|Seret untuk mengatur kelas atau klik untuk mengedit|Klik kotak untuk mengedit|Garis tengah menandai median. Ujungnya mencapai nilai terjauh dalam 1,5 rentang antarkuartil.|Mode baca|Klik untuk mengedit|Klik dua kali atau F2 untuk mengedit
+Baru|Salin|Bentuk simpul|Warna|Tambah tautan|Sembunyikan di sini|Tampilkan tersembunyi|Lihat detail|Tutup detail|Hapus di semua tampilan|Atur nilai|Total tetap|Lihat sumber|Semua|tampilan|Cari teks|Sebelumnya|Berikutnya|Terhapus di semua tampilan|Balik|Ganti awal|Ganti akhir|Gaya garis|Warna awal|Atur|Menu|Objek|Pilih

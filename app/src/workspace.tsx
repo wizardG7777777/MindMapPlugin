@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useRef, useState} from 'react';
+import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {graphLayouts,viewKinds, type ChartProps, type ChartView, type DocumentModel, type InlineRequest, type ViewKind} from './document.ts';
 import {activeView, applyRows, arrangeNodeGraph, removeRelation, removeRows, rowLabel, viewData} from './document-engine.ts';
 import {ContextMenu,allocationPolicies} from './context-menu.tsx';
@@ -20,7 +20,7 @@ import { StatisticsChart } from './statistics.tsx';
 import { PlanningChart } from './planning.tsx';
 import './workspace.css';
 import {isFlatPalette,isMiami,isNature} from './chart-palettes.ts';
-import {setDatasetTheme,selectedTheme,themeStyle} from './theme-pack.ts';
+import {bundledThemes,setDatasetTheme,selectedTheme,themeStyle} from './theme-pack.ts';
 import {ThemeMenu} from './theme-menu.tsx';
 import {embedded} from './portable.ts';
 import { NatureIcon } from './nature-icon.tsx';
@@ -35,6 +35,7 @@ import { PetRoom } from './pet-room.tsx';
 import './pets.css';
 
 interface WorkspaceProps {
+  allowEmbedNavigation?:boolean;
   manuallyMoved:boolean; base:string|null;
   doc:DocumentModel; apply:Apply; reading:boolean; onReading:(next:boolean)=>void;
   onSave():void; onExport():void; onCopy():void; onOpen():void; onLinkOriginal?():void; onUndo():void; canUndo:boolean;
@@ -59,9 +60,16 @@ function Icon({name}:{name:keyof typeof paths}) {
     strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>;
 }
 function Menu({title,icon,children,act,value=''}:{title:string;icon:'insert'|'format';children:React.ReactNode;act:(cmd:string)=>void;value?:string}) {
+  // An unmatched native value clears the selection. React's controlled select
+  // would fall back to the first command, preventing it from firing on click.
+  const reset=(el:HTMLSelectElement|null)=>{if(el)el.value=value};
   return <label className="mm-command" title={title}><Icon name={icon}/><span>{title}</span>
-    <select aria-label={title} value={value} onChange={e=>{const command=e.target.value;if(command)act(command)}}>
-      <option value="" disabled>{title}</option>{children}
+    <select aria-label={title} ref={reset} onChange={e=>{
+      const command=e.currentTarget.value;
+      reset(e.currentTarget);
+      if(command)act(command);
+    }}>
+      {children}
     </select>
   </label>;
 }
@@ -71,7 +79,7 @@ const canEdit=(v:ChartView)=>v.editable && v.editPolicy!=='readonly';
 const connectionMode=(v:ChartView)=>v.kind==='line'&&v.encoding.series?'both':chartTools(v).link;
 const planning=['gantt','hierarchy','network','sankey','treemap','kanban'];
 
-export function Workspace({doc,apply,onSave,onExport,onCopy,onOpen,onLinkOriginal,onUndo,canUndo,error,onError,temporary,download,busy,reading,onReading,bindingIssue,manuallyMoved,base}:WorkspaceProps) {
+export function Workspace({doc,apply,onSave,onExport,onCopy,onOpen,onLinkOriginal,onUndo,canUndo,error,onError,temporary,download,busy,reading,onReading,bindingIssue,manuallyMoved,base,allowEmbedNavigation}:WorkspaceProps) {
   const view=activeView(doc);
   const filePanel=useRef<HTMLDetailsElement>(null);
 
@@ -95,6 +103,28 @@ export function Workspace({doc,apply,onSave,onExport,onCopy,onOpen,onLinkOrigina
   const changeView=(id:string)=>{
     if (id!==view.id && apply(d=>{d.active=id},false))clear();
   };
+  // Only same-origin hosts can dispatch a DOM event on this workspace.
+  // The host may select an existing view or a built-in theme, never supply
+  // rows, replace the document, open a file or perform a save.
+  useLayoutEffect(()=>{
+    const el=root.current;
+    if(!allowEmbedNavigation||!el)return;
+    const navigate=(event:Event)=>{
+      const request=(event as CustomEvent).detail;
+      if(busy||!request||typeof request!=='object')return;
+      const next=doc.views.find(v=>v.id===request.view);
+      const theme=bundledThemes.find(t=>t.id===request.theme);
+      if((!next&&!theme)||(theme&&reading)||commit.current?.()===false)return;
+      if(!apply(d=>{
+        if(next)d.active=next.id;
+        if(theme)for(const set of d.datasets)setDatasetTheme(d,set.id,theme);
+      },!!theme&&!request.initialize))return;
+      clear();
+      event.preventDefault(); // acknowledge after validation and commit
+    };
+    el.addEventListener('mindmap:navigate',navigate);
+    return ()=>el.removeEventListener('mindmap:navigate',navigate);
+  });
   useEffect(()=>{
     const tab = nav.current?.querySelector<HTMLElement>('[aria-current="page"]');
     if(tab) nav.current!.scrollLeft=tab.offsetLeft+tab.clientWidth/2-nav.current!.clientWidth/2;
@@ -507,6 +537,7 @@ export function Workspace({doc,apply,onSave,onExport,onCopy,onOpen,onLinkOrigina
   const shortcut=current?'Delete '+(current.kind==='node'?'跨图删除':'删除')+noun(target,current)+' · ':'';
   const status=info || (reading?'点选图形查看 · 当前为阅读模式':run?shortcut+run.label+(run.request.tab?'　Tab 下一项 · Esc 取消':'　Enter 确认 · Esc 取消'):'');
   return <div ref={root} className={'mm-workspace'+(nodeGraph?' is-node-graph':'')+(reading?' is-reading':'')} aria-busy={busy}
+    data-embed-view={allowEmbedNavigation?doc.active:undefined}
     data-palette={palette} style={themeStyle(pack)} data-nature={isNature(palette)||undefined} data-flat={isFlatPalette(palette)||undefined}
     onContextMenu={e=>{
       if(nodeGraph||reading||busy||!(e.target instanceof Element))return;

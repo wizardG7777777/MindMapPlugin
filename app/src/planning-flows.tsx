@@ -142,8 +142,11 @@ export function flowBands({props,width,height,prefix}:FlowProps) {
       </g>;
     });
   }
+  const fieldName=(key?:string)=>props.dataset.fields.find(field=>field.id===key)?.name;
+  const directions=!explicit&&!props.view.negative?
+    (fieldName(props.view.encoding.source)||'流出')+' → '+(fieldName(props.view.encoding.target)||'流入'):'流出 → 流入';
   return <>
-    <div className="plan-line"><span>流出 → 流入</span><span>合计 {valueOf(total)}</span></div>
+    <div className="plan-line"><span>{directions}</span><span>合计 {valueOf(total)}</span></div>
     {flows.some(f=>!f.directed)&&<div className="plan-after">仅统计有方向的关系。</div>}
     <div className="plan-scroll plan-sankey"><svg width={w} height={h+36} aria-label="流向与金额">
       {bands.map((b,i)=>{

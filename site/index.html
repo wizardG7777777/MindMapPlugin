@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#08796f" />
+    <title>MindMap · 让 AI Agent 画出你想要的任何图</title>
+    <meta
+      name="description"
+      content="用 MindMap 为 Codex、Claude Code 等 AI Agent 添加绘图能力。体验现代网页思维导图、开源模型每百万输出 Token 成本气泡图、新房装修甘特图、第二语言意向桑基图等 18 种视图和 7 套主题。"
+    />
+    <meta property="og:title" content="MindMap · AI Agent 绘图工具" />
+    <meta property="og:description" content="看一句自然语言如何变成思维导图、统计图和项目排期。" />
+    <meta property="og:type" content="website" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNSIgaGVpZ2h0PSIzNCIgdmlld0JveD0iMCAwIDM4IDM2IiBmaWxsPSJub25lIiBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICAgICAgPHBhdGggZD0iTTQgMzBWN2wxNSAxNUwzNCA3djIzIiBzdHJva2U9IiMxNDQ3NDgiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogICAgICAgIDxwYXRoIGQ9Ik0zIDhsMTYgMTVMMzQgNyIgc3Ryb2tlPSIjMGI5MjgyIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICAgICAgICA8Y2lyY2xlIGN4PSI0IiBjeT0iNyIgcj0iNCIgZmlsbD0iIzBiOTI4MiIvPjxjaXJjbGUgY3g9IjM0IiBjeT0iNyIgcj0iNCIgZmlsbD0iIzBiOTI4MiIvPgogICAgICAgIDxjaXJjbGUgY3g9IjE5IiBjeT0iMjIiIHI9IjUiIGZpbGw9IiMwYjkyODIiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgICAgICAgPHBhdGggZD0iTTE2IDlRMTcgMSAyNSAyUTIzIDEwIDE2IDkiIGZpbGw9IiMwYjkyODIiLz4KICAgICAgPC9zdmc+Cg=="
+      type="image/svg+xml"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script defer src="./catalog.js"></script>
+    <script defer src="./languages.js"></script>
+    <script defer src="./showcase.js"></script>
+  </head>
+  <body>
+    <div id="mm-show" aria-label="MindMap AI Agent 绘图工具">
+      <div class="mm-back" aria-hidden="true"></div>
+      <header>
+        <button data-jump="home" class="logo" aria-label="MindMap 首页">
+          <svg width="35" height="34" viewBox="0 0 38 36" fill="none" aria-hidden="true">
+            <path
+              d="M4 30V7l15 15L34 7v23"
+              stroke="var(--ink)"
+              stroke-width="5"
+              stroke-linejoin="round"
+            />
+            <path d="M3 8l16 15L34 7" stroke="var(--green)" stroke-width="5" stroke-linejoin="round" />
+            <circle cx="4" cy="7" r="4" fill="var(--green)" />
+            <circle cx="34" cy="7" r="4" fill="var(--green)" />
+            <circle cx="19" cy="22" r="5" fill="var(--green)" stroke="var(--paper)" stroke-width="2" />
+            <path d="M16 9Q17 1 25 2Q23 10 16 9" fill="var(--green)" /></svg
+          >MindMap
+        </button>
+        <nav aria-label="主导航">
+          <button data-jump="home">绘图演示</button>
+          <button data-jump="gallery">图表库</button>
+          <div class="theme-switch">
+            <button class="theme-next" type="button" aria-describedby="theme-hint">
+              <span class="theme-colors" aria-hidden="true"><i></i><i></i><i></i></span>
+              切换主题
+            </button>
+            <button
+              class="theme-more"
+              type="button"
+              aria-label="选择主题"
+              aria-controls="theme-list"
+              aria-expanded="false"
+            >
+              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="m4 6 4 4 4-4"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+            <span id="theme-hint" role="status"></span>
+            <div id="theme-list" role="group" aria-label="选择主题" hidden>
+              <p>换个主题，页面和图表一起换色</p>
+              <div class="theme-options"></div>
+            </div>
+          </div>
+          <button data-jump="features">特性</button>
+        </nav>
+        <div class="header-actions">
+          <label class="language">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M2.5 12h19"/></svg>
+            <span></span><select id="language" aria-label="语言"></select>
+          </label>
+          <button class="install-link" data-jump="install">安装指南 <span data-icon="up"></span></button>
+        </div>
+      </header>
+      <main>
+        <section data-page="home" aria-label="绘图演示">
+          <div class="pitch">
+            <h1>
+              让 AI Agent <br class="short-line" />画出你想要的<span
+                >任何图<svg viewBox="0 0 150 14" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M1 10Q70-5 149 6Q107 4 37 13L42 10Q20 11 1 14Z" /></svg
+              ></span>
+            </h1>
+            <p>从思维导图到项目排期，从数据分析到复杂关系网络，<wbr />用一句话说出你的想法。</p>
+            <div class="cta">
+              <button class="primary" data-jump="install">
+                <span data-icon="download"></span>为我的 Agent 安装
+              </button>
+              <button class="secondary" data-jump="gallery">
+                看看能画什么<span data-icon="right"></span>
+              </button>
+            </div>
+          </div>
+        </section>
+        <section data-page="gallery" hidden>
+          <div class="heading">
+            <h2>在图表库里挑一张图</h2>
+            <p>18 种视图，19 个可编辑示例。选择场景，直接在图上修改。</p>
+          </div>
+          <div class="gallery" aria-label="选择示例"></div>
+        </section>
+        <section class="demo-area" aria-label="MindMap 在线试用">
+          <div class="demo-heading">
+            <div class="example-tabs" aria-label="切换绘图示例"></div>
+            <div class="demo-controls">
+              <button class="play" type="button"></button>
+              <button class="expand-editor" type="button" aria-pressed="false">全屏编辑</button>
+            </div>
+          </div>
+          <div class="request">
+            <span data-icon="spark"></span>
+            <span class="prompt" aria-live="polite">用思维导图展示现代网页的结构和组成。</span>
+            <span class="local-note">预制示例 · 可编辑 · 修改仅留在本机</span>
+          </div>
+          <div class="editor-shell">
+            <iframe
+              id="editor"
+              title="MindMap 完整编辑器"
+              allow="fullscreen"
+              referrerpolicy="no-referrer"
+            ></iframe>
+            <p class="boot" role="status">正在打开 MindMap 示例文档…</p>
+          </div>
+          <div class="demo-info">
+            <span>在「文件」中导出独立 HTML，离线也能继续编辑。刷新页面会恢复示例。</span>
+            <button type="button" class="restore">还原示例</button>
+          </div>
+        </section>
+        <section data-page="features" hidden>
+          <div class="heading">
+            <h2>把图带进日常工作</h2>
+            <p>一份本地文档，可以展示多种视图，也能离线打开。</p>
+          </div>
+          <div class="feature-grid"></div>
+          <div class="cta">
+            <button class="primary" data-jump="install">
+              为我的 Agent 安装<span data-icon="right"></span>
+            </button>
+          </div>
+        </section>
+        <section data-page="install" hidden>
+          <div class="heading">
+            <h2>让你的 Agent 学会画图</h2>
+            <p>一条命令完成安装。无需 GitHub 或 npm 账号。</p>
+          </div>
+          <div class="installer">
+            <div class="agent-line">
+              <label for="mm-agent">我使用的 Agent</label
+              ><select id="mm-agent">
+                <option value="codex">Codex</option>
+                <option value="claude-code">Claude Code</option>
+                <option value="cursor">Cursor</option>
+                <option value="deepseek-harness">DeepSeek Harness</option>
+                <option value="auto">其他 · 自动检测</option>
+              </select>
+            </div>
+            <div class="methods">
+              <button data-how="assist">交给 Agent 安装</button
+              ><button data-how="manual">自己安装</button>
+            </div>
+            <div class="steps" aria-live="polite"></div>
+            <div class="disclaimer">
+              <span data-icon="info"></span><span class="release-links">
+                <span class="install-version"></span>
+                <span><a class="package-link" download>下载安装包</a>
+                  <a class="registry-link" hidden target="_blank" rel="noopener noreferrer">在 npm 查看</a></span>
+              </span>
+            </div>
+          </div>
+        </section>
+      </main>
+      <noscript
+        ><p>
+          互动演示需要启用 JavaScript。示例包括现代网页、开源大语言模型、新房装修排期和第二语言学习意向。
+        </p></noscript
+      >
+      <footer>
+        <button data-jump="home">MindMap</button><span>本地绘图工具 · 示例演示</span
+        ><button data-jump="install">安装指南</button><button data-jump="features">功能介绍</button>
+      </footer>
+    </div>
+  </body>
+</html>

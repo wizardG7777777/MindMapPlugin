@@ -1,7 +1,7 @@
 import React from 'react';
 import type { ChartProps, ChartView, DataRow, Field, RowChange } from './document.ts';
 import type { Scale } from './statistics-geometry.ts';
-import { linear } from './statistics-geometry.ts';
+import { linear, logarithmic } from './statistics-geometry.ts';
 import { chartPalettes } from './chart-palettes.ts';
 import type { BubbleLayout } from './chart-line.ts';
 import type { Bounds } from './point-layout.ts';
@@ -66,11 +66,12 @@ export function labelInk(color:string,dark='#101822') {
 }
 
 /** Freeze the chart's measurement scale through pointer capture to avoid zooming under the cursor. */
-export function dimensions() {
+export function dimensions(logX=false) {
   const scales = new Map<string, Scale>();
   let radiusLimit: number | undefined;
   const scale:PlotInput['scale'] = (name, ...params) => {
-    if (!scales.has(name)) scales.set(name,linear(...params));
+    if (!scales.has(name)) scales.set(name,logX&&name==='x'
+      ?logarithmic(params[0],params[1],params[2],params[4]):linear(...params));
     return scales.get(name)!;
   };
   return { scale, radius: (top:number) => radiusLimit ??= top };

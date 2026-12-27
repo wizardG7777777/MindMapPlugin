@@ -2,7 +2,7 @@ import React from 'react';
 import type { DataRow, InlineRequest, Relation } from './document.ts';
 import { title, numeric, distinct } from './statistics-data.ts';
 import { clamp, type Scale } from './statistics-geometry.ts';
-import { axisTitle, fieldLabel, number, titleAt, truncate, type PlotInput, type Position } from './statistics-plot.tsx';
+import { axisTitle, fieldLabel, labelInk, number, titleAt, truncate, type PlotInput, type Position } from './statistics-plot.tsx';
 import { pointLabels, textWidth, type Bounds, type TracePoint } from './point-layout.ts';
 import type { PointGroup } from './point-groups.ts';
 import { action, PointFolder, folderIcon, groupTitle, linkFooter, openFolder, type FolderEdge } from './point-folder.tsx';
@@ -12,6 +12,15 @@ import './point-labels.css';
 
 export type Dot = Position & {row:DataRow;radius:number;ports:number[];fill:string;series:string;pet?:number};
 type Part = 'name' | 'x' | 'y' | 'size';
+let ruler:CanvasRenderingContext2D|null|undefined;
+function labelWidth(text:string) {
+  if(typeof document==='undefined')return textWidth(text);
+  if(ruler===undefined){
+    ruler=document.createElement('canvas').getContext('2d');
+    if(ruler)ruler.font='650 12px system-ui,"Microsoft YaHei",sans-serif';
+  }
+  return ruler?Math.ceil(ruler.measureText(text).width):textWidth(text);
+}
 
 export function pointName(ctx:PlotInput) {
   return ctx.view.encoding.label ?? ctx.field('title')?.id ?? ctx.dataset.fields.find(f=>f.type==='text')?.id;
@@ -48,13 +57,13 @@ export function annotate(ctx:PlotInput, dots:Dot[], groups:PointGroup<Dot>[], ar
     ctx.onInline(request(field));
   }
 
-  function tag(dot:Dot,part:Part,at:Position,w:number,text:string) {
+  function tag(dot:Dot,part:Part,at:Position,w:number,text:string,inlineX=false) {
     const field=channels[part], row=dot.row, writable=ctx.editable(field);
     const label=(field?fieldLabel(ctx,field):'记录')+' '+(part==='name'?title(row,name):text);
-    const guide=part==='x'||part==='y';
+    const guide=!inlineX&&(part==='x'||part==='y');
     // Duplicate encodings may point at one field. Keep one keyboard stop for that source value.
     const owner=field&&Object.keys(channels).find(k=>channels[k as Part]===field)===part;
-    return <g id={owner?lookup(row,field):undefined}
+    return <g id={owner&&!inlineX?lookup(row,field):undefined}
       className={'pt-tag pt-'+part} data-point={row.id} data-field={field} data-point-part={part}
       data-st-edit={writable?'true':undefined} data-active={dot===active?'true':undefined}
       aria-label={label+(writable?'':' · 只读')} {...action(()=>edit(row,field))}>
@@ -65,6 +74,7 @@ export function annotate(ctx:PlotInput, dots:Dot[], groups:PointGroup<Dot>[], ar
   }
 
   const names:React.ReactNode[]=[];
+  const centered=new Set<string>();
   const opened=groups.find(g=>g.kind!=='single'&&ctx.openPoints?.key===g.key)
     ??groups.find(g=>g.kind!=='single'&&!!active&&g.dots.includes(active));
   const expanded=(g:PointGroup<Dot>)=>g===opened;
@@ -126,28 +136,61 @@ export function annotate(ctx:PlotInput, dots:Dot[], groups:PointGroup<Dot>[], ar
     const dot=group.dots[0];
     if(dots.length>100 && dot!==active)continue;
     const {row}=dot;
-    const amount=size?number(numeric(row,size)!):'';
-    const sizeWidth=size?clamp(textWidth(amount)+10,compact?28:32,98):0;
-    const text=truncate(title(row,name),Math.min(108,right-left-sizeWidth-25));
-    const nameWidth=clamp(textWidth(text)+(compact?5:10),compact?31:38,122);
-    let width=nameWidth+sizeWidth;
-    let at=placement.point(dot,width*labelScale,dot===active);
-    if(!at && sizeWidth) {
+    const adaptive=!!size&&view.bubbleLabels==='adaptive';
+    const unit=adaptive?ctx.field(size)?.unit??'':'';
+    const value=size?numeric(row,size)!:0;
+    const amount=unit==='B'&&value>=1000?number(value/1000)+'T':number(value)+unit;
+    const inside=adaptive&&size&&size!==name&&size!==x&&size!==y&&view.palette!=='pets'&&
+      (Math.hypot(labelWidth(amount)/2,7)+1.5)*labelScale<=dot.radius;
+    if(inside){
+      centered.add(row.id);
+      // Pointer events go through to the draggable mark. A click edits the original numeric value.
+      names.push(<g key={'amount-'+row.id} id={lookup(row,size)} data-point={row.id} data-field={size}
+        data-point-part="size" className="pt-inside" pointerEvents="none"
+        transform={'translate('+dot.x+' '+dot.y+') scale('+labelScale+')'}>
+        <text textAnchor="middle" y={4} style={{fill:labelInk(dot.fill)}}>{amount}</text>
+      </g>);
+    }
+    const sizeWidth=size&&!inside?clamp((adaptive?labelWidth(amount):textWidth(amount))+10,compact?28:32,98):0;
+    const xUnit=ctx.field(x)?.unit??'';
+    const xText=adaptive&&x&&x!==name&&x!==size?(xUnit==='元'?'¥':'')+number(numeric(row,x)!):'';
+    const valueWidth=xText?labelWidth(xText)+8:0;
+    const limit=Math.min(adaptive?(compact?120:210):108,right-left-sizeWidth-valueWidth-25);
+    const raw=title(row,name);
+    let text=adaptive&&labelWidth(raw)<=limit?raw:truncate(raw,limit);
+    const measureName=()=>clamp((adaptive?labelWidth(text):textWidth(text))+(compact?5:10),compact?31:38,adaptive?222:122);
+    let nameWidth=measureName();
+    let width=nameWidth+sizeWidth+valueWidth;
+    let at=placement.point(dot,width*labelScale,dot===active&&!adaptive,adaptive);
+    // Preserve editable numbers before using the available space for a long name.
+    if(!at&&adaptive){
+      for(const cap of [90,65,44]){
+        if(nameWidth<=cap)continue;
+        text=truncate(raw,cap-6);
+        nameWidth=measureName();
+        width=nameWidth+sizeWidth+valueWidth;
+        at=placement.point(dot,width*labelScale,false,true);
+        if(at)break;
+      }
+    }
+    if(!at && sizeWidth&&!adaptive) {
       width-=sizeWidth;
       at=placement.point(dot,width*labelScale);
     }
+    if(!at&&adaptive)at=placement.point(dot,width*labelScale,true,true);
     if(!at) continue;
     const start=at.x-width/2;
     const dx=at.x-dot.x,dy=at.y-dot.y;
     const startRatio=(dot.radius+5*labelScale)/(Math.hypot(dx,dy)||1);
     const endRatio=1-labelScale*Math.min((width/2+1)/Math.abs(dx),10/Math.abs(dy));
-    names.push(<g key={row.id} className="pt-label">
-      {(Math.abs(dx)>width*labelScale/2 && Math.abs(dy)>12*labelScale || Math.hypot(dx,dy)>dot.radius+(width/2+12)*labelScale) && startRatio<endRatio &&
+    names.push(<g key={'label-'+row.id} className="pt-label" data-adaptive={adaptive||undefined}>
+      {(adaptive || Math.abs(dx)>width*labelScale/2 && Math.abs(dy)>12*labelScale || Math.hypot(dx,dy)>dot.radius+(width/2+12)*labelScale) && startRatio<endRatio &&
         <line x1={dot.x+dx*startRatio} y1={dot.y+dy*startRatio}
           x2={dot.x+dx*endRatio} y2={dot.y+dy*endRatio} stroke="#91aaa8" strokeWidth={labelScale} pointerEvents="none"/>}
       <g transform={labelScale===1?undefined:'translate('+at.x+' '+at.y+') scale('+labelScale+') translate('+-at.x+' '+-at.y+')'}>
         {tag(dot,'name',{x:start+nameWidth/2,y:at.y},nameWidth,text)}
-        {size&&width>nameWidth&&tag(dot,'size',{x:start+nameWidth+sizeWidth/2,y:at.y},sizeWidth,amount)}
+        {sizeWidth>0&&width>nameWidth&&tag(dot,'size',{x:start+nameWidth+sizeWidth/2,y:at.y},sizeWidth,amount)}
+        {valueWidth>0&&tag(dot,'x',{x:start+nameWidth+sizeWidth+valueWidth/2,y:at.y},valueWidth,xText,true)}
       </g>
     </g>);
   }
@@ -216,5 +259,5 @@ export function annotate(ctx:PlotInput, dots:Dot[], groups:PointGroup<Dot>[], ar
       {mark}
     </React.Fragment>,activate,related:relevant,preview};
   }
-  return {edit,names,axis,guides,readout,relation,groupTitle,expanded,folder,folderHint};
+  return {edit,centered,names,axis,guides,readout,relation,groupTitle,expanded,folder,folderHint};
 }

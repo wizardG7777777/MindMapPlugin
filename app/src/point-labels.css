@@ -1,4 +1,9 @@
 .st-plot .pt-hit { fill:transparent }
+.st-plot .pt-inside text {font-size:12px;font-weight:700}
+.st-plot .pt-label[data-adaptive] .pt-size .pt-hit {fill:var(--mm-soft);stroke:var(--mm-rule)}
+.st-plot .pt-label[data-adaptive] .pt-size text {stroke:none}
+.st-plot .pt-label[data-adaptive] .pt-x text {fill:var(--mm-muted);font-size:12px}
+.mm-statistics .st-plot .pt-label[data-adaptive] text {font-size:12px}
 .st-plot .pt-tag, .st-plot .pt-group, .st-plot .pt-link-label { cursor:pointer }
 .st-plot .pt-tag[data-st-edit], .st-plot .pt-link-label[data-st-edit] { cursor:text }
 .st-plot :is(.pt-label,.pt-link-label) text {

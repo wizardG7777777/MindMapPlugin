@@ -101,6 +101,7 @@ export function points(ctx:PlotInput):Plot {
   const label=pointName(ctx);
   const bubble=view.kind==='bubble';
   const pets=view.palette==='pets';
+  const adaptive=bubble&&view.bubbleLabels==='adaptive';
   const valid=ctx.rows.filter(row=>numeric(row,x)!==undefined&&numeric(row,y)!==undefined&&
     (!bubble||(numeric(row,size)??-1)>=0));
   if (!valid.length) throw new Error(bubble?'气泡图需要有效的横纵坐标和非负的面积数值。':noData);
@@ -110,7 +111,7 @@ export function points(ctx:PlotInput):Plot {
   const reference=Math.max(ctx.radius(view.sizeReference??largest),largest/2);
   // Magnification separates centers. Keep one screen scale for every bubble's area.
   const zoom=Math.max(1,ctx.zoom);
-  const baseRadius=clamp(Math.min(width,height)*(pets&&bubble ? .087:.071),14,pets&&bubble?50:44);
+  const baseRadius=clamp(Math.min(width,height)*(pets&&bubble ? .087 : adaptive ? .088 : .071),14,pets&&bubble?50:44);
   const referenceRadius=baseRadius/zoom;
   // Only scatter marks have a non-quantitative radius. Keep the original area scale for bubbles.
   const scatterSize=pets&&valid.length<=100?13/zoom:scatterRadius(ctx.zoom);
@@ -127,7 +128,7 @@ export function points(ctx:PlotInput):Plot {
   const dots:Dot[]=valid.map((row,i)=>{
     const name=series(row), index=indices.get(name)!;
     return {row,x:sx.map(numeric(row,x)!),y:sy.map(numeric(row,y)!),
-      fill:view.colors?.[row.id]??ctx.color(index),series:name,pet:pets?(colors.length>1?index:i):undefined,
+      fill:view.colors?.[row.id]??ctx.color(adaptive&&!color?i:index),series:name,pet:pets?(colors.length>1?index:i):undefined,
       ports:[],radius:bubble?Math.sqrt(numeric(row,size)!/reference)*referenceRadius:scatterSize};
   })
     .sort((a,b)=>b.radius-a.radius);
@@ -230,7 +231,8 @@ export function points(ctx:PlotInput):Plot {
           <circle cx={a} cy={b} r={r} fill={'url(#'+sheen+')'}/>
         </g>}
         {r===0&&<path d={'M'+(a-3)+' '+b+'h6m-3 -3v6'} stroke={dot.fill} strokeWidth={2}/>}
-      </>,drag,writableX&&writableY?'move':writableX?'ew-resize':'ns-resize',view.kind,isolated?()=>tags.edit(row):reveal)}
+      </>,drag,writableX&&writableY?'move':writableX?'ew-resize':'ns-resize',view.kind,
+        isolated?()=>tags.edit(row,writableSize&&tags.centered.has(row.id)?size:undefined):reveal)}
     </g>;
   });
   const overlaps=groups.some(g=>g.kind!=='single');
@@ -267,5 +269,6 @@ export function points(ctx:PlotInput):Plot {
     }):undefined,
     linkLegend:view.overlay?pointLink(view,0):undefined,
     detail:[bubble?'面积 · '+fieldLabel(ctx,size):'',
+      view.xScale==='log'?(sx.min>0&&sx.min!==sx.max&&new Set(valid.map(row=>numeric(row,x))).size>1?'横轴 · 对数刻度':'横轴 · 线性刻度'):'',
       ctx.rows.length>valid.length?'跳过 '+(ctx.rows.length-valid.length)+' 条无效记录':''].filter(Boolean).join('　'),hint:tags.folderHint??hint};
 }

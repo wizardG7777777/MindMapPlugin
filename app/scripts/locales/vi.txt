@@ -1,0 +1,33 @@
+Ngôn ngữ|Demo|Thư viện|Chủ đề|Tính năng|Cài đặt|Theo ngôn ngữ trình duyệt
+Để trợ lý AI vẽ *mọi sơ đồ*|Mô tả sơ đồ tư duy, lịch dự án, dữ liệu hay mạng lưới quan hệ phức tạp trong một câu.|Cài cho trợ lý|Xem ví dụ
+Chọn biểu đồ|18 kiểu hiển thị và 19 ví dụ có thể chỉnh sửa trực tiếp.|Tự chạy|Tạm dừng|Toàn màn hình|Thoát|Đặt lại
+Ví dụ có thể sửa · Thay đổi chỉ ở máy này|Xuất HTML độc lập từ menu Tệp để sửa ngoại tuyến. Tải lại sẽ khôi phục ví dụ.|Đang mở…|Không tải được. Hãy tải lại trang.|Trình sửa MindMap|Vẽ trên máy · Demo
+Thử màu mới cho trang và biểu đồ|Chọn chủ đề|Đổi chủ đề ở chế độ sửa.|Đã mở tài liệu cục bộ. Lưu từ menu Tệp.|Sửa xong hoặc lưu trước khi đặt lại.|Thay đổi chưa lưu sẽ mất. Tiếp tục?|Bạn đang sửa chế độ xem riêng.
+Sơ đồ cho công việc hằng ngày|Một tệp cục bộ với nhiều cách xem, kể cả khi ngoại tuyến.
+Dùng lời của bạn|Nói ý tưởng để trợ lý chọn biểu đồ và vẽ.|Nhiều góc nhìn|So sánh các biểu đồ từ cùng dữ liệu.|Cùng làm với AI|Chỉnh sửa trực tiếp bản nháp của AI.
+Sửa ngoại tuyến|Mở và sửa tệp khi không có mạng.|Chia sẻ một tệp|Xuất HTML độc lập để người nhận sửa trong trình duyệt.|Nhiều trợ lý|Vẽ với Codex, Claude Code và các trợ lý khác.
+Dạy trợ lý của bạn vẽ|Chỉ một lệnh, không cần tài khoản GitHub hay npm.|Trợ lý của tôi|Khác · Tự nhận diện|Nhờ trợ lý cài|Tự cài|Ổn định|Beta công khai
+Cài {node} 22.18.0 trở lên. Lần đầu tải từ {source}. Nếu quá hạn, tăng giới hạn 10 giây hoặc tải gói bên dưới.|Gửi yêu cầu này cho trợ lý có thể dùng dòng lệnh trên máy.|Dán và chạy lệnh trong cửa sổ dòng lệnh.|Sao chép yêu cầu|Sao chép lệnh|Đã sao chép|Đã chọn văn bản. Hãy dùng lệnh sao chép.
+Cài MindMap ({channel}) cho {agent}. Kiểm tra máy có Node.js 22.18.0 trở lên và npx rồi chạy lệnh sau.|Nếu bị chặn mạng, đặt gói tin cậy đã tải vào thư mục riêng và chạy lệnh này tại đó.|Chạy {version} và {doctor}. Xác nhận phiên bản {v} và kiểm tra kỹ năng mindmap-open đã được cài.
+Khởi động lại trợ lý để tải kỹ năng.|Thử nói “Dùng MindMap vẽ và mở sơ đồ tư duy cho chuyến đi”.|Nếu PowerShell chặn tập lệnh, dùng {cmd} và {cli}.|Tải gói|Xem trên npm
+Trời xanh|Hồ ngọc|Rừng|Nắng|Miami · Ngày|Miami · Đêm|Chó mèo
+Sơ đồ tư duy|Bong bóng|Gantt|Sankey|Hình tròn|Radar|Cột|Cột nhóm|Cột chồng|Chênh lệch|Đường|Phân tán|Tần số|Hộp|Bản đồ nhiệt|Sơ đồ tổ chức|Kanban|Bản đồ cây|Mạng lưới
+Trang web hiện đại|Mô hình mở|Sửa nhà|Ngoại ngữ|Cắm trại|Kỹ năng đội|Khách trong tuần|Cửa hàng|Nguồn khách|Dòng tiền|Lượt truy cập|Thời gian tập|Thời gian chờ|Giao hàng|Giờ cao điểm|Studio|Việc trong sprint|Dung lượng đĩa|Lựa chọn ngôn ngữ
+Vẽ các thành phần của trang web hiện đại.|So sánh giá đầu ra và suy luận của tám mô hình mở. Diện tích thể hiện tổng số tham số.|Lên lịch sửa nhà theo tuần từ đo đạc đến nghiệm thu.|Nối tiếng mẹ đẻ với tiếng muốn học trong khảo sát mô phỏng.|Chia ngân sách cắm trại theo tỷ lệ.|So sánh hai đội theo sáu kỹ năng.|Ngày nào quán cà phê đông nhất tuần này?|So sánh đơn hàng hai cửa hàng theo quý.|Chia người dùng mới theo tháng và nguồn tự nhiên hoặc quảng cáo.|Vẽ thu chi và số dư hằng tháng.|So sánh lượt truy cập hai trang trong bảy ngày.|So sánh giờ tập và điểm thi.|Nhóm thời gian chờ theo năm phút.|So sánh thời gian giao và độ phân tán tại ba vùng.|Vẽ số người chơi theo ngày và giờ.|Vẽ tổ chức các đội của studio.|Chia việc thành cần làm, đang làm và đã xong.|Vẽ dung lượng theo loại tệp.|Nối các ngôn ngữ theo sở thích từ cùng khảo sát mô phỏng.
+Cấu trúc · Kiểu · Tương tác · Dữ liệu|Mở thẻ để sửa.|HTML · Cấu trúc|Đầu trang, menu, thân và chân|Thẻ ngữ nghĩa thể hiện phân cấp nội dung.|CSS · Kiểu|Chữ, màu và bố cục|Truy vấn phương tiện và vùng chứa giúp trang thích ứng.|JavaScript · Tương tác|Sự kiện, trạng thái và xác thực|Nút và ô nhập phản hồi thao tác.|HTTP · Dữ liệu|Yêu cầu, phản hồi và bộ nhớ đệm|Trình duyệt và máy chủ trao đổi dữ liệu.
+Ví dụ có thể sửa|Tiêu đề|Nội dung|Ghi chú|Mô hình|Giá mỗi triệu token đầu ra|Độ chính xác GPQA Diamond|Tổng tham số|Việc|Bắt đầu|Thời lượng| ngày|Tên|Giá trị|Chuỗi
+Đo và thiết kế|Tháo dỡ|Điện nước|Chống thấm, lát|Gỗ và trần|Sơn tường|Bếp và nhà tắm|Vệ sinh|Nghiệm thu
+Khảo sát mô phỏng|Tiếng mẹ đẻ|Tiếng muốn học|Người trả lời| người|Tiếng Trung|Tiếng Nhật|Tiếng Pháp|Tiếng Anh|Tiếng Tây Ban Nha
+Ngân sách|Dụng cụ|Ăn uống|Đi lại|Bãi trại
+Đỏ|Xanh|Tấn công|Chiến thuật|Tốc độ|Thể lực|Phòng thủ|Phối hợp|điểm
+Khách|Hồ|Núi|Đơn hàng|Tự nhiên|Quảng cáo|Người dùng mới|Thu|Chi|Số tiền|Trang A|Trang B|Lượt xem|giờ|Điểm thi|Học viên|Thời gian đợi|phút|Đông|Tây|Bắc|Ngày|Giờ|Người chơi
+Phát triển|Mỹ thuật|Vận hành|Giao diện|Máy chủ|Phác thảo|Dựng hình|Cộng đồng|Sự kiện
+Cần làm|Đang làm|Đã xong|Tiến độ|Thiết kế màn|Viết lời|Hoạt hình|Thử màn|Sửa lỗi|Đăng nhập|Dựng cảnh
+Đã dùng|Video|Ảnh|Trò chơi|Tài liệu|Khác
+Tệp|Mở…|Tải bản sao|Xuất HTML độc lập|Chèn|Định dạng|Đọc|Lưu|Tất cả|Hoàn tác|Nút|Nối|Thu phóng|Giữa|Tìm|Sửa|So sánh|Đóng so sánh|Bộ chạy|HTML độc lập
+Tự do|Lưới|Theo lực|Phân cấp|Đổi tên trang|Xóa chế độ xem|Nhân bản|Thêm|Sao chép mục chọn|Trang mới|Dùng lại dữ liệu|Bố cục|Xóa|Hủy|OK|Sửa|Đóng
+tuần|Thủ công|Kiểm tra|Tự động|Việc / ngày|Theo ngày|Theo tuần|cấp|gốc|Trực thuộc|Kéo thẻ hoặc dùng phím mũi tên|Diện tích theo giá trị lá|Tổng
+Diện tích|Trục X|Logarit|Tuyến tính|Tần số|mẫu|Chia thành|nhóm|Thấp|Cao|Trung vị|Tứ phân vị|Râu|Số dư|Bong bóng|Điểm|Mẫu|Con|Ô
+Trục X tuyến tính|Trục dương logarit|Luôn bên ngoài|Nhãn tự động|Nối việc sau|Nối con|Chỉnh số dư|Chỉ sửa|Kéo biên|Trực tiếp|Giữ tổng, liền kề|Giữ tổng, theo tỷ lệ|Hiện liên kết|Có hướng|Vô hướng
+Nhấn hình hoặc nhãn để sửa|Kéo điểm trắng để nối hoặc tâm để di chuyển|Kéo để đổi độ rộng hoặc nhấn để sửa|Nhấn hộp để sửa|Đường giữa là trung vị. Râu đến điểm xa nhất trong 1,5 khoảng tứ phân vị.|Chế độ đọc|Nhấn để sửa|Nhấn đúp hoặc F2 để sửa
+Tạo|Sao chép|Hình nút|Màu|Thêm liên kết|Chỉ ẩn tại đây|Hiện mục ẩn|Chi tiết|Thu gọn|Xóa khỏi mọi chế độ xem|Chỉnh giá trị|Tổng cố định|Xem nguồn|Tất cả|chế độ xem|Tìm chữ|Trước|Sau|Xóa ở mọi chế độ xem|Đảo chiều|Đổi đầu|Đổi cuối|Kiểu đường|Màu gốc|Chỉnh|Menu|Đối tượng|Chọn

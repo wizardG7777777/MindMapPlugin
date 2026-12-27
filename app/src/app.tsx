@@ -56,6 +56,12 @@ const bootSource = '<!doctype html>\n' + document.documentElement.outerHTML;
 const initialBase = location.href.split('#')[0];
 const script = document.currentScript as HTMLScriptElement | null;
 const runtimeScript = script?.dataset.mindmapRuntime ?? script?.src ?? '';
+// A hosted standalone document always starts at its published snapshot. A
+// picker may grant a local file for this tab, never a capability on next visit.
+const hostedStandalone = /^https?:$/.test(location.protocol) && runtimeScript.startsWith('data:');
+const prepareLocal = hostedStandalone
+  ? async (_handle:FileHandle)=>({commit(){},async discard(){}})
+  : prepareHandle;
 const host = document.createElement('main');
 host.id = 'mindmap-editor';
 document.body.append(host);
@@ -471,8 +477,8 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     void (async () => {
       let opening: SessionHandle|null=null;
       try {
-        opening = liveHandle ?? preboundFile(location.href);
-        const current = await resumeFile(opening, recall);
+        opening = liveHandle ?? (hostedStandalone ? null : preboundFile(location.href));
+        const current = await resumeFile(opening, hostedStandalone ? async()=>null : recall);
         if (!mayInitialize()) return;
         if (current) {
           applySource(current.snapshot.source, opening && 'replaceIfCurrent' in opening ? opening.originalURL??sessionBase : opening ? sessionBase : null);
@@ -942,7 +948,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       if (!candidate) throw new Error('无法识别此图，当前图保持不变。');
       if (!supportsEditor(candidate.format, candidate.resources)) throw new Error('目标图的运行资源版本尚不受当前版本支持，当前图保持不变。');
       // Prepare durable storage without changing what an old-file refresh will restore.
-      if (handle) prepared = await prepareHandle(handle);
+      if (handle) prepared = await prepareLocal(handle);
       if (!state.current.alive || token !== state.current.switching) return;
       prepared?.commit();
       if (new URLSearchParams(location.hash.slice(1)).has('mindmap-session')) history.replaceState(null, '', initialBase);
@@ -1088,7 +1094,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
           setDownloadNotice('已请求下载 ' + suggestedName + '，请在浏览器下载列表中确认。原文件未自动更新。');
           return;
         }
-        await saveTemporaryGraph({ active, source, prepare: prepareHandle,
+        await saveTemporaryGraph({ active, source, prepare: prepareLocal,
           pick: () => picker.call(window, { suggestedName,
             types: [{ description: 'MindMap HTML', accept: { 'text/html': ['.html', '.htm'] } }] }),
           saved: handle => {
@@ -1416,7 +1422,9 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
         {(graph||book)&&<button type="button" disabled={state.current.busy||reading} onClick={()=>void save(true)}>{window.showSaveFilePicker?'保存副本…':'下载副本'}</button>}
       </div>
     </aside>}
-    {book && <Workspace doc={book.current} base={state.current.base} apply={applyDocument} reading={reading} onReading={next=>{
+    {book && <Workspace doc={book.current} base={state.current.base} apply={applyDocument} reading={reading}
+      allowEmbedNavigation={hostedStandalone && window.parent!==window && temporary && !state.current.importedName && !liveHandle}
+      onReading={next=>{
         if(next&&!prepareDocument())return;
         clearCanvasSelection();
         state.current.reading=next;

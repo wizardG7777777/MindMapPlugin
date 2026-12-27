@@ -110,7 +110,7 @@ export function StatisticsChart(props: ChartProps) {
   useLayoutEffect(()=>{
     if (props.batch || props.focused===false || !props.selected.length) {setDetail(undefined);setFocused(undefined)}
   },[props.batch,props.focused,props.selected.length]);
-  const dims=gesture.current?.dimensions ?? dimensions();
+  const dims=gesture.current?.dimensions ?? dimensions(view.xScale==='log');
   const fields=new Map(dataset.fields.map(f=>[f.id,f]));
   const field=(id?:string)=>id?fields.get(id):undefined;
   const writable=!!view.editable && view.editPolicy!=='readonly';

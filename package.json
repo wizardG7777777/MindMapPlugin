@@ -21,8 +21,11 @@
     "dist/html/runtime/1.0.0-alpha.71/manifest.json"
   ],
   "scripts": {
+    "build:site": "npm run pack:public && node app/scripts/build-showcase.ts",
+    "test:site": "npm run build:site && node verification/showcase/smoke.mjs && node verification/showcase/languages.mjs",
     "prepack": "npm run build",
     "pack:local": "npm run build && npm pack --ignore-scripts --pack-destination dist",
+    "pack:public": "npm run build && node app/scripts/pack-public.ts",
     "setup": "npm run build && node dist/html/mindmap.mjs init",
     "test:install": "node app/test/install.mjs",
     "test:package": "node app/test/npm-package.mjs",
