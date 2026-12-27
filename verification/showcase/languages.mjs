@@ -78,6 +78,11 @@ try {
     await page.locator('.boot').waitFor({ state: 'hidden' });
     assert.equal(await page.locator('html').getAttribute('lang'), code);
     assert.equal(await page.locator('html').getAttribute('dir'), code === 'ar' ? 'rtl' : 'ltr');
+    const github = page.getByRole('link', { name: /GitHub.*MindMapPlugin/ });
+    assert.ok(await github.locator('svg').isVisible(), label('GitHub icon'));
+    assert.equal(await github.getAttribute('href'), 'https://github.com/wizardG7777777/MindMapPlugin');
+    assert.equal(await github.getAttribute('target'), '_blank');
+    assert.match(await github.getAttribute('rel'), /\bnoopener\b/);
     assert.equal(await page.locator('#language').inputValue(), code);
     assert.ok((await page.locator('#language option[value=auto]').textContent()).startsWith(c.ui.followBrowser));
     assert.equal(await editor.locator('html').getAttribute('lang'), code);
@@ -113,7 +118,7 @@ try {
           const root = document.querySelector('#mm-show');
           const hit = [
             ...document.querySelectorAll(
-              'header,header button,.language,h1,.cta button,.methods button,.text-block,.release-links,.gallery button,.demo-heading,.feature,.demo-info,.theme-switch,footer'
+              'header,header button,.github-link,.language,h1,.cta button,.methods button,.text-block,.release-links,.gallery button,.demo-heading,.feature,.demo-info,.theme-switch,footer'
             ),
           ].filter((el) => {
             const r = el.getBoundingClientRect();
@@ -125,6 +130,10 @@ try {
             );
           });
           if (root.scrollWidth > root.clientWidth + 1) hit.push(root);
+          const github = document.querySelector('header .github-link');
+          const icon = github.getBoundingClientRect();
+          const logo = document.querySelector('header .logo').getBoundingClientRect();
+          if (icon.top >= logo.bottom || icon.bottom <= logo.top) hit.push(github);
           const head = document.querySelector('#editor').contentDocument.querySelector('.mm-head');
           if (head.scrollWidth > head.clientWidth + 1) hit.push(head);
           return hit.map((e) => e.className || e.tagName);

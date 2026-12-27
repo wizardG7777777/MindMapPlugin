@@ -1009,6 +1009,24 @@ body.editing {
   align-items: center;
   gap: 12px;
 }
+#mm-show .github-link {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: light-dark(#171717, #fff);
+}
+#mm-show .github-link:is(:hover, :focus-visible) {
+  background: var(--base);
+}
+@media (pointer: coarse) {
+  #mm-show .github-link {
+    width: 44px;
+    height: 44px;
+  }
+}
 #mm-show .language {
   position: relative;
   min-height: 38px;
@@ -1205,6 +1223,14 @@ html[dir='rtl'] #mm-show [data-icon='right'] {
   }
   #mm-show .demo-heading .example-tabs button {
     max-width: 100%;
+  }
+}
+@container (max-width:360px) {
+  #mm-show .header-actions {
+    gap: 4px;
+  }
+  #mm-show .install-link {
+    padding-inline: 7px;
   }
 }
 #mm-show .feature-grid > * {

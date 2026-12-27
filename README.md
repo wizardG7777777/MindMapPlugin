@@ -1,173 +1,217 @@
 # MindMap
 
-## 多视图编辑器 · 1.0.0-alpha.71
+**English** · [中文](./README.zh-CN.md)
 
-### 官网在线试用
+Ask your AI agent to draw a mind map, chart, or project timeline, then edit it in your browser. MindMap supports 18 view types and seven themes. Your diagrams live in local HTML files. You can also export a single file that anyone can edit offline.
 
-运行 `npm --prefix app ci` 准备依赖，再运行 `npm run build:site`。构建过程用本项目的 CLI 将 [示例数据](app/scripts/showcase-data.ts) 导出为 `site/demo.html`，其中包含与本地安装包相同的编辑器和样式。首页和图表库共用这份文档。网页示例是预制数据，浏览器内没有调用生成式 AI 服务。
+[Try the live demo](https://mindmap-plugin.vercel.app/?lang=en#mind-map) · [Install](#install-the-cli-and-agent-skill) · [Edit diagrams](#editor) · [Share and migrate files](#upgrades-removal-and-sharing)
 
-用 `node verification/showcase/server.mjs` 启动只读预览。运行 `npm run test:site` 检查真实编辑、离线导出、会话隔离和禁止回写。发布时只上传构建后的 `site/` 目录，包括生成的 `demo.html`、`catalog.js` 和当前版本的公开安装包。示例只在当前标签页内修改，用户可用「文件 → 导出独立 HTML」下载可离线继续编辑的文档。
+## Multi-view editor
 
-#### 多语言宣传页
+### Install the CLI and agent skill
 
-页面支持 17 个语言版本。普通链接首次打开时，按浏览器首选语言列表的顺序匹配。浏览器跟随系统时，页面也会跟随系统。没有匹配项时使用英语。手动选择会保存在本机，选择「跟随浏览器」可清除偏好，下次打开或刷新时重新匹配。带有 `?lang=` 的链接优先使用指定语言，例如 `/?lang=ja#models` 打开日文气泡图，`/?lang=ar#install` 打开阿拉伯语安装指南。
-
-`app/scripts/locales/` 按语言存放整页文案、安装提示词、演示数据和嵌入编辑器的常用操作。新增语言时按 `zh-CN.txt` 的行序及竖线分隔填写，保留花括号变量和标题强调标记。构建器校验每组字段并用原编辑器导出每种语言的文档。模型、数值、关系、命令和版本由同一份源数据提供。页面切换语言会重新加载示例，编辑后请先导出。语言适配限于官网与示例内容，下载的独立 HTML 使用随包提供的编辑器界面。
-
-运行 `node verification/showcase/server.mjs` 可在本机预览已构建的网站。`node verification/showcase/languages.mjs` 使用 Chrome 验证所有语言、示例、剪贴板内容与 HTML 导出。测试会使用系统剪贴板。
-
-### 一条命令安装 CLI 和 Agent 技能
-
-需要 Node.js 22.18.0 或更高版本和随附的 npm、npx。将可信的本地安装包放在独立目录，进入该目录后运行以下命令。当前 CLI 为 `alpha.74`，沿用编辑器 `alpha.71`。包名 `@mindmap-plugin/cli` 仅供本地测试，尚未发布到 npm。
+You need Node.js 22.18.0 or later with npm and npx. Run the command below to install the latest stable release from [npm](https://www.npmjs.com/package/@magic_mindmap/cli) and detect your agents automatically. The [installation guide](https://mindmap-plugin.vercel.app/?lang=en#install) also provides commands for specific agents.
 
 ```sh
-npx --offline --yes ./mindmap-plugin-cli-1.0.0-alpha.74.tgz init
+npx --yes --fetch-retries=0 --fetch-timeout=10000 @magic_mindmap/cli@latest init
 ```
 
-从本仓库根目录使用压缩包时，将路径改为 `./dist/mindmap-plugin-cli-1.0.0-alpha.74.tgz`。部分 npm 版本从最近的项目根目录解析相对路径。PowerShell 限制脚本时可使用 `npx.cmd` 和 `mindmap-cli.cmd`。
+Restart your agent after installation and try this prompt.
 
-安装器把 `mindmap-cli` 装到 npm 全局目录，部署离线编辑器与七套主题，用临时文件验证创建、读取和校验，然后注册 `mindmap-open`。无需登录或启动后台服务。可删除安装包和 npx 缓存。已经打开的 Agent 可能需要重启才能发现新技能。
+> Use MindMap to draw a mind map for a weekend trip. Give it three branches for transportation, lodging, and activities. Open it so I can edit it.
 
-默认使用 [Vercel Skills 的 Agent 检测接口](https://github.com/vercel-labs/skills/blob/main/docs/api.md)识别本机和当前目录的 Agent。安装器会向 `~/.agents/skills` 和检测到的用户级专用目录各写一份技能。Codex、Cursor、Gemini CLI 等共享同一份。没有检测到 Agent 时仅写共享目录。目录存在只是检测线索，可能包含旧配置，安装前可追加 `--dry-run` 查看位置。
+The installation examples below use the published `1.0.2` archive. The source checkout can differ from npm. For local builds, check `package.json` for the CLI version and `app/src/model.ts` for the editor version.
 
-| 安装选项 | 效果 |
+**Upgrading from a preview.** Keep `@latest` in the command so npx fetches the stable release instead of reusing a cached preview. The first download happens before the installer starts. The command sets a ten-second timeout per request and disables retries. Increase the timeout on slower networks. If you cannot reach npm or your mirror is behind, copy a trusted package to the target computer for offline installation.
+
+**If an early test build already owns the command.** Run `npm ls -g --depth=0`. If `@mindmap-plugin/cli` or `@magic-inspiration/mindmap` owns `mindmap-cli`, run `npm uninstall -g <old-package-name>` with the name of the package you found, then install the new version. Skip this step on a new computer.
+
+**Offline installation.** Put the trusted archive in its own directory. Open a terminal in that directory and run the following command.
+
+```sh
+npx --offline --yes ./magic_mindmap-cli-1.0.2.tgz init
+```
+
+If you built the archive with `npm run pack:public`, use the actual filename printed by the build under `./dist/public/`. For a downloaded package, match the filename to your version. Some npm versions resolve relative paths from the nearest project root. If PowerShell blocks scripts, use `npx.cmd` and `mindmap-cli.cmd`.
+
+**Restricted environments.** Use `init --agent codex --dry-run --json` to preview the shared directory, `~/.agents/skills`, without probing for other agents. Automatic detection warns when it skips an optional directory because of insufficient permissions. If installation fails, check `stage`, `node`, `npm`, and the optional `hint` in the JSON output. Set `MINDMAP_DEBUG=1` for a stack trace. If a sandbox blocks the default resource directory, see [local resources and themes](docs/design/file-interface.md#本机资源与主题).
+
+#### What the installer does
+
+The installer puts `mindmap-cli` in npm’s global directory, installs the offline editor and seven themes, and checks that it can create, read, and validate a temporary file. It then registers the `mindmap-open` skill. Installation requires no account or background service. You can remove the archive and npx cache afterward. Restart any agents that were already running so they can discover the skill.
+
+The installer uses the [Vercel Skills agent detection API](https://github.com/vercel-labs/skills/blob/main/docs/api.md) to detect agents on your computer and in the current directory. It writes the skill to `~/.agents/skills` and to each detected agent’s dedicated user directory, if applicable. Codex, Cursor, and Gemini CLI share one copy. If detection finds no agents, the installer writes only to the shared directory. Old configuration directories can affect detection. Add `--dry-run` to check the destinations before installing.
+
+| Option | Effect |
 | --- | --- |
-| `--select` | 显示检测结果和编号，输入编号或 ID，多选用逗号分隔。回车采用自动方案 |
-| `--agent auto,trae-cn` | 保留自动检测结果，额外注册 Trae CN |
-| `--agent codex,claude-code` | 只写指定目标的技能目录。兼容旧参数 `claude` |
-| `--agent deepseek-harness` | DeepSeek Harness，简写 `--agent dsh`，默认与 Codex 共用技能目录 |
-| `--agent shared` | 只写共享目录 `~/.agents/skills/mindmap-open` |
-| `--skills-dir "./my-agent/skills"` | 指定技能父目录，支持重复传入。与 `--agent auto` 组合可保留自动检测 |
-| `--agent all` | **包括未安装的 Agent**，会创建全部受支持的用户级目录。通常用默认的 `auto` 即可 |
-| `--skip-skills` | 只安装 CLI 和编辑器资源 |
-| `--prefix <目录>` | 指定可写的 npm 前缀。Windows 将该目录加入 PATH，macOS 和 Linux 将其 bin 子目录加入 PATH |
-| `--dry-run` | 预览写入位置。npx 仍可能生成自己的临时缓存 |
-| `--json` | 将检测结果和实际目标作为单份 JSON 输出 |
+| `--select` | List detected agents. Enter numbers or IDs separated by commas, or press Enter to accept automatic selection. |
+| `--agent auto,trae-cn` | Keep the detected agents and add Trae CN. |
+| `--agent codex,claude-code` | Write only to the selected agents’ skill directories. The legacy alias `claude` also works. |
+| `--agent deepseek-harness` | Register DeepSeek Harness. The short form is `--agent dsh`. By default, it shares a directory with Codex. |
+| `--agent shared` | Write only to `~/.agents/skills/mindmap-open`. |
+| `--skills-dir "./my-agent/skills"` | Set the parent directory for the skill. Repeat for more directories. Combine with `--agent auto` to keep automatic detection. |
+| `--agent all` | Create user directories for every supported agent, **including agents you have never installed**. The default `auto` is usually enough. |
+| `--skip-skills` | Install just the CLI and editor resources. |
+| `--prefix <directory>` | Choose a writable npm prefix. Add that directory to `PATH` on Windows, or its `bin` subdirectory on macOS and Linux. |
+| `--dry-run` | Preview the destinations. npx may still create temporary cache files. |
+| `--json` | Print the detection results and selected destinations as a single JSON object. |
 
-DeepSeek Harness 的 `standard` 预设支持直接读取 `~/.agents/skills`。安装器通过 `~/.dsh`、`DSH_HOME` 或 `DSH_AGENTS_HOME` 检测它，并使用 `DSH_AGENTS_HOME` 指定的共享根。只希望 DSH 读取时，可在默认配置下使用 `mindmap-cli init --skills-dir "$HOME/.dsh/skills"`。专用目录的同名技能优先，通常只需安装一份。详见 [DSH 文件系统技能规则](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/skill/skill-filesystem/README.zh.md)。
+The `standard` preset in DeepSeek Harness reads `~/.agents/skills` directly. The installer detects it through `~/.dsh`, `DSH_HOME`, or `DSH_AGENTS_HOME` and honors the shared root set by `DSH_AGENTS_HOME`. For a DSH-only installation under the default configuration, run `mindmap-cli init --skills-dir "$HOME/.dsh/skills"`. A skill in its dedicated directory takes precedence over a shared skill with the same name, so one copy usually suffices. See the [DSH filesystem skill rules](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/skill/skill-filesystem/README.zh.md).
 
-只提供项目级目录的 Agent 需要显式传入 `--skills-dir`。以 Replit 为例，在目标项目根目录执行 `mindmap-cli init --skills-dir ./.agents/skills`。同一版本可重复执行，同名命令或自定义技能发生冲突时会提示并保留原文件。安装器不会替你改写 PATH。安装后可按需使用以下命令。
+For agents that support only project-level directories, pass `--skills-dir` explicitly. For example, run `mindmap-cli init --skills-dir ./.agents/skills` from the root of a Replit project. You can rerun the installer for the same version. If it finds a conflicting command or custom skill, it reports the conflict and preserves the existing files. It leaves `PATH` unchanged.
+
+#### Check the installation and open a diagram
 
 ```sh
 mindmap-cli doctor
 mindmap-cli skills agents
 mindmap-cli skills list
-mindmap-cli create "项目管理.html" "项目管理"
-mindmap-cli open "项目管理.html"
+mindmap-cli create "Project plan.html" "Project plan"
+mindmap-cli open "Project plan.html"
 ```
 
-编辑期间保留启动进程。默认打开系统浏览器，使用 `--url` 可由宿主浏览器打开。双击 HTML 仍然可用。安装包内的操作说明位于 `dist/html/file-interface.md`。
+Keep the launch process running while you edit. The editor opens in your default browser. Pass `--url` to open it in a host application's browser. You can also double-click the HTML file. The package includes the file interface guide at `dist/html/file-interface.md`.
 
-**从源码运行**　构建需要 Node.js 22.20.0 或更高版本。在根目录用 `npm --prefix app ci` 准备开发依赖。运行 `npm run setup` 可直接构建并自动安装，`npm run setup -- --select` 可手动选择。运行 `npm run pack:local` 只在 `dist/` 生成离线包。运行 `npm run test:install` 在临时用户目录中验证一键安装，`npm run test:package` 验证安装后的命令和文件绑定。根包保留 `private: true`。
+**Build from source.** Use Node.js 22.20.0 or later. Run `npm --prefix app ci` from the repository root to install development dependencies. Run `npm run setup` to build and install automatically, or `npm run setup -- --select` to choose agents. To create only a local archive in `dist/`, run `npm run pack:local`. Run `npm run test:install` to test installation in a temporary user directory and `npm run test:package` to verify the installed commands and file binding. The root package stays marked `private: true`.
 
-### 升级、卸载和分享
+**Package a release.** Run `npm run pack:public` to build a publishable archive in `dist/public/` from the package file list. Development scripts stay out of the archive. Stable releases use the `latest` tag and previews use `alpha`. The website defaults to npm installation, pins the exact version for previews, and offers a download for both channels. Before publishing to npm, use `npm run build:site -- --direct` to generate installation commands that point to the hosted archive. Verify the result with `node verification/showcase/smoke.mjs`.
 
-使用新版本的本地包重复执行安装命令即可升级。补装技能可用 `mindmap-cli init --select`。移除已知目录的技能用 `mindmap-cli skills remove --agent all`，也可只指定一个目标。**移除共享副本会影响使用它的所有 Agent。** 自定义目录需要给 `init`、`skills list` 和 `skills remove` 传入同一 `--skills-dir`。更新和移除时在技能父目录的上一级保留旧版备份。技能有自定义修改时，请先备份并移出冲突目录。
+### Upgrades, removal, and sharing
 
-如需完整卸载，先移除技能，再运行 `npm uninstall -g @mindmap-plugin/cli`。自定义前缀需要同时传入原来的 `--prefix <目录>`。原有 `mindmap` 命令与新版分开安装，升级不会自动移除旧包。请勿从公共仓库安装同名的 `mindmap`。
+To upgrade, run the installation command with the new local package. To add skills later, run `mindmap-cli init --select`. To remove skills from known locations, run `mindmap-cli skills remove --agent all` or specify one target. **Removing a shared copy affects every agent that uses it.** For custom directories, pass the same `--skills-dir` to `init`, `skills list`, and `skills remove`. Updates and removals leave a backup one level above the skill’s parent directory. Back up any modified skill yourself and move it aside before resolving a conflict.
 
-从 `alpha.68` 开始，`mindmap-cli create` 创建的 HTML 使用用户目录里的固定版本编辑器。升级或卸载 npm 包之后，保留这个目录即可在原电脑上离线双击、编辑和保存。Chrome 和 Edge 通过“关联原文件”获得读写授权，Firefox 使用“下载保存”。卸载后 CLI 和绑定服务不可用。
+To uninstall completely, remove the skills first, then run `npm uninstall -g @magic_mindmap/cli`. If you used a custom prefix, pass the same `--prefix <directory>`. The original `mindmap` command is installed separately and remains in place after an upgrade. Avoid installing a similarly named `mindmap` package from a public registry.
 
-**旧图需要单独处理。** `alpha.67` 及更早的文档可能引用旧安装目录、构建目录或测试目录。升级前先备份原图及对应的 `runtime/<版本>` 文件夹。新版 CLI 不会扫描硬盘或自动改写旧图。以下命令分别检查依赖、按旧版本迁移和创建新版副本。请选用需要的操作，输出文件须为新文件。
+Since `alpha.68`, HTML files created by `mindmap-cli create` reference a specific editor version in your user directory. Keep that directory to continue opening, editing, and saving files offline on the same computer after upgrading or uninstalling the npm package. Chrome and Edge request read and write access through **Link original file**. Firefox uses **Download to save**. Uninstalling removes the CLI and the file binding service.
+
+**Migrating older diagrams.** Files from `alpha.67` and earlier may reference an old installation, build, or test directory. Back up the original HTML and its `runtime/<version>` folder before upgrading. The CLI leaves existing files alone unless you select them. Choose the command that fits your goal below. The first inspects dependencies, the second keeps the original editor version, and the third creates a copy using the current editor. Each output path must be new.
 
 ```sh
-mindmap-cli inspect "原图.html"
-mindmap-cli migrate "原图.html" "迁移版.html" --runtime-dir "./备份/runtime/1.0.0-alpha.67"
-mindmap-cli upgrade "原图.html" "新版.html"
+mindmap-cli inspect "Original.html"
+mindmap-cli migrate "Original.html" "Migrated.html" --runtime-dir "./Backup/runtime/1.0.0-alpha.67"
+mindmap-cli upgrade "Original.html" "Upgraded.html"
 ```
 
-默认只创建副本。确认需要保留原文件名时，可将输出文件名改成 `--in-place`，如 `mindmap-cli migrate "原图.html" --in-place`。它先保存一份 `原图.html.bak`，再更新运行资源引用。备份已存在或原图有并发修改时拒绝覆盖。已有目标版本的公共资源时可省略 `--runtime-dir`。只导入可信的原运行目录。旧安装包已删除且没有旧资源时，使用 `upgrade` 为兼容的旧文档生成当前版本副本。
+To keep the original filename, replace the output path with `--in-place`, as in `mindmap-cli migrate "Original.html" --in-place`. The CLI first saves `Original.html.bak`, then updates the resource references. It stops if the backup already exists or the original has changed in the meantime. Omit `--runtime-dir` if the shared resources for that version are already installed. Import runtime files only from a trusted source. If both the old package and its resources are gone, `upgrade` can create a current copy of a compatible document.
 
-换电脑、发给别人或清理用户目录前，点左上角“文件 → 导出独立 HTML”，或运行 `mindmap-cli standalone "原图.html" "独立版.html"`。单文件带编辑器、样式、主题和已打包图片，可以离线继续编辑。普通“下载副本”保持原来的存储形式。只打开可信来源的 HTML。
+**Sharing a file.** Before switching computers, sharing a diagram, or cleaning your user directory, choose **File → Export standalone HTML** or run `mindmap-cli standalone "Original.html" "Standalone.html"`. The single file includes the editor, styles, themes, and embedded images so the recipient can keep editing offline. **Download copy** preserves the existing storage format. Only open HTML files you trust.
 
-点顶部“主题”可统一当前数据集的全部视图，包括对照图和后续新增的视图。其他数据集独立保存各自的主题。用 `mindmap-cli theme install ./manifest.json` 安装后，新建图可以直接选择。查看本机的版本和完整性可用 `mindmap-cli doctor`，部署或修复当前版本可用 `mindmap-cli repair`。
+Use **Theme** to change every view of the current dataset, including comparisons and views added later. Other datasets keep their own themes. Run `mindmap-cli theme install ./manifest.json` to make a new theme available to new diagrams. Use `mindmap-cli doctor` to check local versions and file integrity, or `mindmap-cli repair` to install or repair the current runtime.
 
-### 编辑器
+### Editor
 
-18 种视图默认使用碧湖。顶部“主题”提供晴空、碧湖、林间、暖阳、迈阿密 · 白天、迈阿密 · 黑夜和猫狗小窝。切换主题可一次撤销，保留已经手动标记的对象颜色。旧文档需要先用 `mindmap-cli upgrade` 创建使用新版运行资源的副本。
+**In development for `1.0.3`.** Mind maps use theme colors by branch. To keep custom groups, ask your agent to assign `themeSlots`. Nodes with manually assigned colors keep those colors when you change themes. Right-click a node to restore its theme color, or choose **Theme → Restore theme colors** to reset the current view. You can undo the reset.
 
-在图形上右键可复制、展开详情、改色或隐藏，在空白处右键可新建。按住 Ctrl 或 Shift 单击增减选择，也可从空白处拖动框选。Ctrl+D 复制，Ctrl+F 查找。单击连线选中，双击或按 F2 改说明，拖动端点改接。汇总图形可逐条查看来源。
+All 18 view types start with Jade lake. The **Theme** menu offers Clear sky, Jade lake, Woodland, Sunshine, Miami · Day, Miami · Night, and Cats & dogs. You can undo a theme change in one step. Objects you colored manually keep their colors. For older files, first create an updated copy with `mindmap-cli upgrade`.
 
-节点关系图支持有向、无向和混合关系。在“格式 → 排版方式”中选择自由布局、网格布局、力导向布局或按直属关系分层。切回自由布局会保留当前节点位置。
+- **Select and edit.** Right-click an object to duplicate it, show details, change its color, or hide it. Right-click empty space to create an object. Ctrl-click or Shift-click to add or remove selections, or drag from empty space to select a region. Use Ctrl+D to duplicate and Ctrl+F to find an item. You can inspect the individual records behind an aggregate.
+- **Connect nodes.** Click a link to select it. Double-click or press F2 to edit its label. Drag an endpoint to reconnect it. Node graphs support directed, undirected, and mixed links. Under **Format → Layout**, choose free, grid, force-directed, or hierarchical layout. Returning to free layout keeps the current positions.
+- **Edit bubbles.** Drag a white handle on a bubble to another bubble to add a directed link. Hold Shift while dragging to make it undirected. Directed links are solid with arrows, and undirected links are dashed. Colors help distinguish crossing and parallel links. Drag the center to move a bubble or the blue square at the lower right of a selected bubble to resize it. Click a number to edit it.
+- **Delete or hide.** Select an editable bubble, sector, or link and press Delete to remove the object. Backspace deletes text. Deleting an object also removes its links and updates other views of the same data. To keep it in the dataset, right-click and choose **Hide in this view**. Use Ctrl+Z to undo before saving.
 
-从气泡边缘的白点拖到另一个气泡可添加有向连线，按住 Shift 拖动可添加无向连线。实线带箭头表示有向，虚线表示无向。颜色帮助跟踪交叉和并行的连线。拖动圆心移动气泡，选中后拖右下角的蓝色方块缩放，也可直接点击数值修改。
+One local HTML file can hold several datasets and views. Node graphs, statistical charts, and schedules can share data, and you can compare views side by side. Click text or a shape to edit it. Tab cycles through fields on the same object, Enter commits, and Esc cancels the current input. Reading mode locks editing. See [architecture and interactions](docs/design/multiple-views.md), the [document format](docs/design/document-format.md), and the [review steps](verification/multiple-views/README.md).
 
-单击可编辑的气泡、扇区或连线后，按 Delete 删除整个对象，按 Backspace 删字。删除对象会同步到共享数据的其他视图，并一起删除它的关联线。只想在当前图中移除一项时，右键选择“仅在此图隐藏”。保存前可按 Ctrl+Z 撤销。
+**Run the examples from source.** With Node.js 22.20.0 or later, run `npm --prefix app ci` and then `npm run prepare:verification` from the repository root. The `studio` example has five datasets and 24 views. The `starter` example begins with one new node. Each run creates a separate directory so later builds leave your test copies intact.
 
-一份本地 HTML 可以保存多个数据集和视图。节点关系图、统计图和排期图共享数据。视图可以并排对照。单击文字或图形直接修改，Tab 在同一对象上切换，Enter 提交，Esc 放弃当前输入。切到阅读模式可锁定编辑。可用范围见[架构与交互](docs/design/multiple-views.md)、[数据格式](docs/design/document-format.md)及[审查步骤](verification/multiple-views/README.md)。
+To keep an old diagram and create a multi-view copy, run `npm run upgrade:copy -- --v3 "Original.html" "Multi-view copy.html"`. Ordinary saves preserve the old format. Avoid editing version markers by hand. For development checks, use `npm run check`, `npm test`, `npm run test:workspace`, and the [legacy regression tests](verification/undirected-edges/README.md).
 
-使用 Node.js 22.20.0 及以上版本。在根目录运行 `npm --prefix app ci` 安装依赖，然后运行 `npm run prepare:verification`。输出的 `studio` 是五组示例数据和 24 个视图，`starter` 从一个新节点开始。每次生成新的独立目录，单次构建不会覆盖这些测试副本。
+### File interface
 
-要保留旧图并创建新版副本，运行 `npm run upgrade:copy -- --v3 "原图.html" "多视图副本.html"`。普通保存保留旧格式。请勿直接修改版本标记。开发验证使用 `npm run check`、`npm test`、`npm run test:workspace` 和[旧版回归](verification/undirected-edges/README.md)。
+After building, run `npm run --silent mindmap -- open "Project plan.html"`. From a standalone package, run `node mindmap.mjs open "Project plan.html"`. Your default browser opens an editor linked to the original file. Keep the process running while you edit. Firefox, Chrome, and Edge can all save repeatedly to that file and detect external changes in this mode.
 
-### 统一文件接口
+When you open the HTML directly in Chrome or Edge, you can choose where to write on the first save. In Firefox, click **Download to save** or press Ctrl+S to download the edited HTML. Each save creates a separate download. The page keeps your draft and undo history. Check the browser’s downloads list and keep the original runtime directory. See [browser compatibility and verification](verification/firefox/README.md).
 
-构建后运行 `npm run --silent mindmap -- open "项目管理.html"`，或在独立包中运行 `node mindmap.mjs open "项目管理.html"`。默认浏览器会打开绑定了原文件的编辑器。编辑期间保留启动进程。Firefox、Chrome 和 Edge 在该模式下均可连续保存到原文件并检测外部修改。
+All hosts use the same [file interface](docs/design/file-interface.md) for creating, reading, patching, saving, validating, watching, and upgrading copies. To open the editor in a sidebar, use the private URL from `open --url`. Keep this URL out of conversations and logs. Run `npm run test:interface` to check the standalone package and older diagrams.
 
-直接打开 HTML 时，Chrome 和 Edge 可在首次保存时选择写入位置。Firefox 显示“下载保存”，点击按钮或按 Ctrl+S 会下载包含本次编辑的 HTML。每次下载独立进行，页面保留草稿和撤销历史。请在下载列表确认结果，并保留原运行资源目录。详见[浏览器兼容性与验证](verification/firefox/README.md)。
+### Link the original file and refresh automatically
 
-所有宿主使用相同的 [文件接口](docs/design/file-interface.md)。支持创建、读取、局部更新、完整保存、校验、监听和副本升级。需要侧栏时用 `open --url` 的私密输出，避免在会话或日志中暴露地址。用 `npm run test:interface` 验证独立交付包和旧图兼容。
+Double-click a recent HTML file in a browser that supports file handles. Choose **Link original file** and select the file you opened. The editor checks the filename and initial contents, keeps your draft, and can detect external changes even before the first save. This works without a background service. Select the correct directory carefully. The browser cannot distinguish two paths if the files have identical names and contents. Grant write access when prompted on the first save.
 
-### 关联原文件与自动刷新
+An agent can use [mindmap-open](skills/mindmap-open/SKILL.md) to open a linked tab in the default browser. `MindMap connected` means the editor has started checking the on-disk version. Keep the launch process running while you edit.
 
-双击新版 HTML，在支持文件句柄的浏览器中点击“关联原文件”，选择当前文件。无需运行后台服务，也能在首次保存前看到外部修改。关联会核对文件名和初始内容，保留当前草稿。请选对目录，浏览器无法核实两个同名同内容文件是否位于同一路径。首次写回时按提示授权。
+**Save your draft before an external edit.** With either linking method, a change on disk refreshes the page and clears the local undo history. See [cross-platform verification](verification/portable-open/README.md).
 
-Agent 可按 [mindmap-open](skills/mindmap-open/SKILL.md) 用默认浏览器直接绑定。看到 `MindMap connected` 表示编辑器已开始核对磁盘版本。编辑期间保留进程。两种方式下，外部改盘均会刷新页面内容并清空本地撤销记录，请先保存草稿。[跨平台验证](verification/portable-open/README.md)
+### Build and preview the demo site
 
-## 兼容旧版节点关系图
+Install dependencies with `npm --prefix app ci`, then run `npm run build:site`. The build uses the project CLI to export the [sample data](app/scripts/showcase-data.ts) to `site/demo.html` with the same editor and styles as the local package. The home page and gallery share this document. The examples use prepared data. The browser makes no calls to a generative AI service.
 
-`mindmap/2` 支持有向边、无向边及混合图。在左侧“连线”里选择新边的默认方向和线型，或者右键已有边改变方向。运行 `npm run prepare:verification` 可生成[两张独立审查图](verification/undirected-edges/README.md)，以输出中的 `undirected` 和 `mixed` 路径为准。
+Run `node verification/showcase/server.mjs` for a local preview with a read-only server. Run `npm run test:site` to check editing, offline export, session isolation, and rejection of write requests. Publish only the built `site/` directory, including the generated `demo.html`, `catalog.js`, and public installation archive for the current version. Visitors edit the examples in their own tab. **File → Export standalone HTML** saves an editable offline copy.
 
-旧的 `mindmap/1` 文件继续使用匹配的运行资源。要在旧图上试验无向关系，运行 `npm run upgrade:copy -- "原图.html" "新版副本.html"`。命令只创建新文件，不覆盖已有文件。副本引用用户目录内的新版资源。
+#### Website languages
 
-交付可编辑测试图时使用 [mindmap-open](skills/mindmap-open/SKILL.md) 的打开操作。
+The website supports 17 languages. On a first visit, it checks the browser’s preferred languages in order. If the browser follows the operating system, the site follows that preference too. It falls back to English when no language matches. A manual choice is saved locally. Select **Use browser language** to clear that choice and detect the language again on the next visit or refresh. An explicit `?lang=` takes priority. For example, `/?lang=ja#models` opens the Japanese bubble chart and `/?lang=ar#install` opens the Arabic installation guide.
 
+Each file in `app/scripts/locales/` contains the website copy, installation prompts, demo data, and common embedded editor controls for one language. To add a language, follow the line order and pipe separators in `zh-CN.txt`. Preserve placeholders in braces and the emphasis markers in headings. The builder validates each group and uses the native editor to export every language edition. All languages share the same model names, numbers, relationships, commands, and versions.
 
-## 首版设计与开发记录
+Export your work before switching languages because the examples will reload. Localization applies to the website and example content. Downloaded standalone files use the editor interface included in the package.
 
-以下记录最初的节点关系图设计。当前多视图文档的适用范围以本页开头的文档为准。项目以 HTML、CSS 和 TypeScript 组织网页应用，固定为源文本、外观、逻辑、外壳四部分。
+Preview the built site with `node verification/showcase/server.mjs`. Run `node verification/showcase/languages.mjs` in Chrome to test every language, example, clipboard action, and HTML export. This test uses the system clipboard.
 
-2026-10-16 已完成[第一版文件流程里程碑](app/README.md)（`1.0.0-alpha.2`）：在本机 Chrome 和 Codex 中完成本地 HTML 打开、文件授权、真实保存、Agent 改盘自动刷新、未保存草稿丢弃及撤销历史清空的实际验证。页面与授权由用户操作，文件内容、哈希及代码检查由 Agent 核验，证据见[验证记录](verification/html-milestone/README.md)。先在 `app/` 中运行 `npm ci` 安装依赖，再在根目录运行 `npm run build`、`npm run check` 和 `npm test`；原 `build:html`、`check:html`、`test:html` 继续作为同义入口。以下为完整首版设计要求，实际实现范围以里程碑记录为准。
+## Legacy node graphs
 
-默认圆角卡片的收起与展开采用宽高比 4:3，收起大小按可见内容自适应，展开目标至少占内容视窗面积的 52%（极端窗口比例以完整可见为限），超长内容保留内部滚动。展开为带阴影的临时浮层，可覆盖其他卡片；展开、收起和浮层尺寸变化不推动邻居或移动背景画布，原坐标与布局保留。
+`mindmap/2` supports directed, undirected, and mixed graphs. Use **Link** on the left to choose the default direction and line style for new links, or right-click an existing link to change its direction. Run `npm run prepare:verification` to generate [two independent review diagrams](verification/undirected-edges/README.md). Use the `undirected` and `mixed` paths printed by the command.
 
-渲染方案：HTML 节点内容配合 SVG 连线，CSS 定义外观；拖动节点时连线必须实时跟随，不能等拖拽结束才更新。KaTeX 继续保留，允许其局部 SVG 输出；绘制结果不替代 HTML 源文本。
+Existing `mindmap/1` files continue to use their matching runtime. To try undirected links on a copy, run `npm run upgrade:copy -- "Original.html" "Updated copy.html"`. This command only creates a new file. It preserves existing files and points the copy at the updated resources in your user directory.
 
-外壳 S1 已确定：图 HTML 只保留源文本、必要文档结构与资源引用，外观、逻辑、外壳及依赖作为按版本管理的本地公共资源，以相对路径共用。资源准备好后支持离线使用且无需安装插件；首次交付需提供对应资源，图文件不自带完整编辑器。普通保存保持资源版本，不写回运行代码或生成的工具界面。
+To hand off an editable test diagram, use the open action in [mindmap-open](skills/mindmap-open/SKILL.md).
 
-S2 已确定：提供新建图和打开其他图，不提供另存为。新图从一个标题为“新节点”的节点开始，先在内存编辑，首次手动保存时选择文件位置；打开其他图替换当前页面中的图。允许随后删除全部节点并保存空图，打开空图不补节点。
+## Original design and development history
 
-S3 已确定：左侧竖向浮置工具栏常驻且不可收起；右上方提示临时图选址或实际诊断，已绑定且正常时隐藏；查找框位于其下方，按需打开，保留结果数量和关闭按钮。三个工具区域默认白底黑边，不随图平移缩放；参考截图不扩展功能。
+This section records the original node graph design. For current multi-view behavior, see the sections above. The web application uses HTML, CSS, and TypeScript, organized into four parts covering source text, presentation, logic, and the application shell.
 
-S4 已确定：文件三按钮始终在左侧最上方；形状按钮有节点焦点时换形、无节点焦点时新增。手动建边先选线工具，既有自动边默认贝塞尔、复制关联边规则保持。撤销仅通过 Ctrl+Z／Cmd+Z；复制和删除保留快捷键，并增加按目标分发的右键菜单；右上角集中缩放滑块与比例、回原点和查找入口，查找只经上／下箭头逐项定位。S5 暂不展开；S6 仅使用默认主题，不提供主题选择或切换入口。
+### First file workflow milestone
 
-图文件采用平级节点，每条边单独指定方向和可选说明，不预设业务关系。工具栏提供圆角矩形、直角矩形、菱形、平行四边形和圆形五种形态，按 S4 分发新增或换形；形态可混用和自由切换，卡片全部内容保留，不设置图类型或业务节点类型。树是有向图的特例，不强制无环、单父或根节点数量。不提供子树折叠，保留卡片展开笔记；收起时显示所选形状，展开统一为圆角矩形并标识收起形状，不改写持久化形态。
+On October 16, 2026, [version `1.0.0-alpha.2`](app/README.md) passed local checks in Chrome and Codex. These covered opening a local HTML file, granting file access, saving to disk, refreshing after an agent changed the file, discarding an unsaved draft, and clearing undo history. The user operated the page and granted permissions. The agent checked the file contents, hashes, and code. See the [verification record](verification/html-milestone/README.md).
 
-A2 已记录：默认贝塞尔曲线，可创建直角折线或直线；曲线与折线绕开无关节点，直线可被节点覆盖；交叉边异色。显示中的说明框中心在线上、全文扩张并通常避让节点和其他可见说明框。直线空间不足时，其说明框优先级低于节点，允许被节点遮挡；当前暂不解决该极端情况。
+To reproduce the development workflow, run `npm ci` inside `app/`. From the repository root, run `npm run build`, `npm run check`, and `npm test`. The original `build:html`, `check:html`, and `test:html` aliases still work. The milestone record describes what was implemented at that point. The sections below describe the original requirements.
 
-A3 已记录：统一粗描边表示焦点，默认蓝色；框选只选择节点，不同时编辑多个正文。边单击选中，说明框仅双击编辑时显示、退出编辑隐藏，隐藏不影响保存与查找；查找只突出当前定位对象，图对象无悬停反馈（节点／连线工具菜单和右键菜单的选项高亮除外）；仅节点长按等待显示圆形进度，其他过程不增加提示。
+### Rendering and application shell
 
-A4 已记录：默认画布使用浅灰点阵，基础画布元素（展开阅读字号除外）等比缩放，不设最小可辨识尺寸；工具栏、查找工具和警告栏统一采用默认主题的白底黑边。A1–A4 及首版外壳产品规则已确定，技术实现与验证继续落实。
+**Cards.** The default rounded cards kept a 4:3 aspect ratio in both collapsed and expanded states. Collapsed cards fit their visible content. Expanded cards aimed to occupy at least 52% of the content viewport while remaining fully visible, even in unusually shaped windows. Long content scrolled inside the card. An expanded card appeared as a temporary overlay with a shadow. Expanding, collapsing, or resizing the overlay left the canvas and neighboring cards in place.
 
-主动删除与空标题自动删除共用规则，只清除目标节点和全部入边、出边。其余节点和关系保持原样；回路、多个入边、空图和孤立节点均可保存。
+**Rendering.** HTML held node content, SVG drew the links, and CSS controlled the appearance. Links followed nodes continuously during dragging. KaTeX could produce SVG fragments while the HTML source remained authoritative.
 
-首版以手动排版为主，不提供按内容场景或关系组织节点的自动排版。无碰撞时保留用户与 Agent 指定的位置；手动流程完整可用后再按具体布局场景设计自动排版，不恢复图类型字段。新建定位、局部避让、连线路径和Markdown 表格内部排版继续保留。
+- **S1 — Shared resources.** A diagram stored source text, essential document structure, and resource references. Relative paths pointed to versioned local files shared by diagrams, including styles, logic, the shell, and dependencies. The first delivery needed to include these resources. Once available, they supported offline use without a browser extension. Normal saves kept the resource version and excluded runtime code and generated controls.
+- **S2 — New and open.** The first design provided New and Open and omitted Save As. A new diagram began in memory with one node titled “New node.” The first manual save prompted for a location. Opening another file replaced the current diagram. A user could delete every node, save an empty diagram, and reopen it without a replacement node appearing.
+- **S3 — Tool areas.** A vertical floating toolbar stayed open on the left. The upper-right status area prompted for a location for a temporary diagram or displayed diagnostics. It disappeared when a linked file was healthy. Find opened below it on demand and included a result count and a close button. These three areas used white backgrounds and black borders and stayed fixed while the graph moved or zoomed. Reference screenshots did not add requirements.
+- **S4 — Controls.** Three file buttons occupied the top of the left toolbar. A shape button changed the focused node’s shape or created a node if none had focus. Drawing a link manually began with a line tool. Automatically created links kept the Bézier default, and duplication followed the existing rules for associated links. Ctrl+Z or Cmd+Z handled undo. Copy and delete retained their shortcuts, and the context menu depended on the object clicked. The upper-right controls grouped the zoom slider and percentage, recentering, and search. Up and down arrows stepped through matches.
+- **S5 and S6.** S5 remained open. S6 used only the default theme and provided no theme switcher.
 
-基础布局中的节点禁止叠放，展开阅读浮层是临时覆盖例外，不提供可保存的置顶、置底或逐层调整。用户与 Agent 指定的是期望位置，碰撞时自动移到最近空位，允许局部移动其他节点；批量选集保持内部相对位置。这是基础几何避让，不按内容场景或关系重排整张图；手动保存最终坐标，不保存层叠字段。
+### Graph behavior
 
-打开或刷新后自动调整视野以看见全部节点，随后可手动缩放；提供回原点，不提供手动显示全部或恢复 100%。查找仅按节点／边筛选，无筛选查全部文本；定位节点居中且不展开卡片，编辑焦点自动跟随保持可见。
+The file stored nodes as peers. Each link had its own direction and optional label. The format assigned no business meaning to a link. Users could freely mix rounded rectangles, rectangles, diamonds, parallelograms, and circles. Switching shapes preserved the entire card. The data model had no diagram-type or business-specific node-type field.
 
-当前图片与 Excel 式行列表格仅使用 Markdown；时序用有向边表达。不提供手绘、表格额外能力、分区边界、线框或模板。
+A tree was one possible directed graph. Cycles, multiple parents, and multiple roots were permitted. Users could expand a card to read notes, but could not collapse a subtree. A collapsed card displayed its selected shape. An expanded card used a rounded rectangle with an indicator of its collapsed shape, preserving the stored shape.
 
-- [当前架构设计](docs/design/architecture.md)
-- [源文本设计草案](docs/design/source-text.md)
-- [逻辑设计草案](docs/design/logic.md)
-- [外观设计草案](docs/design/appearance.md)
-- [外壳设计草案](docs/design/shell.md)
-- [右键菜单设计](docs/design/context-menu.md)：右键目标独立于编辑焦点；只删除命中的单个节点或边，用户删除可通过快捷键撤销；现支持七项功能，包含画布空白通过五种形状二级菜单在右键位置创建节点，不接入文字操作。
-- [通用图、节点形态与内容场景](docs/design/diagram-types.md)
-- [HTML 源文本示例](docs/design/examples/README.md)
-- [文档入口](docs/README.md)
-- [上一轮设计完整归档](docs/archive/2026-10-09-previous-design/README.md)
+- **A2 — Links and labels.** Bézier curves were the default. Users could also draw right-angled paths and straight lines. Curves and right-angled paths routed around unrelated nodes. Nodes could cover straight lines. Crossing links used different colors. A visible label box sat centered on its link, expanded to show the full text, and generally avoided nodes and other visible labels. When space on a straight line ran out, nodes could obscure its label. That edge case remained open.
+- **A3 — Focus and selection.** A thick outline, blue by default, showed focus. Drag selection selected nodes and did not edit multiple bodies at once. A click selected a link. Double-clicking displayed its label for editing. Leaving edit mode hid the label while keeping it searchable and saved. Find highlighted only the current match. Hover highlighting applied to tool and context menu options. Only a long press on a node displayed a circular progress indicator.
+- **A4 — Canvas.** A light gray dot grid covered the default canvas. Canvas elements scaled proportionally without a minimum display size, except for text in expanded reading mode. Toolbars, search tools, and warnings shared the default white background and black border. The A1–A4 and first shell decisions were settled while implementation and testing continued.
 
-上一轮 CLI 与本地 WebUI 设计文档已于 2026-10-09 归档，不再作为新架构的规范。2026-10-16 已移除旧实现代码、测试、依赖和旧构建入口；当前实现位于 `app/`，历史文档、示例和验收记录仍可在归档中回查。新设计的文档不代表对应实现已经完成。
+Explicit deletion and automatic deletion of an empty title followed the same rule. Only the target node and its incoming and outgoing links were removed. Cycles, multiple incoming links, empty diagrams, and isolated nodes could all be saved.
+
+### Layout and navigation
+
+The first release focused on manual layout. It preserved positions set by users and agents when there were no collisions. Content-specific and relationship-based automatic layouts were deferred until the manual workflow was complete. The design kept placement of new nodes, local collision avoidance, link routing, and Markdown table layout independent of a diagram-type field.
+
+Nodes could not overlap in the base layout. Expanded reading cards could temporarily cover other cards. There were no persistent layer controls. Requested positions were treated as targets. A collision moved the node to the nearest free space and could shift nearby nodes while preserving relative positions within a multi-selection. Only the final coordinates were saved. Collision handling stayed local and did not rearrange the full graph by topic or relationship.
+
+Opening or refreshing a diagram fitted all nodes into view. Users could then zoom manually or recenter. The original controls omitted manual Fit All and Reset to 100% actions. Find could filter by nodes or links and searched all text with no filter. A matching node was centered without expanding its card. The viewport followed the editing focus to keep it visible.
+
+Images and spreadsheet-style tables used Markdown. Directed links represented sequences. Freehand drawing, extra spreadsheet features, partition boundaries, wireframes, and templates were outside the original scope.
+
+### Design references
+
+Most of the linked design documents and verification notes are in Chinese.
+
+- [Current architecture](docs/design/architecture.md)
+- [Source text design](docs/design/source-text.md)
+- [Logic design](docs/design/logic.md)
+- [Presentation design](docs/design/appearance.md)
+- [Application shell design](docs/design/shell.md)
+- [Context menu design](docs/design/context-menu.md) — The right-click target was independent of editing focus. Delete affected only the targeted node or link and supported keyboard undo. The original record listed seven actions, including creating a node at the pointer position from a five-shape submenu on empty canvas. Text operations were separate.
+- [General graphs, node shapes, and content](docs/design/diagram-types.md)
+- [HTML source examples](docs/design/examples/README.md)
+- [Documentation index](docs/README.md)
+- [Previous design archive](docs/archive/2026-10-09-previous-design/README.md)
+
+The earlier CLI and local Web UI design was archived on October 9, 2026. The project retired its implementation, tests, dependencies, and build commands on October 16, 2026. The current implementation lives in `app/`. The archive retains historical documents, examples, and acceptance records. Check the implementation and verification records for the status of any proposed feature.

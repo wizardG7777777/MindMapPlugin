@@ -1,6 +1,6 @@
 # 跨 Agent 安装验证
 
-CLI `1.0.0-alpha.74` 使用编辑器 `1.0.0-alpha.71`，构建时固定 `skills@1.12.1`。安装命令和选项目录见[仓库说明](../../README.md#一条命令安装-cli-和-agent-技能)。
+CLI `1.0.0-alpha.74` 使用编辑器 `1.0.0-alpha.71`，构建时固定 `skills@1.12.1`。安装命令和选项目录见[仓库说明](../../README.zh-CN.md#一条命令安装-cli-和-agent-技能)。
 
 ## DeepSeek Harness
 
