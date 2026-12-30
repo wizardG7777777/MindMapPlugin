@@ -29,8 +29,11 @@ const work=await mkdtemp(join(tmpdir(),'mindmap-workspace-'));
 const html=join(work,'maps','数据与视图.html');
 const read=async()=>parseDocument(await readFile(html,'utf8'));
 const errors=[];
-let browser, binding;
+let browser, binding, profile=0;
 async function open() {
+  // These scenarios intentionally abandon edits on the same sample path.
+  // Exercise each against a fresh profile, including its local draft store.
+  process.env.MINDMAP_DATA_HOME=join(work,'profiles',String(++profile));
   binding=await openEditable(html);
   browser=await launchBrowser();
   const page=await browser.newPage({viewport:{width:860,height:720}});

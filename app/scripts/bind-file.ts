@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { RELEASE, supportsEditor } from '../src/model.ts';
 import { parse, serialize, type DefaultTreeAdapterMap } from 'parse5';
 import { chartFile, decode, encode } from './chart-file.ts';
+import { draftStore, maxDraftBytes } from './draft-store.ts';
 
 export type BindingTransport = 'file' | 'http';
 
@@ -68,7 +69,8 @@ export async function bindFile(input: string, transport: BindingTransport = 'fil
     const origin = req.headers.origin;
     const localOrigin = 'http://127.0.0.1:' + port;
     if (req.headers.host !== '127.0.0.1:' + port) return end(404);
-    if (req.url !== '/document') {
+    const drafts = req.url === '/drafts';
+    if (req.url !== '/document' && !drafts) {
       if (req.method !== 'GET' && req.method !== 'HEAD') return end(405);
       if (transport!=='http') return end(404);
       if (origin && origin !== localOrigin) return end(403);
@@ -96,13 +98,31 @@ export async function bindFile(input: string, transport: BindingTransport = 'fil
     res.setHeader('Cache-Control', 'no-store');
     if (req.method === 'OPTIONS') {
       res.setHeader('X-MindMap-Binding', '1');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, PUT');
+      res.setHeader('Access-Control-Allow-Methods', drafts ? 'GET, PUT, DELETE' : 'GET, PUT');
       res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-MindMap-File, If-Match, If-None-Match');
       res.setHeader('Access-Control-Allow-Private-Network', 'true');
       return end(204);
     }
     if (req.headers.authorization !== 'Bearer ' + secret || req.headers['x-mindmap-file'] !== encodedFile) return end(403);
     try {
+      if (drafts) {
+        const copies = draftStore(path, secret);
+        if (req.method === 'GET') {
+          const json = JSON.stringify(copies.list());
+          res.writeHead(200, { 'Content-Type':'application/json; charset=utf-8' });
+          return res.end(json);
+        }
+        if (req.method !== 'PUT' && req.method !== 'DELETE') return end(405);
+        if (Number(req.headers['content-length']) > maxDraftBytes) return end(413);
+        const chunks:Buffer[] = [];
+        let size = 0;
+        for await (const chunk of req) {
+          size += chunk.length;
+          if (size <= maxDraftBytes) chunks.push(chunk);
+        }
+        if (size > maxDraftBytes) return end(413);
+        return end(copies.update(req.method, Buffer.concat(chunks).toString('utf8')));
+      }
       if (req.method === 'GET') {
         const { source, size, modified, revision } = snapshot();
         if (req.headers['if-none-match'] === revision) {

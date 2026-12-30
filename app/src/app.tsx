@@ -42,6 +42,9 @@ import { EdgeView } from './edge-view.tsx';
 import { isDocumentSource, parseDocument, serializeDocument, fromGraph, syncNodeGraph, toGraph } from './document-codec.ts';
 import { DocumentHistory, activeView, transact, type Mutation } from './document-engine.ts';
 import { Workspace } from './workspace.tsx';
+import { DraftStatus } from './draft-status.tsx';
+import { DraftJournal, browserDrafts, unpack, type DraftState } from './draft-journal.ts';
+import { content, draftSource, mergeDraft, projectDraft } from './draft-content.ts';
 import { floatingCardPosition, layoutNodeSizes, readerLimits, fitMeasuredNodes, measureNodeSizes, mergeRelocations, resolveMeasuredLayout, restoreRelocations, sameSizes, type Relocation } from './card-geometry.ts';
 import './style.css';
 import 'katex/dist/katex.min.css';
@@ -106,7 +109,7 @@ type Undo = ({ kind: 'text'; id: string; field: Field; previous: string } | { ki
   | { kind: 'edge-create'; id: string } | { kind: 'edge-kind'; id: string; previous: Edge['kind'] }
   | { kind: 'edge-label'; id: string; previous: string }
   | { kind: 'expand'; id: string; previous: boolean; footprint: Size; offset: Position }) & { relocations?: Relocation[]; ports?: PortSnapshot };
-function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | null; sessionBase: string | null; reload: (handle: SessionHandle, base: string | null) => void }) {
+function App({ liveHandle, sessionBase, reload, justSaved }: { liveHandle: SessionHandle | null; sessionBase: string | null; justSaved:boolean; reload: (handle: SessionHandle, base: string | null, saved:boolean) => void }) {
   const [graph, setGraph] = useState<Graph | null>(null);
   const [menu, setMenu] = useState<MenuRequest | null>(null);
   const menuRef = React.useRef<MenuRequest | null>(null), menuSerial = React.useRef(0);
@@ -191,6 +194,39 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const snapshotZoom = (model: Graph) => state.current.book && fittedScale.current === viewRef.current.scale
     ? model.zoom : viewRef.current.scale;
   const render = () => redraw(n => n + 1);
+  const journal=React.useRef<DraftJournal|null>(null);
+  const conflict=React.useRef(false);
+  const [conflictRequest,showConflict]=React.useReducer(n=>n+1,0);
+  const saveState=React.useRef<DraftState|null>(null);
+  const writing=React.useRef<string|null>(null);
+  const inlinePreview=React.useRef<Mutation|false|null>(null);
+  const uncommitted=React.useRef(false);
+  const initialFrame=React.useRef<{model:object;value:string}|null>(null);
+  const currentModel=()=>state.current.book?.current??state.current.graph;
+  const startJournal=(handle:SessionHandle|null,saved=false)=>{
+    journal.current?.close();
+    journal.current=null;
+    saveState.current=null;
+    conflict.current=false;
+    uncommitted.current=false;
+    inlinePreview.current=null;
+    const model=currentModel();
+    if(!model||hostedStandalone)return;
+    const original=content(model);
+    initialFrame.current={model,value:original};
+    const bound=handle && 'replaceIfCurrent' in handle;
+    const path=bound?handle.originalURL:location.protocol==='file:'?location.pathname:undefined;
+    // A file input only reveals a name. Never offer recovery for an unrelated
+    // same-named import unless the complete original model matches.
+    const direct=path && !state.current.importedName && (!handle||bound||decodeURIComponent(path.split('/').pop()!)===handle.name);
+    const store=bound && handle.drafts || (direct?browserDrafts(path):
+      browserDrafts('picker:'+(state.current.importedName??handle?.name),original));
+    const j=new DraftJournal(store,original,saved?'saved':handle?'clean':'temporary',()=>{
+      if(journal.current===j && state.current.alive)render();
+    });
+    journal.current=j;
+    void j.discover();
+  };
   const changeSize = (node: GraphNode, next: NodeFrame) => {
     const s = state.current;
     if (s.busy || s.reading || !s.graph?.nodes.includes(node)) return;
@@ -245,12 +281,26 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   };
   const forceRefresh = (handle: SessionHandle, reason: string) => {
     if (!state.current.alive) return;
+    const s=state.current,j=journal.current;
+    trackDraft();
+    if(reason!=='load-disk' && (reason==='saved'
+        ? writing.current!==null && writing.current!==j?.working
+        : j?.dirty || uncommitted.current || dragOrigin.current || groupDrag.current || resize.active())){
+      s.stopWatch();s.session?.stop();
+      conflict.current=true;
+      saveState.current=null;
+      void j?.flush();
+      log('draft-conflict',{reason});render();
+      return;
+    }
     log('refresh', { reason });
     state.current.stopWatch(); state.current.session?.stop(); discard();
     state.current.alive = false; state.current.graph = null; state.current.book = null; setGraph(null);
     // Remount the complete editor session. Only the capability survives, never its data.
     // Navigating file:// then restoring a serialized handle can lose its browser grant.
-    reload(handle, state.current.base);
+    const remount=()=>reload(handle,s.base,reason==='saved');
+    if(reason==='saved'&&j)void j.saved().catch(()=>log('draft-cleanup-failed')).then(remount);
+    else remount();
   };
   const projectDocument = () => {
     const doc = state.current.book!.current;
@@ -417,7 +467,10 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
         interruptBinding({handle,baseline:snapshot,reason:bindingReason(error)});
         log('binding-lost');return;
       }
-      if (session.invalidated) { discard(); state.current.book = null; state.current.graph = null; setGraph(null); }
+      if (session.invalidated) {
+        state.current.stopWatch();conflict.current=true;
+        void journal.current?.flush();render();
+      }
       warn(errorText(error)); log('file-error', errorDetails(error));
     });
     state.current.session = session;
@@ -446,13 +499,14 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       const next=await recoverBinding(issue);
       if(!s.alive || token!==s.switching || s.bindingIssue!==issue)return false;
       // A reconnect reattaches the working copy. Re-parsing would destroy unsaved edits.
-      if(!s.graph&&!s.book)applySource(next.snapshot.source,s.base);
+      if(!s.graph&&!s.book){applySource(next.snapshot.source,s.base);startJournal(next.handle)}
       await attach(next.handle,next.snapshot,true);
       log('binding-restored');
       return s.alive && s.session!==null && !s.bindingIssue;
     } catch(error) {
       if(s.alive&&token===s.switching) {
         s.bindingIssue={...issue,reason:bindingReason(error)};
+        if(s.bindingIssue.reason==='changed')conflict.current=true;
         log('binding-retry-failed',{reason:s.bindingIssue.reason});
       }
       return false;
@@ -520,9 +574,11 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
         if (!mayInitialize()) return;
         if (current) {
           applySource(current.snapshot.source, opening && 'replaceIfCurrent' in opening ? opening.originalURL??sessionBase : opening ? sessionBase : null);
+          startJournal(current.handle,justSaved);
           await attach(current.handle, current.snapshot);
         } else {
           applySource(bootSource, initialBase);
+          startJournal(null);
         }
       } catch (error) {
         if (!mayInitialize()) return;
@@ -532,7 +588,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
             (opening && 'replaceIfCurrent' in opening)) {
           const handle=opening && 'replaceIfCurrent' in opening ? opening : null;
           if(!liveHandle) {
-            try { applySource(handle?.restoreEntry?.(bootSource)??bootSource, handle?.originalURL??initialBase); }
+            try { applySource(handle?.restoreEntry?.(bootSource)??bootSource, handle?.originalURL??initialBase); startJournal(handle); }
             catch (sourceError) { warn(errorText(sourceError)); }
           }
           interruptBinding({handle,entry:liveHandle?undefined:bootSource,reason:handle?bindingReason(error):'expired'});
@@ -542,7 +598,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
         warn(errorText(error)); log('startup-error', errorDetails(error));
       }
     })();
-    return () => { disposed = true; state.current.stopWatch(); state.current.session?.stop(); };
+    return () => { disposed = true; journal.current?.close();state.current.stopWatch(); state.current.session?.stop(); };
   }, []);
   const clearRemovedUI = (id: string | undefined, edgeIds: readonly string[]) => {
     const s = state.current;
@@ -1013,6 +1069,10 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       // Prepare durable storage without changing what an old-file refresh will restore.
       if (handle) prepared = await prepareLocal(handle);
       if (!state.current.alive || token !== state.current.switching) return;
+      trackDraft();
+      if(uncommitted.current || journal.current?.dirty && !await journal.current.flush())
+        throw Error('当前修改未能备份，请先保存或下载副本。');
+      if(!state.current.alive || token!==state.current.switching)return;
       prepared?.commit();
       if (new URLSearchParams(location.hash.slice(1)).has('mindmap-session')) history.replaceState(null, '', initialBase);
       state.current.stopWatch(); state.current.session?.stop();
@@ -1021,6 +1081,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       state.current.importedName = importedName;
       setDownloadNotice('');
       applySource(source, null);
+      startJournal(handle);
       if (handle) await attach(handle, snapshot);
     } catch (error) {
       if ((error as { name?: string }).name !== 'AbortError') warn(errorText(error));
@@ -1032,6 +1093,106 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   // Only committed node drags leave an automatic arrangement. Panning, floating
   // previews and measured collision adjustments do not change the chosen mode.
   const movedNodes=(step:Undo)=>step.kind==='move'||step.kind==='group-move';
+  // Read through refs even when the watcher is still using the callback
+  // installed at startup. Recording a draft must not commit a focused input.
+  const trackDraft=()=>{
+    const s=state.current,j=journal.current,model=currentModel();
+    if(!s.alive||!j||!model)return;
+    const preview=inlinePreview.current;
+    const pending=edgeDraft.current;
+    const changed=s.history.some(step=>!['selection','view','navigate','float','expand'].includes(step.kind));
+    const zoom=s.graph&&s.history.some(step=>step.kind==='view'&&step.previous.scale!==viewRef.current.scale);
+    const before=j.working;
+    uncommitted.current=preview===false || !!(s.draft && !s.draft.title.trim());
+    try {
+      if(preview && s.book)j.update(content(transact(s.book.current,preview,true)));
+      else if(s.graph && (changed||zoom||s.deleted.size||suspendedDrafts.current.size||pending?.composing)){
+        const frame={...s.graph,zoom:zoom?snapshotZoom(s.graph):s.graph.zoom};
+        if(pending?.composing){
+          frame.nodes=structuredClone(frame.nodes);
+          const found=findEdge(frame,pending.id);
+          if(found)found.edge.label=pending.value;
+        }
+        j.update(content(s.book?projectDraft(s.book.current,frame,s.copies,s.history.some(movedNodes)):frame));
+      }else {
+        const initial=initialFrame.current;
+        j.update(initial?.model===model?initial.value:content(model));
+      }
+    }catch{uncommitted.current=true}
+    if(j.working!==before && saveState.current==='error')saveState.current=null;
+  };
+  useLayoutEffect(()=>{trackDraft()});
+  useEffect(()=>{
+    const checkpoint=()=>{trackDraft();if(journal.current?.dirty)void journal.current.flush()};
+    const hidden=()=>{if(document.visibilityState==='hidden')checkpoint()};
+    const leaving=(event:BeforeUnloadEvent)=>{
+      trackDraft();
+      const j=journal.current;
+      if(!uncommitted.current && (!j?.dirty||j.status==='backed'))return;
+      checkpoint();
+      event.preventDefault();event.returnValue=true;
+    };
+    window.addEventListener('beforeunload',leaving);
+    window.addEventListener('pagehide',checkpoint);
+    document.addEventListener('visibilitychange',hidden);
+    return ()=>{
+      window.removeEventListener('beforeunload',leaving);
+      window.removeEventListener('pagehide',checkpoint);
+      document.removeEventListener('visibilitychange',hidden);
+    };
+  },[]);
+  const restoreDraft=()=>{
+    const j=journal.current,model=currentModel();
+    if(!j||!model||state.current.busy)return;
+    trackDraft();
+    const record=j.candidate;
+    if(!record||uncommitted.current)return;
+    try {
+      const {original,working}=unpack(record);
+      const source=draftSource(working,model);
+      const changed=original!==j.original;
+      applySource(source,state.current.base);
+      initialFrame.current={model:currentModel()!,value:working};
+      j.restore(record);
+      if(changed){
+        conflict.current=true;
+        state.current.stopWatch();state.current.session?.stop();
+      }
+      saveState.current=null;
+      render();
+    } catch(error){warn(errorText(error))}
+  };
+  const resolveConflict=async(merge:boolean)=>{
+    const s=state.current,j=journal.current;
+    const handle=s.session?.handle??s.bindingIssue?.handle;
+    if(!conflict.current||!j||s.busy||!s.alive)return;
+    s.busy=true;render();
+    try {
+      trackDraft();
+      if(uncommitted.current)throw Error('请完成当前输入后重试。');
+      const current=j.working;
+      if(!await j.flush())throw Error('无法确认草稿已备份，请先下载当前副本。');
+      const snapshot=handle?await readSnapshot(handle):null;
+      if(!s.alive||j!==journal.current||j.working!==current)throw Error('当前编辑已变化，请重试。');
+      const raw=snapshot?.source??bootSource;
+      const disk=isDocumentSource(raw)?parseDocument(raw):parseGraph(raw,false).graph;
+      if(!disk)throw Error('磁盘文件无法解析，已保留当前编辑。');
+      if(!merge){
+        if(handle)forceRefresh(handle,'load-disk');
+        else {applySource(raw,initialBase);startJournal(null)}
+        return;
+      }
+      const latest=content(disk);
+      const result=mergeDraft(j.original,current,latest);
+      applySource(draftSource(result,disk),s.base);
+      initialFrame.current={model:currentModel()!,value:result};
+      j.update(result,latest);
+      conflict.current=false;saveState.current=null;
+      if(handle&&snapshot)await attach(handle,snapshot);
+      setDownloadNotice(j.dirty?'已合并到编辑区，请确认后保存。':'当前内容已与原文件一致。');
+    }catch(error){warn(errorText(error))}
+    finally{s.busy=false;if(s.alive)render()}
+  };
   const recordGraph=(frame:Graph,manual:boolean):Mutation=>doc=>{
     syncNodeGraph(doc,doc.active,frame,state.current.copies);
     if(manual)activeView(doc).layout!.mode='free';
@@ -1072,7 +1233,12 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     if (state.current.reading && remember || !prepareDocument()) return false;
     try {
       const s=state.current;
-      if (s.book!.apply(action,remember)) projectDocument();
+      if (s.book!.apply(action,remember)) {
+        projectDocument();
+        // View navigation alone must not turn a clean file into a conflict.
+        if(!remember && journal.current && !journal.current.dirty)
+          initialFrame.current={model:s.book!.current,value:journal.current.original};
+      }
       setWarnings([]);
       return true;
     } catch(error) { setWarnings([errorText(error)]); return false; }
@@ -1122,6 +1288,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   };
   const save = async (copy=false,downloadCopy=false) => {
     if (state.current.busy || (!state.current.graph && !state.current.book)) return;
+    if(!copy && conflict.current){showConflict();return}
     if(state.current.bindingIssue && !copy && !(await retryBinding()))return;
     closeMenu(); updateConnection(null);
     resize.finish();
@@ -1152,7 +1319,11 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     try {
       if (session) {
         const permission = session.handle.requestPermission({ mode: 'readwrite' });
-        await session.save(source(), permission);
+        const output=source();
+        trackDraft();
+        writing.current=journal.current?.working??null;
+        saveState.current='saving';render();
+        if(!await session.save(output, permission) && !conflict.current)saveState.current='error';
       } else {
         const name = importedName ?? decodeURIComponent(new URL(initialBase).pathname.split('/').pop() || '思维导图.html');
         const suggestedName = copy ? name.replace(/\.html?$/i,'-副本.html') : name;
@@ -1172,10 +1343,13 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       }
     }
     catch (error) {
-      if ((error as { name?: string }).name !== 'AbortError') warn(errorText(error));
+      if ((error as { name?: string }).name !== 'AbortError') {
+        if(!copy)saveState.current='error';
+        warn(errorText(error));
+      }
     }
     finally {
-      state.current.busy = false; if (state.current.alive) render();
+      writing.current=null;state.current.busy = false; if (state.current.alive) render();
     }
   };
   useEffect(() => {
@@ -1489,7 +1663,13 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const download = temporary && !window.showSaveFilePicker;
   const linkOriginal = temporary && !state.current.importedName && !liveHandle &&
     location.protocol === 'file:' && window.showOpenFilePicker ? () => void open(true) : undefined;
-  const locked=!!issue && issue.reason!=='offline';
+  const locked=conflict.current || !!issue && issue.reason!=='offline';
+  const j=journal.current;
+  const saveStatus=j && <DraftStatus key={conflictRequest} conflict={conflict.current} recovery={j.recovery}
+    status={saveState.current??(uncommitted.current?'limited':j.status==='temporary'&&!temporary?'clean':j.status)}
+    onRestore={restoreDraft} onDownload={()=>void save(true,true)}
+    onDiscard={()=>void j.discardCandidate().catch(e=>warn(errorText(e)))}
+    onReload={()=>void resolveConflict(false)} onResolve={()=>void resolveConflict(true)}/>;
   const menuTarget = menu?.target;
   const labelObstacles = visibleNodes?.flatMap(node => {
     const size = displaySize(node.id); return size ? [{ x: node.x, y: node.y, ...size }] : [];
@@ -1508,6 +1688,8 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       </div>
     </aside>}
     {book && <Workspace doc={book.current} base={state.current.base} apply={applyDocument} reading={reading} fixedNodeCount={fixedNodeCount}
+      saveStatus={saveStatus} saveBlocked={conflict.current}
+      onPreview={next=>{inlinePreview.current=next;trackDraft();render()}}
       allowEmbedNavigation={hostedStandalone && window.parent!==window && temporary && !state.current.importedName && !liveHandle}
       onReading={next=>{
         if(next&&!prepareDocument())return;
@@ -1530,6 +1712,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       selectedLine={selectedLine} drawingLine={connection ? { kind: connection.kind, hasStart: !!connection.start } : undefined}
       onOpen={() => void open()} onSave={() => void save()} onShape={chooseShape} onLine={chooseLine} />
     <div className="viewport-tools">
+      {!book&&saveStatus}
       <div className="navigation-tools">
       <label className="zoom-control">
         <span>缩放</span>
@@ -1692,8 +1875,8 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   </>;
 }
 function FileHost() {
-  const [session, setSession] = useState({ epoch: 0, handle: null as SessionHandle | null, base: initialBase as string | null });
+  const [session, setSession] = useState({ epoch: 0, handle: null as SessionHandle | null, base: initialBase as string | null,saved:false });
   return <App key={session.epoch} liveHandle={session.handle} sessionBase={session.base}
-    reload={(handle, base) => setSession(previous => ({ epoch: previous.epoch + 1, handle, base }))} />;
+    justSaved={session.saved} reload={(handle, base,saved) => setSession(previous => ({ epoch: previous.epoch + 1, handle, base,saved }))} />;
 }
 createRoot(host).render(<FileHost />);

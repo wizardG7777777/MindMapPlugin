@@ -20,7 +20,7 @@ Restart your agent after installation and try this prompt.
 
 > Use MindMap to draw a mind map for a weekend trip. Give it three branches for transportation, lodging, and activities. Open it so I can edit it.
 
-The offline installation example uses the `1.0.4` archive. For local builds, check `package.json` for the CLI version and `app/src/model.ts` for the editor version.
+The offline installation example uses the `1.0.6` archive. For local builds, check `package.json` for the CLI version and `app/src/model.ts` for the editor version.
 
 **Upgrading from a preview.** Keep `@latest` in the command so npx fetches the stable release instead of reusing a cached preview. The first download happens before the installer starts. The command sets a ten-second timeout per request and disables retries. Increase the timeout on slower networks. If you cannot reach npm or your mirror is behind, copy a trusted package to the target computer for offline installation.
 
@@ -29,7 +29,7 @@ The offline installation example uses the `1.0.4` archive. For local builds, che
 **Offline installation.** Put the trusted archive in its own directory. Open a terminal in that directory and run the following command.
 
 ```sh
-npx --offline --yes ./magic_mindmap-cli-1.0.4.tgz init
+npx --offline --yes ./magic_mindmap-cli-1.0.6.tgz init
 ```
 
 If you built the archive with `npm run pack:public`, use the actual filename printed by the build under `./dist/public/`. For a downloaded package, match the filename to your version. Some npm versions resolve relative paths from the nearest project root. If PowerShell blocks scripts, use `npx.cmd` and `mindmap-cli.cmd`.
@@ -131,7 +131,9 @@ Double-click a recent HTML file in a browser that supports file handles. Choose 
 
 An agent can use [mindmap-open](skills/mindmap-open/SKILL.md) to open a linked tab in the default browser. `MindMap connected` means the editor has started checking the on-disk version. Keep the launch process running while you edit.
 
-**Save your draft before an external edit.** With either linking method, a change on disk refreshes the page and clears the local undo history. See [cross-platform verification](verification/portable-open/README.md).
+**Drafts and saves.** Starting with 1.0.6, the editor backs up local drafts separately from the HTML. Reopen the same file to restore a draft. Use **Save** or Ctrl+S and wait for confirmation before sharing the HTML. If backup fails, keep the tab open and download a copy.
+
+An external change refreshes a clean editor. If you have unsaved edits, the editor pauses refresh and blocks overwriting the file. **Check merge** combines independent edits in the editor for review before saving. If both sides changed the same field, download your copy before comparing it with the file on disk.
 
 ### Build and preview the demo site
 

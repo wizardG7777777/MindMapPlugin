@@ -1,3 +1,5 @@
+import type { DraftStore } from './draft-journal.ts';
+
 export interface DiskFile { text(): Promise<string>; lastModified: number; size: number; revision?: string }
 export interface Writer { write(value: string): Promise<void>; close(): Promise<void>; abort(): Promise<void> }
 export interface FileHandle {
@@ -10,6 +12,7 @@ export interface FileHandle {
 export interface BoundFileHandle extends Omit<FileHandle, 'createWritable'> {
   replaceIfCurrent(baseline: Snapshot, source: string): Promise<boolean>;
   originalURL?:string;
+  drafts?:DraftStore;
   restoreEntry?(entry: string): string;
 }
 export type SessionHandle = FileHandle | BoundFileHandle;
@@ -96,7 +99,12 @@ export class FileSession {
       if (await permission !== 'granted') throw new Error('未获得文件写入授权，内容未保存。');
       if (!active()) return false;
       if ('replaceIfCurrent' in this.handle) {
-        const saved = await this.handle.replaceIfCurrent(this.baseline, source);
+        // A poll can see our own new revision before the PUT response arrives.
+        // The server compares revisions atomically, so let its verdict win.
+        this.closingWriter = true;
+        let saved:boolean;
+        try { saved = await this.handle.replaceIfCurrent(this.baseline, source); }
+        finally { this.closingWriter = false; }
         if (!active()) return false;
         this.changed(saved ? 'saved' : 'disk-change-before-save');
         return saved;

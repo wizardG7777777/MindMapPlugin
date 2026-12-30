@@ -81,6 +81,7 @@ function clearLabels(target:Element,x:number,y:number,width:number,height:number
 }
 
 interface Props {
+  onPreview?:(action:Mutation|null|false)=>void;
   run:EditRun;
   apply:Apply;
   close:(next?:InlineRequest)=>void;
@@ -94,10 +95,11 @@ interface Props {
 
 /** A single native caret over the label, tracking the actual graphic during zoom/scroll.
  * The input is never a second representation of the record. Only its one property is in draft. */
-export function InlineEditor({run,apply,close,onError,onSave,onUndo,onDelete,onCopy,commit}:Props) {
+export function InlineEditor({run,apply,close,onError,onSave,onUndo,onDelete,onCopy,commit,onPreview}:Props) {
   const el=useRef<Control|null>(null);
   const done=useRef(false), composing=useRef(false);
   const {request,field,value,label}=run;
+  useLayoutEffect(()=>()=>onPreview?.(null),[run.key]);
   const choices=field.type==='boolean'?['true','false']:field.options;
   const type=field.type==='duration'?'number':field.type;
   const multiline=type==='text'&&(['card','notes'].includes(field.id)||value.includes('\n'));
@@ -214,6 +216,16 @@ export function InlineEditor({run,apply,close,onError,onSave,onUndo,onDelete,onC
     }
   }
   const common={
+    onInput:(e:React.FormEvent<Control>)=>{
+      if(!onPreview)return;
+      const input=e.currentTarget;
+      if(input.value===value&&!input.validity.badInput){onPreview(null);return}
+      try{
+        if(input.validity.badInput){onPreview(false);return}
+        const result=parseCell(field,input.value);
+        onPreview(d=>run.write(result,d));
+      }catch{onPreview(false)}
+    },
     'aria-label':label,title:label,defaultValue:value,'data-row':request.row,'data-field':request.field??request.property,
     'data-relation':request.relation,onKeyDown:keyDown,
     onCompositionStart:()=>{composing.current=true},onCompositionEnd:()=>{composing.current=false},

@@ -90,6 +90,14 @@ async function check(name, polling) {
     if(multi)data.chart.views.find(v=>v.id===data.chart.active).name=value;
     else data.chart.nodes[0].title=value;
     charts.save(file,data);
+    if(value==='外部更新一'){
+      await page.locator('[data-draft-conflict]').waitFor();
+      assert.equal(await draft(),'未保存的本地草稿');
+      await page.keyboard.press('Control+s');
+      assert.deepEqual(charts.read(file).chart,data.chart);
+      await page.getByRole('button',{name:'保留草稿并加载磁盘版'}).click();
+      await page.locator('[data-draft-recovery]').waitFor();
+    }
     await heading.filter({hasText:value}).waitFor();
     assert.equal(await link.count(),0);
   }

@@ -20,7 +20,7 @@ npx --yes --fetch-retries=0 --fetch-timeout=10000 @magic_mindmap/cli@latest init
 
 > 用 MindMap 画一张周末旅行计划的思维导图，分为交通、住宿和活动三个分支，画好后打开给我编辑。
 
-下方离线示例使用 `1.0.4` 安装包。构建本地包时，CLI 版本见 `package.json`，编辑器版本见 `app/src/model.ts`。
+下方离线示例使用 `1.0.6` 安装包。构建本地包时，CLI 版本见 `package.json`，编辑器版本见 `app/src/model.ts`。
 
 从测试版升级时请保留 `@latest`，避免 npx 复用旧版。首次下载发生在安装器启动前，命令将单次网络请求的超时设为 10 秒，并关闭重试。慢速网络可增大超时值。禁止联网或镜像尚未同步时，可以将可信的安装包复制到目标机器离线安装。
 
@@ -29,7 +29,7 @@ npx --yes --fetch-retries=0 --fetch-timeout=10000 @magic_mindmap/cli@latest init
 如果已下载可信的安装包，将它放在独立目录，进入该目录后离线安装。
 
 ```sh
-npx --offline --yes ./magic_mindmap-cli-1.0.4.tgz init
+npx --offline --yes ./magic_mindmap-cli-1.0.6.tgz init
 ```
 
 使用 `npm run pack:public` 生成的本地包时，请填写构建输出中 `./dist/public/` 下的实际文件名。使用下载的安装包时，请按所下载的版本调整文件名。部分 npm 版本从最近的项目根目录解析相对路径。PowerShell 限制脚本时可使用 `npx.cmd` 和 `mindmap-cli.cmd`。
@@ -134,7 +134,11 @@ mindmap-cli upgrade "原图.html" "新版.html"
 
 双击新版 HTML，在支持文件句柄的浏览器中点击“关联原文件”，选择当前文件。无需运行后台服务，也能在首次保存前看到外部修改。关联会核对文件名和初始内容，保留当前草稿。请选对目录，浏览器无法核实两个同名同内容文件是否位于同一路径。首次写回时按提示授权。
 
-Agent 可按 [mindmap-open](skills/mindmap-open/SKILL.md) 用默认浏览器直接绑定。看到 `MindMap connected` 表示编辑器已开始核对磁盘版本。编辑期间保留进程。两种方式下，外部改盘均会刷新页面内容并清空本地撤销记录，请先保存草稿。[跨平台验证](verification/portable-open/README.md)
+Agent 可按 [mindmap-open](skills/mindmap-open/SKILL.md) 用默认浏览器直接绑定。看到 `MindMap connected` 表示编辑器已开始核对磁盘版本。编辑期间保留进程。
+
+**草稿与保存**　1.0.6 起，编辑器自动备份本地草稿。「仅存草稿」表示改动尚未写回 HTML。按 Ctrl+S 或点击「保存」，看到「已保存」后再分享原文件。重新打开同一文件时，可选「恢复草稿」。看到「未备份」时请保留页面并下载副本。
+
+Agent 更新文件时，页面没有改动就自动刷新。有本地改动时，编辑器保留当前内容并暂停写回。点「检查合并」可将互不冲突的改动合入编辑区，确认后再保存。双方修改同一处时，请下载当前副本，再对照磁盘版。[草稿与冲突处理](docs/design/file-interface.md#本地草稿与冲突处理)
 
 ### 官网在线试用
 

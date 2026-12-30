@@ -41,6 +41,8 @@ interface WorkspaceProps {
   doc:DocumentModel; apply:Apply; reading:boolean; onReading:(next:boolean)=>void;
   onSave():void; onExport():void; onCopy():void; onOpen():void; onLinkOriginal?():void; onUndo():void; canUndo:boolean;
   error?:string; onError:(message:string)=>void; temporary:boolean; download:boolean; busy:boolean;
+  saveStatus?:React.ReactNode; saveBlocked?:boolean;
+  onPreview?:React.ComponentProps<typeof InlineEditor>['onPreview'];
   bindingIssue?:BindingIssue['reason'];
 }
 type LinkStart={view:string;line?:ChartProps['lineStart'];from:string;directed:boolean;edge?:string;end?:'source'|'target'};
@@ -80,7 +82,7 @@ const canEdit=(v:ChartView)=>v.editable && v.editPolicy!=='readonly';
 const connectionMode=(v:ChartView)=>v.kind==='line'&&v.encoding.series?'both':chartTools(v).link;
 const planning=['gantt','hierarchy','network','sankey','treemap','kanban'];
 
-export function Workspace({doc,apply,onSave,onExport,onCopy,onOpen,onLinkOriginal,onUndo,canUndo,error,onError,temporary,download,busy,reading,onReading,bindingIssue,manuallyMoved,base,allowEmbedNavigation,fixedNodeCount}:WorkspaceProps) {
+export function Workspace({doc,apply,onSave,onExport,onCopy,onOpen,onLinkOriginal,onUndo,canUndo,error,onError,temporary,download,busy,reading,onReading,bindingIssue,manuallyMoved,base,allowEmbedNavigation,fixedNodeCount,saveStatus,saveBlocked,onPreview}:WorkspaceProps) {
   const view=activeView(doc);
   const filePanel=useRef<HTMLDetailsElement>(null);
 
@@ -629,9 +631,10 @@ export function Workspace({doc,apply,onSave,onExport,onCopy,onOpen,onLinkOrigina
       </>}
       <button className="mm-mode" aria-pressed={reading} title={reading?'返回编辑':'阅读时锁定图形'} aria-label={reading?'返回编辑':'阅读模式'}
         onClick={()=>{clear();onReading(!reading)}}><Icon name={reading?'edit':'eye'}/><span>{reading?'返回编辑':'阅读'}</span></button>
-      <button className="mm-cta" onClick={onSave} disabled={busy||reading||!!bindingIssue&&bindingIssue!=='offline'}
+      {saveStatus}
+      <button className="mm-cta" onClick={onSave} disabled={saveBlocked||busy||reading||!!bindingIssue&&bindingIssue!=='offline'}
         aria-label="保存" data-save-mode={bindingIssue??(download?'download':temporary?'temporary':'bound')}
-        title={bindingIssue==='offline'?'重新连接并保存':bindingIssue?'原文件不可写，请保存副本':download?'下载 HTML 副本（Ctrl+S），不会自动写回原文件':temporary?'首次保存时选择文件位置':'保存到原文件'}>
+        title={saveBlocked?'原文件已更新，请先处理冲突':bindingIssue==='offline'?'重新连接并保存':bindingIssue?'原文件不可写，请保存副本':download?'下载 HTML 副本（Ctrl+S），不会自动写回原文件':temporary?'首次保存时选择文件位置':'保存到原文件'}>
         <Icon name={download?'download':'save'}/>{download?'下载保存':temporary?'保存…':'保存'}
       </button>
     </header>
@@ -656,6 +659,7 @@ export function Workspace({doc,apply,onSave,onExport,onCopy,onOpen,onLinkOrigina
       {secondary && companion && figure(companion,secondary,false)}
     </div>}
     {run && <InlineEditor key={run.key} run={run} apply={apply} onSave={onSave} onUndo={undo} onError={onError} commit={commit}
+      onPreview={onPreview}
       onCopy={actionable?()=>act('copy'):undefined}
       onDelete={current&&menu?.doc!==doc?()=>act('delete'):undefined}
       close={next=>{if(next)inline(doc.views.find(v=>v.id===run.viewId)!,next);else setRun(null)}}/>}

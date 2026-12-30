@@ -33,14 +33,26 @@ export function preboundFile(entry: string): BoundFileHandle | null {
   const endpoint = `http://127.0.0.1:${port}/document`;
   const headers = { Authorization: 'Bearer ' + key, 'X-MindMap-File': encodeURIComponent(file.href) };
   let cached: DiskFile | undefined;
-  async function call(options: RequestInit) {
+  async function call(options: RequestInit,url=endpoint) {
     try {
-      return await fetch(endpoint, { ...options, cache: 'no-store', credentials: 'omit',
+      return await fetch(url, { ...options, cache: 'no-store', credentials: 'omit',
         redirect: 'error', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(15000) });
     } catch { throw new BindingError(); }
   }
+  async function drafts(method:string,value?:unknown) {
+    const body=value===undefined?undefined:JSON.stringify(value);
+    const res=await call({method,headers:{...headers,'Content-Type':'application/json'},body,
+      keepalive:!!body && new Blob([body]).size<60000},endpoint.replace(/document$/,'drafts'));
+    if(!res.ok && !(method==='DELETE' && res.status===412))throw Error('本地草稿服务不可用，当前页面的编辑仍保留。');
+    return res;
+  }
   return {
     originalURL:file.href,
+    drafts:{
+      async list(){return (await drafts('GET')).json()},
+      async put({id,base,data}){await drafts('PUT',{id,base,data})},
+      async remove(id,updated){await drafts('DELETE',{id,updated})},
+    },
     restoreEntry(source) {
       if (!servedRoot) return source;
       const document = parse(source);

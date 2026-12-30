@@ -1,6 +1,6 @@
 {
   "name": "@magic_mindmap/cli",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "private": true,
   "description": "Offline HTML graph editing with manual save and disk-change refresh.",
   "type": "module",
@@ -15,10 +15,10 @@
     "dist/html/skills/mindmap-open/SKILL.md",
     "dist/html/skills/mindmap-open/references/file-interface.md",
     "dist/html/themes.json",
-    "dist/html/runtime/1.0.5/app.js",
-    "dist/html/runtime/1.0.5/app.css",
-    "dist/html/runtime/1.0.5/app.js.LEGAL.txt",
-    "dist/html/runtime/1.0.5/manifest.json"
+    "dist/html/runtime/1.0.6/app.js",
+    "dist/html/runtime/1.0.6/app.css",
+    "dist/html/runtime/1.0.6/app.js.LEGAL.txt",
+    "dist/html/runtime/1.0.6/manifest.json"
   ],
   "scripts": {
     "build:site": "npm run pack:public && node app/scripts/build-showcase.ts",
@@ -34,6 +34,7 @@
     "test:firefox": "npm run build && node app/test/browser/firefox-files.mjs && node app/test/browser/file-interface.mjs --firefox && node app/test/browser/binding.mjs --firefox && node app/test/browser/edge-directions.mjs --firefox && node app/test/browser/editable-save.mjs --firefox && node app/test/browser/editable-save.mjs --firefox --mixed && node app/test/browser/workspace.mjs --firefox && node app/test/browser/graph-viewport.mjs --firefox && node app/test/browser/node-themes.mjs --firefox && node app/test/browser/node-resize.mjs --firefox",
     "test:interface": "npm run build && node app/test/browser/file-interface.mjs && node app/test/browser/native-link.mjs",
     "test:node-scroll": "npm run build && node app/test/browser/node-scroll.mjs",
+    "test:drafts": "npm run build && node app/test/browser/draft-recovery.mjs",
     "test:binding": "npm run build && node app/test/browser/binding.mjs",
     "test:host-binding": "npm run build && node app/test/browser/host-binding.mjs",
     "test:workspace": "npm run build && node app/test/browser/workspace.mjs && node app/test/browser/graph-viewport.mjs && node app/test/browser/node-themes.mjs && node app/test/browser/node-resize.mjs",

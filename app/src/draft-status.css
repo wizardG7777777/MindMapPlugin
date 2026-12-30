@@ -1,0 +1,75 @@
+.mm-draft {
+  --draft-ink:var(--mm-ink,#1e3146);--draft-muted:var(--mm-muted,#50657b);
+  --draft-accent:var(--mm-accent,#1854b1);--draft-rule:var(--mm-rule,#dae4ec);
+  --draft-paper:var(--mm-paper,#fff);--draft-soft:var(--mm-soft,#edf5ff);
+  --draft-warning:#9a500b;--draft-error:#ae3221;
+  flex:none;color:var(--draft-muted);font:13px/1.5 system-ui,"Microsoft YaHei",sans-serif;
+}
+[data-palette=miami-night] .mm-draft {--draft-warning:#ffda80;--draft-error:#ff9999}
+.mm-draft:is([data-draft-status=dirty],[data-draft-status=backed],[data-draft-recovery]) {color:var(--draft-warning)}
+.mm-draft:is([data-draft-status=error],[data-draft-status=limited],[data-draft-conflict]) {color:var(--draft-error)}
+.mm-draft-control {display:flex}
+.mm-draft .mm-draft-control button {
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;color:inherit;
+  padding:5px 8px;border:1px solid var(--draft-rule);border-radius:7px;
+  background:var(--draft-paper);font-size:13px;white-space:nowrap;
+}
+.mm-draft .mm-draft-control button:hover {background:var(--draft-soft)}
+.mm-draft .mm-draft-control .mm-draft-toggle {border-color:transparent;background:transparent;padding:6px;font-size:12px}
+.mm-draft-toggle b {font-weight:500}
+.mm-draft[data-draft-status=saved] .mm-draft-toggle svg {color:var(--draft-accent)}
+.mm-draft .mm-draft-panel {
+  position:fixed;z-index:2;inset-inline-end:12px;bottom:calc(40px + var(--binding-height,0px));
+  width:min(332px,calc(100vw - 24px));max-height:calc(100dvh - 144px - var(--binding-height,0px));
+  overflow:auto;overflow-wrap:anywhere;white-space:normal;
+  padding:14px 16px;border-radius:12px;border:1px solid var(--draft-rule);
+  background:var(--draft-paper);box-shadow:0 6px 28px #122d5233;
+}
+.mm-draft-panel strong {display:block;padding-inline-end:24px;font-size:14px}
+.mm-draft-panel p {margin:5px 0 0;color:var(--draft-ink)}
+.mm-draft .mm-draft-panel .mm-draft-hide {
+  position:absolute;inset-inline-end:7px;top:7px;width:30px;height:30px;border:none;
+  font-size:19px;line-height:1;color:var(--draft-muted)
+}
+.mm-draft-actions {margin-top:12px;display:flex;gap:6px;flex-wrap:wrap;color:var(--draft-ink)}
+.mm-draft .mm-draft-actions .mm-draft-primary {
+  color:var(--draft-accent);background:var(--draft-soft);border-color:var(--draft-accent);font-weight:650
+}
+.mm-draft .mm-draft-actions .mm-draft-danger {color:var(--draft-error);border-color:currentColor}
+/* Use the gap between the tool rail and the zoom controls. A corner
+   notification would cover the outer branches of a fitted tree. */
+@media(min-width:1280px) and (min-height:500px) {
+  .is-node-graph .mm-draft:is([data-draft-conflict],[data-draft-recovery]) .mm-draft-panel {
+    top:101px;bottom:auto;left:clamp(100px,calc(50% - 500px),360px);right:auto;
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:14px;
+    width:min(830px,calc(100vw - 500px));padding:6px 40px 6px 14px;
+    box-shadow:0 3px 12px #122d5217;
+  }
+  .is-node-graph .mm-draft-panel p {margin:0;font-size:12px;grid-column:1}
+  .is-node-graph .mm-draft-actions {grid-column:2;grid-row:1/4;margin:0}
+  .is-node-graph:has(.mm-draft-panel) .mm-message {top:176px}
+}
+/* A long page name can give up space. Keep all action labels readable. */
+.mm-head:has(.mm-draft)>button {flex:none}
+/* Keep undo, formatting and the save button still as the status changes. */
+@media(min-width:591px){.mm-head .mm-draft-toggle {width:82px}}
+@media(min-width:781px){.mm-workspace:has(.mm-draft) .mm-insight {right:575px}}
+@media(min-width:591px) and (max-width:780px){.mm-workspace:has(.mm-draft) .mm-insight {right:444px}}
+@media(min-width:365px) and (max-width:590px){
+  .mm-head .mm-draft .mm-draft-toggle {width:50px;padding:6px 2px;font-size:11px}
+  .mm-head .mm-draft-toggle svg {display:none}
+}
+@media(max-width:440px){
+  .mm-workspace .mm-head:has(.mm-draft) {padding-inline:5px;gap:2px}
+}
+@media(max-width:364px){
+  .mm-head .mm-draft .mm-draft-toggle {padding:6px 3px}
+  .mm-head .mm-draft-toggle b {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(max-width:319px){
+  .mm-workspace .mm-head:has(.mm-draft) .mm-cta {font-size:0;gap:0}
+  .mm-head:has(.mm-draft) .mm-cta svg {display:block}
+}
+@media(max-height:250px){
+  .mm-draft .mm-draft-panel {bottom:6px;max-height:calc(100dvh - 64px)}
+}
