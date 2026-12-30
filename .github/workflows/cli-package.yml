@@ -28,6 +28,8 @@ jobs:
         run: npm run test:install
       - name: Pack, install offline and test the installed CLI in Chrome
         run: npm run test:package -- --browser
+      - name: Verify workspace fit and toolbar sizing
+        run: node app/test/browser/graph-viewport.mjs
       - name: Verify offline editing after npm upgrade and uninstall
         run: npm run test:lifecycle
       - run: npm run pack:local
@@ -36,4 +38,13 @@ jobs:
           node-version: '22.18.0'
       - name: Verify prebuilt installer on minimum consumer Node.js
         shell: bash
-        run: npm run test:install -- dist/mindmap-plugin-cli-*.tgz
+        run: npm run test:install -- dist/magic_mindmap-cli-*.tgz
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.13.1'
+      - name: Verify npm 12 packaging and one-command installation
+        shell: bash
+        run: |
+          npm install --prefix test-results/npm12 --no-save --ignore-scripts npm@12.2.3
+          node test-results/npm12/node_modules/npm/bin/npm-cli.js run pack:public
+          node test-results/npm12/node_modules/npm/bin/npm-cli.js run test:install -- dist/public/magic_mindmap-cli-*.tgz

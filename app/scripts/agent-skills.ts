@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { accessDenied } from './cli-errors.ts';
 import { seeds } from './resource-store.ts';
 
 const name = 'mindmap-open';
@@ -8,7 +9,24 @@ const marker = '.mindmap-install.json';
 const reference = 'references/file-interface.md';
 const files = ['SKILL.md',reference];
 const owner = 'MindMapPlugin/mindmap-open';
-export type SkillTarget = {agent:string, agents:string[], skillsDir:string};
+export type SkillTarget = {agent:string, agents:string[], skillsDir:string, optional:boolean};
+
+// Only discovery and preflight are optional. Never swallow errors during writes,
+// or skip a directory the user named (including a shared or aliased directory).
+export function skipDenied(error:unknown,optional:boolean,warnings:string[],label:string) {
+  if(!optional || !accessDenied(error))throw error;
+  warnings.push('权限不足，已跳过 '+label+'。'+(error as Error).message);
+}
+
+export function probeSkills<T>(targets:SkillTarget[],probe:(target:SkillTarget)=>T,warnings:string[]):T[] {
+  return targets.flatMap(target=>{
+    try { return [probe(target)]; }
+    catch(error) {
+      skipDenied(error,target.optional,warnings,'技能目录 '+target.skillsDir);
+      return [];
+    }
+  });
+}
 
 function digest(dir:string) {
   const hash = createHash('sha256');
@@ -36,7 +54,8 @@ function existing(dir:string) {
       !files.every(file=>present(join(dir,file))?.isFile()) || record.sha256!==digest(dir))
       return {state:'modified'} as const;
     return {state:'managed',version:record.version as string,cli:record.cli as string,sha256:record.sha256 as string} as const;
-  } catch {
+  } catch(error) {
+    if(accessDenied(error))throw error;
     return {state:'modified'} as const;
   }
 }

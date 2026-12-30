@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 import { launchBrowser, useFirefox } from './launch.mjs';
+import { RELEASE } from '../../src/model.ts';
 
 const root=fileURLToPath(new URL('../../../dist/html/',import.meta.url));
 const cli=process.env.MINDMAP_TEST_CLI??join(root,'mindmap.mjs');
@@ -105,7 +106,8 @@ try {
   const old='1.0.0-alpha.62';
   await mkdir(join(dir,'runtime',old),{recursive:true});
   await writeFile(join(dir,'runtime',old,'app.js'),'document.title="old file-only client";');
-  const older=original.replaceAll(/runtime\/1\.0\.0-alpha\.\d+\//g,'runtime/'+old+'/');
+  const older=original.replaceAll('runtime/'+RELEASE+'/','runtime/'+old+'/');
+  assert.ok(older!==original, 'the legacy fixture must point to the previous runtime');
   await writeFile(file,older);
   const copy=join(dir,'新副本.html');
   run(['upgrade',file,copy]);

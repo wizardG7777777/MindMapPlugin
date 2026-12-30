@@ -1,5 +1,18 @@
 import assert from 'node:assert/strict';
 
+// Fit depends on font metrics, viewport and visible nodes. Hit actual blank
+// canvas so a small shift cannot silently turn this into a node-menu test.
+export async function openBlankMenu(page) {
+  const canvas=page.locator('.canvas');
+  const position=await canvas.evaluate(el=>{
+    const {left,top,width,height}=el.getBoundingClientRect();
+    for(let y=120;y<height;y+=24)for(let x=140;x<width;x+=24)
+      if(document.elementFromPoint(left+x,top+y)===el)return {x,y};
+  });
+  assert.ok(position,'expected a free spot on the graph canvas');
+  await canvas.click({button:'right',position});
+}
+
 /** A shared menu targets the object under the pointer, even in a comparison pane. */
 export async function checkCommands(page,save){
   const l=s=>page.locator(s),key=k=>page.keyboard.press(k);
@@ -132,7 +145,7 @@ export async function checkCommandsReload(page){
   await l('article.node').first().waitFor();
   assert.equal(await l('article.node').count(),5);
   assert.equal(await l('[data-node-id=dev]').first().getAttribute('data-custom-color'),'#d47536');
-  await l('.canvas').click({button:'right',position:{x:346,y:158}});
+  await openBlankMenu(page);
   await page.getByRole('menuitem',{name:'显示隐藏对象'}).click();
   assert.equal(await l('article.node').count(),6);
   assert.equal(await l('g.edge').count(),9);

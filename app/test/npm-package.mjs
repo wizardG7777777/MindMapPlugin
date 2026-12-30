@@ -1,6 +1,7 @@
 // Run via npm run test:package [-- path/to/previously-packed.tgz].
 // Only the npm executable and Node built-ins are required to test an existing tarball.
 import {RELEASE} from '../src/model.ts';
+import {parsePackResult} from '../scripts/npm-pack.ts';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
@@ -89,7 +90,7 @@ async function checkSession(){
 try {
   const input=process.argv.slice(2).find(arg=>!arg.startsWith('--'));
   if(!input)npm(['run','build'],root);
-  const archive=input?resolve(input):join(work,JSON.parse(npm(['pack','--ignore-scripts','--json','--pack-destination',work],root))[0].filename);
+  const archive=input?resolve(input):join(work,parsePackResult(npm(['pack','--ignore-scripts','--json','--pack-destination',work],root),manifest).filename);
   for(const global of [false,true]){
     npm(['install','--offline','--ignore-scripts','--no-audit','--no-fund','--engine-strict',
       ...(global?['--global','--prefix',prefix]:[]),archive]);
@@ -116,6 +117,31 @@ try {
   await assert.rejects(stat(initial.home),{code:'ENOENT'});
   const first=call(['create',filename,'项目管理']);
   assert.equal(call(['doctor']).state,'ready');
+  // The input and installed package are readable, but the shared user store is not.
+  const portable=join(work,'portable.html');
+  const sandbox=join(work,'sandbox');
+  const restricted=(args,status=0,home=process.env.MINDMAP_DATA_HOME)=>{
+    const child=spawnSync(process.execPath,['--permission','--allow-fs-read='+installed,
+      '--allow-fs-read='+file,'--allow-fs-read='+portable,'--allow-fs-write='+portable,
+      '--allow-fs-read='+sandbox+'*','--allow-fs-write='+sandbox+'*',
+      join(installed,pkg.bin[name]),...args],{cwd:work,windowsHide:true,encoding:'utf8',
+        env:{...process.env,MINDMAP_DATA_HOME:home}});
+    assert.equal(child.status,status,child.stderr||child.error?.message);
+    return JSON.parse(status?child.stderr:child.stdout);
+  };
+  const denied=restricted(['create','blocked.html'],2);
+  assert.equal(denied.stage,'runtime deploy');
+  assert.match(denied.hint,/MINDMAP_DATA_HOME/);
+  const report=restricted(['inspect',file]);
+  assert.equal(report.valid,false);
+  assert.match(report.hint,/MINDMAP_DATA_HOME/);
+  assert.equal(restricted(['standalone',file,portable]).mode,'standalone');
+  assert.equal(restricted(['inspect',portable]).valid,true);
+  const home=join(sandbox,'assets'),local=join(sandbox,'new.html');
+  restricted(['create',local],0,home);
+  assert.equal(restricted(['inspect',local],0,home).valid,true);
+  assert.equal(restricted(['doctor'],0,home).state,'ready');
+  console.log('Restricted runtime store: actionable diagnostics and self-contained export OK');
   assert.equal(first.chart.title,'项目管理');
   assert.equal(JSON.parse(run(false,['read',filename])).revision,first.revision);
   const changed=call(['update',filename],{revision:first.revision,changes:[{op:'replace',path:'/title',value:'修改'}]});

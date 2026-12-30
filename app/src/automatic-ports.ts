@@ -66,7 +66,7 @@ function choosePorts(edge: Edge, a: NodeGeometry, b: NodeGeometry, outsideLane?:
     end: fixed.end ?? cardinalPorts(b.shape)[side], outsideLane };
 }
 
-type Attachment = { source: NodeGeometry; edge: Edge; end: 'start' | 'end'; pair: PortPair };
+type Attachment = { peer: NodeGeometry; edge: Edge; end: 'start' | 'end'; pair: PortPair };
 
 const PORT_GAP = 24;
 
@@ -85,11 +85,11 @@ function chooseIncomingFaces(box: NodeGeometry, ends: Attachment[]) {
   for (const item of ends) {
     const side = contourSide(item.pair[item.end]);
     occupied.add(side);
-    if (item.edge.direction === 'undirected' || item.end !== 'end' || item.source === box) continue;
+    if (item.edge.direction === 'undirected' || item.end !== 'end' || item.peer === box) continue;
     const sources = byFace[side];
-    const group = sources.get(item.source) ?? [];
+    const group = sources.get(item.peer) ?? [];
     group.push(item);
-    sources.set(item.source, group);
+    sources.set(item.peer, group);
   }
   const ports = cardinalPorts(box.shape);
   for (const [side, sources] of byFace.entries()) {
@@ -114,7 +114,7 @@ function chooseIncomingFaces(box: NodeGeometry, ends: Attachment[]) {
       if (occupied.has(adjacent)) continue;
       const [ax, ay] = faceNormals[adjacent], end = ports[adjacent];
       // A candidate must be reachable from outside its face with the existing start.
-      const facesSource = items.every(({ pair, source }) =>
+      const facesSource = items.every(({ pair, peer: source }) =>
         ax * (source.x + pair.start[0] * source.width - box.x - end[0] * box.width) +
         ay * (source.y + pair.start[1] * source.height - box.y - end[1] * box.height) > 0);
       if (!facesSource) continue;
@@ -142,6 +142,10 @@ function outlineCandidates(box: NodeGeometry, count: number): Point[] {
 }
 
 export type OutlineAttachment = Pick<Attachment,'end'|'pair'> & {edge:Pick<Edge,'id'|'fixedStart'|'fixedEnd'>};
+
+function pinned({edge, end}: OutlineAttachment) {
+  return end === 'start' ? edge.fixedStart : edge.fixedEnd;
+}
 
 /** On a small circle, displacing just the last crowded end can send a
  * return lane to the opposite side. Preserve angular order and share
@@ -190,8 +194,7 @@ export function spreadAttachments(box: NodeGeometry, ends: OutlineAttachment[], 
   if (ends.length < 2) return;
   const occupied: Point[] = [], automatic: OutlineAttachment[] = [], crowded: OutlineAttachment[] = [];
   for (const item of ends) {
-    const fixed = item.end === 'start' ? item.edge.fixedStart : item.edge.fixedEnd;
-    if (fixed) occupied.push(item.pair[item.end]);
+    if (pinned(item)) occupied.push(item.pair[item.end]);
     else automatic.push(item);
   }
   if(radial&&box.shape==='circle'&&box.width===box.height&&!occupied.length)return spreadRing(box,automatic,gap);
@@ -224,6 +227,33 @@ export function spreadAttachments(box: NodeGeometry, ends: OutlineAttachment[], 
   }
 }
 
+/** Keep every spaced slot on its face. Match left/right slots by world Y and
+ * top/bottom slots by world X, regardless of which node owns the edge. */
+function orderFacePorts(box: NodeGeometry, ends: Attachment[]) {
+  if (ends.length < 2) return;
+  const faces = faceNormals.map(() => [] as Attachment[]);
+  for (const item of ends) {
+    if (pinned(item) || item.peer === box || item.pair.outsideLane) continue;
+    faces[contourSide(item.pair[item.end])].push(item);
+  }
+  for (const [side, group] of faces.entries()) {
+    if (group.length < 2) continue;
+    const axis = side % 2;
+    const position = ({peer, edge, end, pair}: Attachment) => {
+      // Use a fixed opposite endpoint when present. Depending on the peer's
+      // automatic slot here would make the result sensitive to traversal order.
+      const fixed = end === 'start' ? edge.fixedEnd && pair.end : edge.fixedStart && pair.start;
+      const fraction = fixed?.[axis] ?? .5;
+      return axis === 1 ? peer.y + peer.height * fraction : peer.x + peer.width * fraction;
+    };
+    // Stable ties preserve the existing order of parallel edges at both ends.
+    group.sort((a, b) => a.pair[a.end][axis] - b.pair[b.end][axis]);
+    const slots = group.map(item => item.pair[item.end]);
+    group.sort((a, b) => position(a) - position(b));
+    group.forEach((item, i) => { item.pair[item.end] = slots[i]; });
+  }
+}
+
 function allocatePorts(graph: Graph, geometry: Map<string, NodeGeometry>, previous: PortSnapshot): PortSnapshot {
   const pairs: PortSnapshot = new Map(), lanes = returnLanes(graph);
   const endsByNode = new Map<string, Attachment[]>();
@@ -244,12 +274,16 @@ function allocatePorts(graph: Graph, geometry: Map<string, NodeGeometry>, previo
     for (const end of ['start', 'end'] as const) {
       const id = end === 'start' ? source.id : edge.target;
       const ends = endsByNode.get(id) ?? [];
-      ends.push({ source: a, edge, end, pair });
+      ends.push({ peer: end === 'start' ? b : a, edge, end, pair });
       endsByNode.set(id, ends);
     }
   }
   for (const [id, ends] of endsByNode) chooseIncomingFaces(geometry.get(id)!, ends);
-  for (const [id, ends] of endsByNode) spreadAttachments(geometry.get(id)!, ends);
+  for (const [id, ends] of endsByNode) {
+    const box = geometry.get(id)!;
+    spreadAttachments(box, ends);
+    orderFacePorts(box, ends);
+  }
   return pairs;
 }
 

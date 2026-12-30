@@ -234,13 +234,15 @@ export function radar(ctx:PlotInput):Plot {
     {[.25,.5,.75,1].map(f=><path key={f} d={path(axes.map(a=>a.point(radius*f)))} fill="none" stroke="var(--mm-rule)"/>)}
     <g className="st-axis">{axes.map(({field,dx,point,scale})=>{
       const edge=point(radius), label=point(radius+(dx===0?37:pets?25:16));
+      // SVG y is a baseline. Firefox can place CJK glyphs 15.5px above it.
+      const baseline=Math.max(18,label.y);
       const value=width<420?field.name:fieldLabel(ctx,field.id);
       const anchor=dx>.23?'start':dx<-.23?'end':'middle';
       const budget=anchor==='start'?width-label.x-4:anchor==='end'?label.x-4:110;
       return <g key={field.id}>
         <line x1={cx} y1={cy} x2={edge.x} y2={edge.y}/>
-        {titleAt(label.x,label.y,value,budget,anchor)}
-        {titleAt(label.x,label.y+15,number(scale.min)+'–'+number(scale.max),budget,anchor)}
+        {titleAt(label.x,baseline,value,budget,anchor)}
+        {titleAt(label.x,baseline+15,number(scale.min)+'–'+number(scale.max),budget,anchor)}
       </g>;
     })}</g>
     {polygons}{vertices}

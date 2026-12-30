@@ -5,9 +5,11 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { RELEASE, DOCUMENT_RELEASES, LEGACY_RELEASE, type Graph } from '../src/model.ts';
 import { bundledThemes,checkTheme,themeId,themeKey,themeVersion,type ThemePack } from '../src/theme-pack.ts';
+import { accessDenied, atStage } from './cli-errors.ts';
 
 const here=fileURLToPath(import.meta.url);
 export const seeds=here.endsWith('.ts')?resolve(dirname(here),'../../dist/html'):dirname(here);
+export const dataHint='请允许访问 MindMap 资源目录，或将 MINDMAP_DATA_HOME 设为沙盒可读写的绝对路径，并在后续命令中沿用。已有文档仍引用原目录。';
 export function dataHome(platform=process.platform,env=process.env,home=homedir()) {
   const custom=env.MINDMAP_DATA_HOME;
   if(custom){
@@ -26,8 +28,12 @@ const manifest='manifest.json';
 const json=(v:unknown)=>JSON.stringify(v,null,2)+'\n';
 const parse=(file:string)=>JSON.parse(readFileSync(file,'utf8'));
 function directories(root:string,check:(name:string)=>boolean) {
-  if(!existsSync(root))return [];
-  return readdirSync(root,{withFileTypes:true}).filter(d=>d.isDirectory()&&check(d.name)).map(d=>d.name).sort();
+  try {
+    return readdirSync(root,{withFileTypes:true}).filter(d=>d.isDirectory()&&check(d.name)).map(d=>d.name).sort();
+  } catch(error) {
+    if((error as NodeJS.ErrnoException).code==='ENOENT')return [];
+    throw error;
+  }
 }
 const releaseName=(name:string)=>/^\d+\.\d+\.\d+(?:-[a-z0-9.-]+)?$/.test(name);
 export function releaseOf(resources:Graph['resources']) {
@@ -55,6 +61,11 @@ function verify(dir:string,version:string) {
   return info;
 }
 const fingerprint=(info:ReturnType<typeof verify>)=>files.map(f=>info.files[f].sha256).join(':');
+export function bundledRuntime() {
+  const dir=join(seeds,'runtime',RELEASE);
+  verify(dir,RELEASE);
+  return dir;
+}
 function publish(dir:string,contents:Map<string,string|Buffer>,replace=false) {
   const parent=dirname(dir);
   mkdirSync(parent,{recursive:true});
@@ -80,7 +91,10 @@ export function installRuntime(version=RELEASE,source=join(seeds,'runtime',versi
     if(lstatSync(dir).isSymbolicLink())throw Error('运行目录不能是符号链接。');
     let current;
     try {current=verify(dir,version);}
-    catch {if(!repair)throw Error('公共运行资源损坏，请运行 mindmap-cli repair。');}
+    catch(error) {
+      if(accessDenied(error))throw error;
+      if(!repair)throw Error('公共运行资源损坏，请运行 mindmap-cli repair。');
+    }
     if(current){
       if(fingerprint(current)!==fingerprint(expected))throw Error('同版本资源内容不同，已保留原版本。请使用新的运行版本。');
       return dir;
@@ -150,11 +164,13 @@ export function updateIndex(){
   finally {rmSync(temp,{force:true});}
 }
 export function deploy(repair=false) {
-  const dir=installRuntime(RELEASE,undefined,repair);
-  const themes:ThemePack[]=parse(join(seeds,'themes.json'));
-  for(const t of themes)installTheme(t,repair);
-  updateIndex();
-  return dir;
+  return atStage('runtime deploy',()=>{
+    const dir=installRuntime(RELEASE,undefined,repair);
+    const themes:ThemePack[]=parse(join(seeds,'themes.json'));
+    for(const t of themes)installTheme(t,repair);
+    updateIndex();
+    return dir;
+  },dataHint);
 }
 export function manageTheme(action:string,arg:string){
   if(action==='install') {

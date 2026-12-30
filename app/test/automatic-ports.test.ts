@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { nearestNodePort } from '../src/edge-tools.ts';
 import assert from 'node:assert/strict';
 import { AutomaticPorts, connectionGeometry, cardinalPorts, closestPorts, graphWithAutomaticPorts, type NodeGeometry } from '../src/automatic-ports.ts';
@@ -207,6 +208,106 @@ function fanIn(x: number, y: number) {
   model.nodes.push({ ...source, id: 'c', x, y, edges: [{ id: 'cb', target: 'b', kind: 'bezier', label: '' }] });
   return model;
 }
+
+test('modern web: both branches keep their spatial order for all 24 edge ID assignments', () => {
+  const model = graph(), root = model.nodes[0];
+  const cards = [[-335, -124, 215.828], [-335, 124, 212], [335, -124, 252.406], [335, 124, 210.688]];
+  const sizes = new Map([[root.id, { width: 200.703, height: 118.375 }]]);
+  model.nodes = [root, ...cards.map(([x, y, width], i) => {
+    const id = ['html', 'css', 'js', 'http'][i];
+    sizes.set(id, { width, height: 118.375 });
+    return { ...model.nodes[1], id, x, y, edges: [] };
+  })];
+  const boxes = connectionGeometry(model, sizes);
+  function check(ids: string[]) {
+    if (ids.length < 4) {
+      for (const id of ['a1', 'a2', 'a3', 'a4']) if (!ids.includes(id)) check([...ids, id]);
+      return;
+    }
+    root.edges = ids.map((id, i) => ({ id, target: model.nodes[i+1].id, kind: 'bezier', label: '' }));
+    const ports = new AutomaticPorts();
+    ports.sync(model, boxes);
+    for (const i of [0, 2]) {
+      const upper = ports.get(ids[i])!.start, lower = ports.get(ids[i+1])!.start;
+      assert.equal(upper[0], i / 2);
+      assert.equal(lower[0], upper[0]);
+      assert.ok((lower[1] - upper[1]) * sizes.get(root.id)!.height >= 24 - 1e-7, ids.join(','));
+    }
+    root.edges.reverse();
+    assert.equal(ports.sync(model, boxes), false);
+  }
+  check([]);
+});
+
+test('automatic slots follow neighbours on all four faces, across edge kinds, directions and drag release', () => {
+  for (const horizontal of [true, false]) for (const sign of [-1, 1]) {
+    const model = graph(), [root, peer] = model.nodes;
+    model.format = 'mindmap/2';
+    const offset = (d: number) => horizontal ? { x: sign * 900, y: d } : { x: d, y: sign * 900 };
+    Object.assign(peer, offset(-170));
+    root.edges = [{ id: 'first', target: 'b', kind: 'bezier', label: '', direction: 'directed' }];
+    model.nodes.push({ ...peer, ...offset(0), id: 'c', edges: [
+      { id: 'middle', target: 'a', kind: 'orthogonal', label: '', direction: 'undirected' },
+    ] }, { ...peer, ...offset(170), id: 'd', edges: [
+      { id: 'last', target: 'a', kind: 'straight', label: '', direction: 'directed' },
+    ] });
+    const layout = new AutomaticPorts(), axis = horizontal ? 1 : 0;
+    const points = () => [layout.get('first')!.start, layout.get('middle')!.end, layout.get('last')!.end];
+    layout.sync(model, geometry(model));
+    const before = points();
+    assert.ok(before.every(p => p[1-axis] === (sign > 0 ? 1 : 0)));
+    assert.ok(before[0][axis] < before[1][axis] && before[1][axis] < before[2][axis]);
+    Object.assign(peer, offset(170));
+    Object.assign(model.nodes[3], offset(-170));
+    assert.equal(layout.sync(model, geometry(model), true), false);
+    assert.deepEqual(points(), before);
+    layout.sync(model, geometry(model));
+    assert.deepEqual(points(), before.slice().reverse());
+    assert.equal(layout.sync(model, geometry(model)), false);
+  }
+});
+
+test('a fixed local pin occupies its slot and fixed remote pins determine automatic order', () => {
+  const model = graph(), [root] = model.nodes;
+  root.edges = [
+    { id: 'z-upper', kind: 'bezier', target: 'b', label: '', end: [0, .2], fixedEnd: true },
+    { id: 'a-lower', kind: 'bezier', target: 'b', label: '', end: [0, .8], fixedEnd: true },
+    { id: 'pinned', kind: 'straight', target: 'b', label: '', start: [1, .5], fixedStart: true },
+  ];
+  const ports = new AutomaticPorts();
+  ports.sync(model, geometry(model));
+  assert.deepEqual(ports.get('pinned')!.start, [1, .5]);
+  assert.deepEqual(ports.get('z-upper')!.end, [0, .2]);
+  assert.deepEqual(ports.get('a-lower')!.end, [0, .8]);
+  assert.ok((.5 - ports.get('z-upper')!.start[1]) * box.height >= 24 - 1e-7);
+  assert.ok((ports.get('a-lower')!.start[1] - .5) * box.height >= 24 - 1e-7);
+  model.nodes.reverse();
+  assert.equal(ports.sync(model, geometry(model)), false);
+});
+
+test('moved R&D card keeps five spaced ports, two exterior lanes and the same saved layout', () => {
+  const source = readFileSync(new URL('../../verification/undirected-edges/mixed.html', import.meta.url), 'utf8');
+  const model = parseGraph(source).graph!;
+  Object.assign(model.nodes.find(n => n.id === 'dev')!, { x: -470, y: 280 });
+  const ports = new AutomaticPorts(), boxes = geometry(model);
+  ports.sync(model, boxes);
+  const top = ports.get('return')!, bottom = ports.get('submit')!;
+  assert.equal(top.outsideLane, 1);
+  assert.equal(bottom.outsideLane, 1);
+  assert.deepEqual(top.end, [.5, 0]);
+  assert.deepEqual(bottom.start, [.5, 1]);
+  const side = [ports.get('drawing')!.end, ports.get('joint')!.start, ports.get('supply')!.end];
+  assert.ok(side.every(p => p[0] === 1));
+  assert.ok(side[0][1] < side[1][1] && side[1][1] < side[2][1]);
+  const all = [top.end, bottom.start, ...side];
+  for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) {
+    assert.ok(Math.hypot((a[0]-b[0])*box.width, (a[1]-b[1])*box.height) >= 24 - 1e-7);
+  }
+  const reopened = parseGraph(serializeGraph(graphWithAutomaticPorts(model, boxes, ports.snapshot()))).graph!;
+  const restored = new AutomaticPorts();
+  restored.sync(reopened, geometry(reopened));
+  assert.deepEqual(restored.snapshot(), ports.snapshot());
+});
 
 test('aligned and diagonal sources enter different facing sides in all four orientations', () => {
   for (const [x, y, end] of [[0, 300, [.5, 1]], [0, -300, [.5, 0]],

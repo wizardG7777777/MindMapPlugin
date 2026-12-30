@@ -4,7 +4,7 @@ HTML 是唯一持久化的图表数据源。用户仍能双击文件，开发者
 
 ## 快速使用
 
-CLI 要求 Node.js 22.18.0 或更新版本，源码构建要求 22.20.0 或更新版本。安装后使用 `mindmap-cli`，Windows 也可用 `mindmap-cli.cmd`。在存放安装包的独立目录运行 `npx --offline --yes ./mindmap-plugin-cli-1.0.0-alpha.74.tgz init`，默认自动注册到共享目录和检测到的用户级目录。追加 `--select` 手动选择，或用 `--skills-dir <目录>` 指定技能父目录。用 `--skip-skills` 可跳过技能。
+CLI 要求 Node.js 22.18.0 或更新版本，源码构建要求 22.20.0 或更新版本。安装后使用 `mindmap-cli`，Windows 也可用 `mindmap-cli.cmd`。在存放安装包的独立目录运行 `npx --offline --yes ./magic_mindmap-cli-1.0.2.tgz init`，默认自动注册到共享目录和检测到的用户级目录。追加 `--select` 手动选择，或用 `--skills-dir <目录>` 指定技能父目录。用 `--skip-skills` 可跳过技能。
 
 独立包在包含 `mindmap.mjs` 的目录把下面的 `mindmap-cli` 换为 `node mindmap.mjs`。源码仓库先执行 `npm --prefix app ci`、`npm run build`，再用 `npm run --silent mindmap --` 代替 `mindmap-cli`。
 
@@ -44,6 +44,10 @@ mindmap-cli upgrade "原图.html" "新版.html"
 | Linux | `$XDG_DATA_HOME/mindmap`，默认 `~/.local/share/mindmap` |
 
 可用绝对路径环境变量 `MINDMAP_DATA_HOME` 指定独立目录。已创建的文件继续引用原地址。目录下的 `runtime/<版本>` 包含 CSS、脚本、许可声明与校验清单。首次创建、升级副本或启动编辑时从包内部署，先校验大小和 SHA-256，再发布完整目录。不会直接覆盖同版本的其他完整构建。修复损坏文件时会在同级保留备份。索引 `registry.json` 可以重建，双击打开不依赖它。
+
+沙盒拒绝访问默认目录时，先在允许持久写入的工作区设置资源目录。PowerShell 用 `$env:MINDMAP_DATA_HOME = Join-Path $PWD '.mindmap'`，macOS 和 Linux 用 `export MINDMAP_DATA_HOME="$PWD/.mindmap"`。随后在该环境中运行安装、创建和编辑命令。更换目录不会迁移旧文档。只需导出副本时，`standalone` 从安装包校验并嵌入资源，无需访问用户资源目录。`inspect` 检查独立版也无需这个目录，原图的共享资源不可读时会报告原因。
+
+若内置浏览器禁用 `file://`，可用 `mindmap-cli open` 在系统浏览器中绑定编辑。仅预览时，可将独立 HTML 单独放在临时目录，使用仅监听 `127.0.0.1` 的静态服务打开。预览不绑定原文件。请勿将带会话凭据的地址写入聊天、日志或文件。
 
 | 命令 | 操作 |
 | --- | --- |

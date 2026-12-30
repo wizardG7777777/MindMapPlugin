@@ -165,7 +165,7 @@ export function network(rows:DataRow[], relations:Relation[], view:ChartView) {
       if (!from || !to) throw Error('流向需要完整的来源、目标字段。');
       add(from,row.id,binding.from); add(to,row.id,binding.to);
       flows.push({id:row.id,ids:[row.id],from,to,weight:value?weight(row.values[value]):1,binding,
-        directed:true,label:series?String(row.values[series] ?? ''):labelOf(row,view)});
+        directed:true,label:series?String(row.values[series] ?? ''):view.encoding.label?labelOf(row,view):''});
     }
   } else {
     for (const row of rows) vertices.set(row.id,{name:labelOf(row,view),ids:[row.id],

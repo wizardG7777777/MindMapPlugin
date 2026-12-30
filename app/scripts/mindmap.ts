@@ -4,9 +4,11 @@ import { once } from 'node:events';
 import { createInterface } from 'node:readline';
 import { charts } from './chart-api.ts';
 import { readFileSync } from 'node:fs';
-import { deploy,doctor,listRuntimes,listThemes,manageTheme } from './resource-store.ts';
+import { dataHint,deploy,doctor,listRuntimes,listThemes,manageTheme } from './resource-store.ts';
 import { inspect,migrate,standalone } from './document-resources.ts';
 import { showSkills,setup,setupHelp } from './setup.ts';
+import { npmVersion } from './cli-install.ts';
+import { atStage,failureDetails } from './cli-errors.ts';
 declare const MINDMAP_CLI_VERSION:string;
 
 const usage = `${setupHelp}
@@ -22,6 +24,8 @@ mindmap-cli inspect <file.html>
 mindmap-cli migrate|repair <file.html> [copy.html | --in-place] [--runtime-dir <trusted-directory>]
 mindmap-cli standalone <file.html> [copy.html]
 mindmap-cli --help | --version
+MINDMAP_DATA_HOME sets an absolute, persistent directory for editor assets.
+Set MINDMAP_DEBUG=1 to include stack traces in CLI errors.
 Keep the open process running. Stop with Ctrl+C, or send close on stdin with --stdio.
 --url emits private JSON for the caller. Do not log or share the address.`;
 const print=(value:unknown)=>console.log(JSON.stringify(value));
@@ -78,7 +82,7 @@ async function main([action,path,...args]:string[]) {
   if(action==='skills' && path==='remove')return setup(true,args);
   if(!path && (action==='doctor'||action==='repair')){
     if(action==='repair')deploy(true);
-    const result=doctor();print(result);
+    const result=atStage('runtime doctor',doctor,dataHint);print(result);
     if(!result.valid)process.exitCode=1;
     return;
   }
@@ -146,6 +150,7 @@ async function main([action,path,...args]:string[]) {
   }
 }
 main(process.argv.slice(2)).catch(e=>{
-  console.error(JSON.stringify({error:e.message}));
+  const action=process.argv[2]||'cli';
+  console.error(JSON.stringify(failureDetails(e,action,action==='init'?npmVersion():undefined)));
   process.exitCode=2;
 });

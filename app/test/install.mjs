@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parsePackResult } from '../scripts/npm-pack.ts';
 
 const repo=fileURLToPath(new URL('../../',import.meta.url));
 const work=realpathSync(mkdtempSync(join(tmpdir(),'mindmap 安装-')));
@@ -48,7 +49,7 @@ try {
     copyFileSync(resolve(archive),join(work,filename));
   } else {
     node([npm,'run','build'],0,repo,process.env);
-    const [packed]=JSON.parse(node([npm,'pack','--json','--pack-destination',work,'--ignore-scripts'],0,repo));
+    const packed=parsePackResult(node([npm,'pack','--json','--pack-destination',work,'--ignore-scripts'],0,repo),pkg);
     filename=packed.filename;
   }
   const init=(...args)=>[npx,'--offline','--yes','./'+filename,'init',...args,'--json'];
@@ -76,6 +77,32 @@ try {
   }
   const cli=first.cli.cli;
   assert.equal(cli,join(prefix,...win?[]:['lib'],'node_modules',pkg.name,pkg.bin[name]));
+  // Reproduce an Agent sandbox, including an inaccessible client on PATH.
+  // Only the CLI installation and the selected shared skill may be read.
+  const denied=join(profile,'Library','Application Support','Antigravity');
+  const limited={...env,PATH:denied+delimiter+bin,npm_config_user_agent:'npm/12.2.3'};
+  const previewArgs=[cli,'init','--agent','codex','--dry-run','--json'];
+  const allowed=['--permission','--allow-fs-read='+prefix];
+  const result=JSON.parse(node([...allowed,'--allow-fs-read='+dirname(codex),...previewArgs],0,work,limited));
+  assert.deepEqual(result.skills.map(item=>item.dir),[codex]);
+  assert.ok(result.warnings.some(text=>text.includes(denied)));
+  assert.ok(!result.warnings.some(text=>text.includes('自动检测')));
+  const rejected=JSON.parse(node([...allowed,...previewArgs],2,work,limited));
+  assert.equal(rejected.code,'ERR_ACCESS_DENIED');
+  assert.match(rejected.stage,/^skills /);
+  assert.match(rejected.hint,/--skills-dir/);
+  assert.equal(rejected.stack,undefined);
+  // Simulate invalid output from npm. Never call install or reference a real prefix.
+  const badNpm=join(work,'npm-cli.js');
+  writeFileSync(badNpm,"if(process.argv[2]!=='pack')process.exit(1); console.log('{}')");
+  const bad=JSON.parse(node([cli,'init','--agent','codex','--prefix',join(work,'bad'),'--json'],2,work,
+    {...env,PATH:join(work,'bad'),npm_execpath:badNpm,MINDMAP_DEBUG:'1',npm_config_user_agent:'npm/12.2.3'}));
+  assert.equal(bad.stage,'npm pack --json');
+  assert.equal(bad.node,process.version);
+  assert.equal(bad.npm,'12.2.3');
+  assert.match(bad.stack,/parsePackResult/);
+  assert.ok(!existsSync(join(work,'bad')));
+  console.log('PASS: restricted Codex preview, explicit permission failures and npm pack diagnostics');
   if(!archive) {
     // Cross-check discovery with the upstream CLI on build hosts. Consumers
     // only need Node and npm to test a prebuilt archive.

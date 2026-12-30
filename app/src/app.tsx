@@ -149,6 +149,8 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const baseSizes = React.useRef(new Map<string, Size>());
   const fitAfterMeasure = React.useRef(false);
   const fittedViewport = React.useRef<Size | null>(null);
+  const fittedScale = React.useRef<number | null>(null);
+  const manualZoom = React.useRef(new Map<string, number>());
   const layoutAnchor = React.useRef<string | null>(null);
   const pendingLayoutUndo = React.useRef<Undo | null>(null);
   const pendingPlacement = React.useRef<({ id: string } & CreationPlacement) | null>(null);
@@ -177,6 +179,10 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     history: [] as Undo[], deleted: new Set<string>(), session: null as FileSession | null,
     bindingIssue: null as BindingIssue|null, importedName: null as string|null,
     stopWatch: () => {}, base: sessionBase, busy: false, switching: 0, alive: true });
+  // A temporary fit, including after a pan, never replaces the original zoom
+  // in the file or in a snapshot taken before switching views.
+  const snapshotZoom = (model: Graph) => state.current.book && fittedScale.current === viewRef.current.scale
+    ? model.zoom : viewRef.current.scale;
   const render = () => redraw(n => n + 1);
   const warn = (message: string) => setWarnings(existing => [...existing.filter(m => m !== message), message]);
   const zoomAt = (scale: number, anchor: Position, kind: 'wheel' | 'slider') => {
@@ -234,6 +240,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const applySource = (source: string, base: string | null) => {
     if (isDocumentSource(source)) {
       const doc = parseDocument(source);
+      manualZoom.current.clear();
       state.current.book = new DocumentHistory(doc);
       state.current.base = doc.assetBase ?? base;
       setWarnings([]); projectDocument();
@@ -305,7 +312,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     if (s.book && last && !s.frames.has(last) &&
         !['selection','view','navigate','float','expand'].includes(last.kind)) {
       if(s.frames.size>=100)s.frames.delete(s.frames.keys().next().value!);
-      s.frames.set(last,{...structuredClone({...model,resources:undefined,zoom:viewRef.current.scale}),
+      s.frames.set(last,{...structuredClone({...model,resources:undefined,zoom:snapshotZoom(model)}),
         resources:{scripts:[...model.resources.scripts],css:[...model.resources.css]}});
     }
     const { width, height } = host.getBoundingClientRect();
@@ -315,12 +322,12 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     if (width > 1 && height > 1 && (fitAfterMeasure.current ||
         (lastFit && (width !== lastFit.width || height !== lastFit.height)))) {
       fitAfterMeasure.current = false;
-      const top = state.current.book ? 96 : 0;
-      const fitted = fitMeasuredNodes(model.nodes, layoutSizes, { width, height: Math.max(1,height-top) }, model.zoom);
-      fitted.y += top;
+      const manual = !!s.book && model.zoom !== undefined && manualZoom.current.get(s.book.current.active) === model.zoom;
+      const fitted = fitMeasuredNodes(model.nodes, layoutSizes, s.book ? readingViewport() : { width, height }, model.zoom, manual);
       minimumZoom.current = Math.min(0.01, fitted.scale);
       updateView(fitted);
-      fittedViewport.current = { width, height };
+      fittedScale.current = manual ? null : fitted.scale;
+      fittedViewport.current = manual ? null : { width, height };
     }
 
   });
@@ -343,15 +350,19 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     title.focus({ preventScroll: true }); title.select();
   });
   useLayoutEffect(() => {
+    // Re-observing the host inside its own resize delivery queues another
+    // notification at the same depth, which browsers report as a resize loop.
     const observer = new ResizeObserver(() => {
       const next = readingViewport();
-      if (next.width === viewport.width && next.height === viewport.height && next.topClearance === viewport.topClearance && next.leftClearance === viewport.leftClearance) return;
-      flushSync(() => setViewport(next));
+      flushSync(() => setViewport(previous =>
+        next.width === previous.width && next.height === previous.height &&
+        next.topClearance === previous.topClearance && next.leftClearance === previous.leftClearance
+          ? previous : next));
     });
     observer.observe(host);
     host.querySelectorAll('.toolbar, .viewport-tools').forEach(element => observer.observe(element));
     return () => observer.disconnect();
-  }, [viewport]);
+  }, []);
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !graph) return;
@@ -979,7 +990,8 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     flushSync(() => { finish(); for (const [id,draft] of suspendedDrafts.current) finalizeDraft(id,draft); });
     const model = state.current.graph!;
     const geometry = connectionGeometry(model, layoutNodeSizes(measureNodeSizes(canvasRef.current!), expandedFootprints.current));
-    return { ...graphWithAutomaticPorts(model, geometry, portLayout.current.snapshot()), zoom: viewRef.current.scale };
+    const snapshot=graphWithAutomaticPorts(model, geometry, portLayout.current.snapshot());
+    return { ...snapshot, zoom: snapshotZoom(model) };
   };
   const prepareDocument = () => {
     const s=state.current;
@@ -996,6 +1008,8 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       });
       const previous=edits.slice(0,-1).filter(e=>!e.frame.nodes.some(n=>s.deleted.has(n.id)));
       s.book.flush(previous.map(e=>recordGraph(e.frame,e.manual)),recordGraph(snapshot,manual),edits.length>0,s.deleted);
+      if (fittedScale.current !== viewRef.current.scale) manualZoom.current.set(s.book.current.active,viewRef.current.scale);
+      else manualZoom.current.delete(s.book.current.active);
       s.history=[];s.frames.clear();s.deleted.clear();
       s.copies.clear();
       render();

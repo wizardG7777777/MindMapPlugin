@@ -593,9 +593,15 @@ export function Workspace({doc,apply,onSave,onExport,onCopy,onOpen,onLinkOrigina
             if(apply(d=>setDatasetTheme(d,data.id,theme)))clear();
           }}/>
         <Menu title="格式" icon="format" value={nodeGraph?'arrange:'+mode:''} act={cmd=>{
+          if(cmd==='axis-scale'){setView(target.id,{xScale:target.xScale==='log'?'linear':'log'});return}
+          if(cmd==='bubble-size'){setView(target.id,{bubbleLabels:target.bubbleLabels==='adaptive'?'outside':'adaptive'});return}
+          if(cmd==='calendar-unit'){setView(target.id,{timeUnit:target.timeUnit==='week'?'day':'week'});return}
           if(cmd==='rename'){const el=root.current?.querySelector('.mm-head select');if(el)rename(el,view,true)}
           else act(cmd);
         }}>
+          {tools.points&&<option value="axis-scale">{target.xScale==='log'?'横轴改用线性刻度':'正值横轴使用对数刻度'}</option>}
+          {target.kind==='bubble'&&<option value="bubble-size">{target.bubbleLabels==='adaptive'?'数值始终外置':'气泡数值自适应内外放置'}</option>}
+          {target.kind==='gantt'&&<option value="calendar-unit">{target.timeUnit==='week'?'按日显示排期':'按周显示排期'}</option>}
           {nodeGraph&&<optgroup label="排版方式">
             {Object.entries(graphLayouts).map(([id,label])=><option key={id} value={'arrange:'+id}>{label}</option>)}
           </optgroup>}

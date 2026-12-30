@@ -14,7 +14,7 @@ import {RELEASE} from '../src/model.ts';
 const cliOnly=process.argv.includes('--cli-only');
 const repo=fileURLToPath(new URL('../../',import.meta.url));
 const work=await mkdtemp(join(tmpdir(),'mindmap upgrade-'));
-const prefix=join(work,'install'),home=join(work,'用户资源'),docs=join(work,'我的文件');
+const prefix=join(work,'install'),home=join(work,'用户资源'),docs=join(work,'我的文件 #1');
 const manifest=JSON.parse(await readFile(join(repo,'package.json'),'utf8'));
 const modules=join(prefix,...process.platform==='win32'?[]:['lib'],'node_modules');
 const installed=join(modules,manifest.name);

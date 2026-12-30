@@ -1,8 +1,19 @@
 # 跨 Agent 安装验证
 
-CLI `1.0.0-alpha.74` 使用编辑器 `1.0.0-alpha.71`，构建时固定 `skills@1.12.1`。安装命令和选项目录见[仓库说明](../../README.zh-CN.md#一条命令安装-cli-和-agent-技能)。
+安装命令和选项目录见[仓库说明](../../README.zh-CN.md#一条命令安装-cli-和-agent-技能)。构建时固定 `skills@1.12.1`。
+
+## 版本 1.0.2
+
+在 Windows 独立用户目录中，用 Node 26.13.1 和 npm 12.2.3 执行旧包的 `init --agent codex`，复现 `object is not iterable` 和退出码 2。npm 12 的 `pack --json` 使用包名作为键，npm 11 返回数组。安装器、公开包构建和测试使用[同一个解析器](../../app/scripts/npm-pack.ts)，对照预期包名、版本和文件名。
+
+- Windows 的 Node 24.18.0 / npm 11.16.0、Node 26.13.1 / npm 12.2.3 以及 WSL Linux 的 Node 22.18.0 / npm 11.6.0 运行离线[安装回归](../../app/test/install.mjs)和[安装包回归](../../app/test/npm-package.mjs)。用本地模拟 npm 仓库将 `latest` 指向新包，验证 npx 首次下载、全局命令、七套主题和单独注册 Codex。原生 macOS 未实测。
+- 限制 Node 的文件权限，仅开放指定安装目录与共享技能目录。无关 PATH 项不可读时给出警告，指定 Codex 预览成功。所选目录无权访问时中止并提供提示。资源目录被拒绝时验证 `MINDMAP_DATA_HOME` 的恢复路径，独立导出和检查仍能工作。
+- 首次联网发生在 npx 启动 CLI 之前。对无响应的本地服务，安装指南中的参数让 npm 11 和 12 在约 12 秒后报告超时。10 秒限制针对单次网络请求，不能代表整次安装耗时。
+- 在 912×996 视口重建 26 个节点的自由布局。[初始画面](viewport-fit-1.0.1.png)有 14 个节点超出画面，2 个与工具重叠。[适屏后](viewport-fit-1.0.2.png)全部可见。另把卡片拖到工具条后方，[原版](graph-pan-1.0.1.png)可见透字，[新版](graph-pan-1.0.2.png)留白不透字。用[浏览器测试](../../app/test/browser/graph-viewport.mjs)核对间距、缩放偏好保存、手动缩放、视图切换、窗口变化与 ResizeObserver 错误。
 
 ## DeepSeek Harness
+
+以下为 CLI `1.0.0-alpha.74` 和编辑器 `1.0.0-alpha.71` 的历史验证。
 
 MindMap 在 Skills 的目标表中补充了 `deepseek-harness`，接受简写 `dsh`。本机 DeepSeek Harness 源码版本为 `0.3.0-rc.4`（`9e7a095561`）。[标准预设](https://github.com/deepseek-ai/deepseek-harness/blob/9e7a095561/packages/bundle/web-app/presets/standard.patch.yml)包含文件系统技能提供方与技能工具。未挂载这些组件的预设需要单独确认。
 
@@ -45,8 +56,11 @@ MindMap 在 Skills 的目标表中补充了 `deepseek-harness`，接受简写 `d
 
 ```sh
 npm run test:install
-npm run pack:local
-npm run test:install -- dist/mindmap-plugin-cli-1.0.0-alpha.74.tgz
+npm run pack:public
+npm run test:install -- dist/public/magic_mindmap-cli-1.0.2.tgz
+npm run test:package -- dist/public/magic_mindmap-cli-1.0.2.tgz
+node app/test/browser/graph-viewport.mjs
+node app/test/browser/graph-viewport.mjs --firefox
 node dist/html/mindmap.mjs init --select --dry-run
 ```
 

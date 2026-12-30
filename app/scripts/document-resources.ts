@@ -3,7 +3,8 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { chartFile,decode,encode,requireHTML,type Chart } from './chart-file.ts';
-import { deploy,installRuntime,listThemes,references,releaseOf,sharedDirectory,updateIndex,verifyShared } from './resource-store.ts';
+import { bundledRuntime,dataHint,deploy,installRuntime,listThemes,references,releaseOf,sharedDirectory,updateIndex,verifyShared } from './resource-store.ts';
+import { accessDenied, failureDetails } from './cli-errors.ts';
 import { RELEASE } from '../src/model.ts';
 import { DOCUMENT_FORMAT } from '../src/document.ts';
 import { parseDocument,fromGraph } from '../src/document-codec.ts';
@@ -20,16 +21,24 @@ export function inspect(input:string) {
   const {chart,format}=file.read();
   const version=releaseOf(chart.resources);
   const portable=embedded(chart.resources);
+  let failure;
   const refs=portable?[]:[...chart.resources.scripts,...chart.resources.css].map(ref=>{
     const path=local(ref,file.path);
-    return {path:path??ref,exists:!!path&&existsSync(path)};
+    let exists=false;
+    try { exists=!!path&&existsSync(path); }
+    catch(error) {
+      if(!accessDenied(error))throw error;
+      failure=failureDetails(error,'inspect resources');
+    }
+    return {path:path??ref,exists};
   });
-  const shared=isDeepStrictEqual(chart.resources,references(sharedDirectory(version)));
-  let error:string|undefined;
-  if(shared)try{verifyShared(version);}catch(e){error=(e as Error).message;}
+  const shared=!portable&&isDeepStrictEqual(chart.resources,references(sharedDirectory(version)));
+  if(shared)try{verifyShared(version);}catch(e){
+    failure={...failureDetails(e,'runtime inspect'),hint:accessDenied(e)?dataHint:undefined};
+  }
   const themes=chart.format===DOCUMENT_FORMAT?[...new Set(chart.views.map(v=>themeKey(selectedTheme(chart,v))))]:[];
   return {file:file.path,format,version,mode:portable?'standalone':shared?'shared':'external',
-    themes,resources:refs,valid:!error&&refs.every(r=>r.exists),error};
+    themes,resources:refs,valid:!failure&&refs.every(r=>r.exists),...failure};
 }
 function writeCopy(output:string,chart:Chart){
   requireHTML(output);
@@ -80,7 +89,9 @@ export async function standalone(input:string,output:string) {
   const {source}=file.snapshot();
   const chart=decode(source);
   const doc=chart.format===DOCUMENT_FORMAT?parseDocument(source,{upgrade:true}):fromGraph(chart);
-  const dir=deploy();
+  // A self-contained export needs only the verified bytes shipped with the
+  // CLI. It must also work without permission to create or read a user store.
+  const dir=bundledRuntime();
   retainUsedThemes(doc);
   const js=readFileSync(join(dir,'app.js'),'utf8');
   const end=js.lastIndexOf('/*mindmap-css*/');
@@ -95,7 +106,9 @@ export async function standalone(input:string,output:string) {
     const path=realpathSync(fileURLToPath(target));
     const rel=relative(root,path);
     if(rel==='..'||rel.startsWith('..'+sep)||isAbsolute(rel))throw Error('只能打包文档目录内的图片。');
-    return 'data:'+imageType(path)+';base64,'+readFileSync(path).toString('base64');
+    // A sandbox directory can contain a literal #. Encode it before checking
+    // the URL extension so the directory name is not treated as a fragment.
+    return 'data:'+imageType(pathToFileURL(path).href)+';base64,'+readFileSync(path).toString('base64');
   });
   return writeCopy(output,doc);
 }

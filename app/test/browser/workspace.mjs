@@ -22,7 +22,7 @@ import { checkExtension } from './extension-checks.mjs';
 import { checkDetails } from './detail-checks.mjs';
 import { checkSelection, checkNavigation } from './selection-checks.mjs';
 import { checkRelationGestures } from './relation-gesture-checks.mjs';
-import { checkCommands, checkCommandsReload } from './command-checks.mjs';
+import { checkCommands, checkCommandsReload, openBlankMenu } from './command-checks.mjs';
 
 const root=fileURLToPath(new URL('../../../dist/html/',import.meta.url));
 const work=await mkdtemp(join(tmpdir(),'mindmap-workspace-'));
@@ -78,6 +78,7 @@ async function checkWorkspace(page) {
   const nodes=page.locator('article.node');
   assert.equal(await nodes.count(),6);
   const format=page.locator('select[aria-label="格式"]');
+  assert.equal(await page.locator('.mm-command option:is([value=""],:disabled)').count(),0);
   const graphTab=page.locator('[data-view="free"]');
   assert.equal(await graphTab.innerText(),'节点关系图');
   assert.equal(await graphTab.getAttribute('title'),'节点关系图');
@@ -101,7 +102,7 @@ async function checkWorkspace(page) {
   await page.keyboard.press('Control+z');
   assert.equal(await format.inputValue(),'arrange:free');
   assert.deepEqual(await coords(),original);
-  await page.locator('.canvas').click({position:{x:330,y:160},button:'right'});
+  await openBlankMenu(page);
   await page.getByRole('menuitem',{name:'新建节点'}).hover();
   await page.getByRole('menuitem',{name:'圆角矩形',exact:true}).click();
   await page.locator('article.node textarea').first().waitFor();
@@ -115,6 +116,7 @@ async function checkWorkspace(page) {
   const grid=await coords();
   await go(page,'cards-bubble');
   assert.equal(await format.locator('option[value="arrange:free"]').count(),0);
+  assert.equal(await format.evaluate(el=>el.selectedIndex),-1);
   await go(page,'free');
   assert.equal(await format.inputValue(),'arrange:grid');
   const dev=page.locator('article.node[data-node-id="dev"]');

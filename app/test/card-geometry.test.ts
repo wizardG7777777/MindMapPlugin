@@ -126,3 +126,18 @@ test('restored zoom overrides fit, centers the graph, and works with empty maps'
   assert.equal(view.y + 50 * view.scale, 340);
   assert.deepEqual(fitMeasuredNodes([], new Map(), viewport, 0.8), { scale: 0.8, x: 400, y: 300 });
 });
+
+test('workspace zoom fits measured cards between the tools and the far edges on first open', () => {
+  const nodes = [{ id: 'a', x: -700, y: -600 }, { id: 'b', x: 1200, y: 600 }];
+  const sizes = new Map(nodes.map(n => [n.id, { width: 260, height: 120 }]));
+  const area = { width: 912, height: 996, leftClearance: 100, topClearance: 156 };
+  for (const height of [996, 550]) {
+    const fit = fitMeasuredNodes(nodes, sizes, { ...area, height }, .72);
+    assert.equal(fit.scale, Math.min((912-100-16)/2160, (height-156-16)/1320));
+    assert.ok(fit.x - 700*fit.scale >= 100-1e-6 && fit.x + 1460*fit.scale <= 912-16+1e-6);
+    assert.ok(fit.y - 600*fit.scale >= 156-1e-6 && fit.y + 720*fit.scale <= height-16+1e-6);
+  }
+  assert.equal(fitMeasuredNodes(nodes, sizes, area, .2).scale, .2);
+  assert.equal(fitMeasuredNodes(nodes, sizes, area, .97, true).scale, .97);
+  assert.equal(fitMeasuredNodes(nodes.slice(0,1), sizes, area, 1.75).scale, 1.75);
+});

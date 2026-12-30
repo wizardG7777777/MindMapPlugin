@@ -1,0 +1,5 @@
+# Preserve the published editor bytes when building a fresh checkout.
+app/src/*.svg text eol=lf
+app/npm-readme.md text eol=lf
+docs/design/file-interface.md text eol=crlf
+skills/mindmap-open/SKILL.md text eol=crlf

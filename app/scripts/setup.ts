@@ -1,7 +1,8 @@
 import { createInterface } from 'node:readline/promises';
-import { planSkill, skillStatus } from './agent-skills.ts';
+import { planSkill, skillStatus, probeSkills } from './agent-skills.ts';
 import type { Catalog } from './agent-catalog.ts';
 import { planCli } from './cli-install.ts';
+import { atStage } from './cli-errors.ts';
 
 export const setupHelp = `mindmap-cli init [--agent auto|ID[,ID...]|shared|all] [--skills-dir DIR] [--select] [--skip-skills]
                  [--prefix DIR] [--yes] [--dry-run] [--json]
@@ -22,19 +23,25 @@ function showAgents(catalog:Catalog) {
 
 export async function showSkills(action:string,args:string[]) {
   const {agentCatalog,resolveTargets}=await import('./agent-catalog.ts');
-  const catalog=await agentCatalog();
   if(action==='agents') {
+    const catalog=await agentCatalog();
     if(args.length===1 && args[0]==='--json')console.log(JSON.stringify(catalog));
-    else if(!args.length)showAgents(catalog);
+    else if(!args.length) {
+      for(const warning of catalog.warnings)console.warn(warning);
+      showAgents(catalog);
+    }
     else throw Error(setupHelp);
     return;
   }
   const rest=args.filter(arg=>arg!=='--json');
   const dirs=rest.length===2 && rest[0]==='--skills-dir' && rest[1].trim()?[rest[1]]:[];
   if(rest.length && !dirs.length)throw Error(setupHelp);
-  const targets=resolveTargets(catalog,['auto','all'],dirs);
-  const statuses=targets.map(skillStatus).filter(s=>s.state!=='absent'||s.agent==='shared'||
+  const ids=dirs.length?[]:['auto','all'];
+  const catalog=await agentCatalog(dirs.length?[]:undefined);
+  const targets=resolveTargets(catalog,ids,dirs,true);
+  const statuses=probeSkills(targets,skillStatus,catalog.warnings).filter(s=>s.state!=='absent'||s.agent==='shared'||
     s.agent==='custom'||catalog.agents.some(a=>a.detected && s.agents.includes(a.id)));
+  for(const warning of catalog.warnings)console.warn(warning);
   console.log(JSON.stringify(statuses));
 }
 
@@ -78,19 +85,21 @@ export async function setup(remove:boolean,args:string[]) {
   if(select && (json||yes||ids.length))throw Error('--select 不能与 --json、--yes 或 --agent 同时使用。');
   if(remove && !ids.length && !dirs.length)throw Error('请用 --agent 或 --skills-dir 明确指定要移除的技能。');
   const {agentCatalog,resolveTargets}=await import('./agent-catalog.ts');
-  const catalog=skip?undefined:await agentCatalog();
-  if(catalog) {
-    if(select)ids.push(...await selectAgents(catalog));
-    else if(!ids.length && !dirs.length)ids.push('auto');
-  }
-  const targets=catalog?resolveTargets(catalog,ids,dirs):[];
+  if(!skip && !select && !ids.length && !dirs.length)ids.push('auto');
+  const catalog=skip?undefined:await agentCatalog(select?['auto']:ids);
+  if(catalog && select)ids.push(...await selectAgents(catalog));
+  const hint='请允许访问所选 Agent 目录，或用 --skills-dir 指定可写的技能目录。';
+  const targets=catalog?atStage('skills resolve',()=>resolveTargets(catalog,ids,dirs),hint):[];
   const detected=catalog?.agents.filter(a=>a.detected).map(a=>a.id)??[];
-  const cli=remove?undefined:planCli(prefix);
+  const warnings=catalog?.warnings??[];
+  const cli=remove?undefined:atStage('CLI preflight',()=>planCli(prefix,warnings),'请检查 npm 全局目录权限，或指定可写的 --prefix。');
   // Check every selected destination before writing the CLI or any skill.
-  const skills=targets.map(target=>planSkill(target,cli && {version:cli.plan.version,cli:cli.plan.cli}));
-  const check=dryRun?undefined:cli?.apply();
-  const results=skills.map(s=>dryRun?s.plan:s.apply());
-  if(json)return console.log(JSON.stringify({dryRun,cli:cli?.plan,check,detected,skills:results}));
+  const skills=atStage('skills preflight',()=>probeSkills(targets,target=>planSkill(target,
+    cli && {version:cli.plan.version,cli:cli.plan.cli}),warnings),hint);
+  const check=dryRun?undefined:atStage('CLI verification',()=>cli?.apply());
+  const results=skills.map(s=>dryRun?s.plan:atStage(remove?'skills remove':'skills install',s.apply,hint));
+  if(json)return console.log(JSON.stringify({dryRun,cli:cli?.plan,check,detected,skills:results,warnings:warnings.length?warnings:undefined}));
+  for(const warning of warnings)console.warn(warning);
   console.log(dryRun?'操作预览，未修改安装目录':remove?'已检查技能移除结果':'MindMap 安装验证通过');
   if(cli) {
     console.log('  mindmap-cli '+cli.plan.version+' · '+cli.plan.bin);

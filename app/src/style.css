@@ -89,12 +89,12 @@ button:disabled { opacity: .4; cursor: default; }
 }
 .warnings .link-original { margin-top: 5px; }
 .link-original:hover { text-decoration: underline; }
-.viewport-tools { position: absolute; z-index: 10; right: 20px; top: 20px; max-width: min(560px, calc(100vw - 120px)); display: grid; justify-items: end; gap: 8px; pointer-events: none; }
+.viewport-tools { position: absolute; z-index: 10; right: 20px; top: 20px; max-width: min(560px, calc(100vw - 120px)); display: grid; grid-template-columns: minmax(0, 1fr); justify-items: end; gap: 8px; pointer-events: none; }
 .viewport-tools > * { pointer-events: auto; }
-.zoom-control { display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 6px 12px; min-height: 36px; font-size: 13px; }
+.zoom-control { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; padding: 6px 12px; min-height: 36px; font-size: 13px; }
 .zoom-control input { width: 110px; min-width: 0; accent-color: #2563eb; cursor: pointer; }
 .zoom-control span { flex: none; }
-.zoom-value { min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
+.zoom-value { min-width: 5ch; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
 .warnings { max-width: 100%; max-height: 110px; overflow: auto; padding: 12px 18px; font-size: 13px; line-height: 1.6; }
 .node { position: absolute; width: max-content; min-width: 12rem; max-width: 30rem; height: auto; aspect-ratio: 4 / 3; border: 2px solid #b4d1fb; border-radius: 14px; background: white; overflow: hidden; box-shadow: 0 5px 20px #30476f12; }
 .node-footprint {
@@ -215,6 +215,12 @@ button:disabled { opacity: .4; cursor: default; }
 .mm-context-menu [role="menu"]:focus-visible { outline: 2px solid #9cbef2; outline-offset: 2px; border-radius: 5px; }
 
 .navigation-tools, .graph-search { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; max-width: 100%; }
+/* Keep titles and lines from showing between controls when the graph pans underneath. */
+.navigation-tools { min-width: 0; border-radius: 14px; background: var(--mm-paper, white); }
+@media (max-width: 500px) {
+  .navigation-tools { display: grid; grid-template-columns: 3fr 2fr; align-items: stretch; }
+  .zoom-control { grid-column: 1 / -1; }
+}
 .navigation-tools > button, .graph-search { background: white; color: #202a3a; border: 1px solid #151515; border-radius: 14px; font: 13px system-ui, sans-serif; box-shadow: 0 3px 14px #0000000c; }
 .navigation-tools > button { padding: 6px 12px; min-height: 36px; cursor: pointer; }
 .graph-search { padding: 5px 8px; }

@@ -1,5 +1,10 @@
 # 验证记录
 
+- [安装与受限环境回归](agent-skills/README.md#版本-102) · `1.0.2`。覆盖 npm 11 和 12 的打包结果、指定 Codex、隔离资源目录和独立 HTML 导出。在 912×996 视口用 26 个节点验证首次适屏与手动缩放。[修复前](agent-skills/viewport-fit-1.0.1.png) · [修复后](agent-skills/viewport-fit-1.0.2.png)。
+
+- [同侧自动连接点排序](../app/test/automatic-ports.test.ts) · `1.0.0-alpha.77`。在 71.1% 缩放下重放“现代网页”，保持节点、关系和连线 ID 不变，两处交叉均消失。[修复前](port-order/web-before.png) · [修复后](port-order/web-after.png)。Chrome 逐一渲染四条边的 24 种 ID 排列，每种均为零交叉。Firefox 复测原始排列同样通过。
+  将[研发组](port-order/fan-in.png)拖至 (−470, 280)，65% 缩放下五个连接点的位置集合保持不变，最近两点相距 17.95 屏幕像素。Chrome 和 Firefox 的[拖拽、箭头方向与保存重开检查](../app/test/browser/edge-directions.mjs)均通过。手动固定的端点、自环和双向外绕线不参与同侧重排。
+
 - [DeepSeek Harness 技能发现](agent-skills/README.md#deepseek-harness) · CLI `1.0.0-alpha.74`。通过 DeepSeek Harness `0.3.0-rc.4` 的注册表和文件系统提供方验证共享技能、专用目录覆盖、调用标记及接口文档读取。
 
 - [跨 Agent 自动检测与手动补选](agent-skills/README.md) · CLI `1.0.0-alpha.73`。Windows 和 WSL Ubuntu 使用同一份离线包，验证共享目录去重、空白环境、手动补选、指定技能目录，以及 75 个用户级目标对应的 25 个目录。上游 `skills ls -g` 能发现安装结果。

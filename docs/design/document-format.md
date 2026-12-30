@@ -132,12 +132,14 @@ JSON 使用双引号，禁止重复键。序列化时 `<`、`>`、`&` 分别转�
 | `pie`、`box` | 类别 `x`、数值 `y`。扇区占比要求分组值非负且合计大于零。箱线图按组计算分布 |
 | `histogram`、`heatmap` | 直方图以 `x` 为样本字段，视图的 `bins` 为 1 至 512 的整数。热力图用 `x`、`y` 分类，用 `value` 着色 |
 | `radar` | 可用 `label` 区分记录。视图的 `metrics` 列出至少三个数值字段 ID |
-| `gantt`、`kanban` | 甘特图用 `start` 和 `duration`，看板用 `status`。可加 `label`、`resource`、`progress` |
+| `gantt`、`kanban` | 甘特图用 `start` 和 `duration`，看板用 `status`。可加 `label`、`resource`、`progress`。甘特图的 `timeUnit` 可选 `day` 或 `week`，周刻度从最早任务开始，每周 7 天。工期值与拖动精度继续按日计算 |
 | `hierarchy`、`treemap` | 通过 `parent` 字段中的父记录 ID 或明确的直属关系建树。矩形树图用叶记录的 `value` 决定面积 |
 | `network`、`sankey` | 可用显式关系及其 `values.weight`。若从观测记录派生，成对指定 `source`、`target`，可加 `value` 和 `series`。系列值匹配视图的 `negative` 时反转方向。桑基图按来源、目标分两列，统计有向流量 |
 
 视图上的以下属性与 `encoding` 平级。
 
+- 从 alpha.75 开始，散点和气泡图可使用 `xScale: "log"`。横轴存在非正值或只有一个值时使用线性刻度。缺省值是 `linear`，拖动和编辑始终修改原始值。
+- 气泡图的 `bubbleLabels` 默认是 `outside`，可通过「格式」切至 `adaptive`。有足够空间时，面积值写在圆内，其他情况下与横轴值和名称一起放在外侧。面积字段单位为 `B` 时，1000B 显示为 1T，原值和输入仍以 B 为单位。猫狗主题保留外置标注，避免挡住表情。
 - `filter: {field, equals}` 按一个字段的值筛选。`exclude` 列出在本视图隐藏的记录 ID。节点关系图也支持隐藏，会保留隐藏节点的位置和关联线。字段筛选仅用于统计图和规划图。`semantic` 可限定关系语义。`compare` 可对照同一数据集中的另一张图。节点关系图不参与对照。
 - `aggregate` 可选 `sum`、`mean`、`count`、`min`、`max`。在支持聚合的视图中默认求和。
 - 18 种视图共用七套主题。内置主题有 `sky`（晴空）、`ocean`（碧湖）、`forest`（林间）、`warm`（暖阳）、`miami-day`（迈阿密 · 白天）、`miami-night`（迈阿密 · 黑夜）、`pets`（猫狗小窝）。未配置时使用碧湖。顶栏、节点关系图、统计图、排期图和并排对照视图都按所属数据集解析主题。通过“主题”选择或导入一次即可应用到该数据集的全部视图，保留单独指定的对象颜色。
@@ -159,7 +161,7 @@ JSON 使用双引号，禁止重复键。序列化时 `<`、`>`、`&` 分别转�
 | `cards[记录ID]` | 有限数值 `x`、`y`，样式名数组 `classes`，形状 `shape` 为 `round-rect`、`rect`、`diamond`、`parallelogram` 或 `circle` |
 | `lines[关系ID]` | `kind` 为 `bezier`、`orthogonal` 或 `straight`。可选 `start`、`end` 均由两个 0 至 1 的局部坐标组成。固定时写 `fixedStart: true` 或 `fixedEnd: true` 并提供对应坐标，自动端点省略固定标记 |
 | `layout.mode` | `free` 表示自由布局，也是省略时的默认值。`grid` 表示网格布局，`network` 表示力导向布局，`hierarchy` 表示按直属关系分层。重新打开时沿用保存的位置 |
-| `layout.zoom`、`layout.defaultDirection` | 可选缩放值大于 0 且不超过 4。默认方向可选 `directed` 或 `undirected` |
+| `layout.zoom`、`layout.defaultDirection` | 可选缩放值大于 0 且不超过 4。节点图首次打开时以保存值为上限，必要时缩小并居中以避开工具栏。自动适屏不改写保存值，手动缩放后保存新比例。默认方向可选 `directed` 或 `undirected` |
 
 切换视图时，手动位置保留在节点关系图中。统计图的像素位置、聚合图形、生成路径和撤销栈无需写入文件。关系反向时，固定端口随对应端点交换。
 
