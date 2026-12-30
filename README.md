@@ -20,7 +20,7 @@ Restart your agent after installation and try this prompt.
 
 > Use MindMap to draw a mind map for a weekend trip. Give it three branches for transportation, lodging, and activities. Open it so I can edit it.
 
-The installation examples below use the published `1.0.2` archive. The source checkout can differ from npm. For local builds, check `package.json` for the CLI version and `app/src/model.ts` for the editor version.
+The offline installation example uses the `1.0.4` archive. For local builds, check `package.json` for the CLI version and `app/src/model.ts` for the editor version.
 
 **Upgrading from a preview.** Keep `@latest` in the command so npx fetches the stable release instead of reusing a cached preview. The first download happens before the installer starts. The command sets a ten-second timeout per request and disables retries. Increase the timeout on slower networks. If you cannot reach npm or your mirror is behind, copy a trusted package to the target computer for offline installation.
 
@@ -29,7 +29,7 @@ The installation examples below use the published `1.0.2` archive. The source ch
 **Offline installation.** Put the trusted archive in its own directory. Open a terminal in that directory and run the following command.
 
 ```sh
-npx --offline --yes ./magic_mindmap-cli-1.0.2.tgz init
+npx --offline --yes ./magic_mindmap-cli-1.0.4.tgz init
 ```
 
 If you built the archive with `npm run pack:public`, use the actual filename printed by the build under `./dist/public/`. For a downloaded package, match the filename to your version. Some npm versions resolve relative paths from the nearest project root. If PowerShell blocks scripts, use `npx.cmd` and `mindmap-cli.cmd`.
@@ -99,6 +99,8 @@ To keep the original filename, replace the output path with `--in-place`, as in 
 Use **Theme** to change every view of the current dataset, including comparisons and views added later. Other datasets keep their own themes. Run `mindmap-cli theme install ./manifest.json` to make a new theme available to new diagrams. Use `mindmap-cli doctor` to check local versions and file integrity, or `mindmap-cli repair` to install or repair the current runtime.
 
 ### Editor
+
+**Resize nodes.** Hover over a node and drag a side or corner to set its size. Text wraps and scrolls inside the card. Right-click to lock or unlock resizing. Under **Lock aspect ratio**, choose free resizing, one of five proportions (4:3, 16:9, 1:1, 3:4, 9:16), or automatic sizing. The dimensions apply to the current view. All five shapes use their bounding rectangle. If an older diagram lacks the controls, run `mindmap-cli upgrade "old.html" "new.html"` and open the new copy.
 
 **Theme colors.** Mind maps use theme colors by branch. To keep custom groups, ask your agent to assign `themeSlots`. Nodes with manually assigned colors keep those colors when you change themes. Right-click a node to restore its theme color, or choose **Theme → Restore theme colors** to reset the current view. You can undo the reset.
 

@@ -41,7 +41,7 @@ export function arrangeNodeGraph(doc:DocumentModel,view:ChartView,mode:string) {
     const point=network?.points.get(node.id);
     const x=point?point.x*3.8:tree?tree.depth.get(node.id)!*370:(i%columns)*328;
     const y=point?point.y*3.8:tree?tree.slots.get(node.id)!*210:Math.floor(i/columns)*220;
-    layout.cards[node.id]={x,y,shape:node.shape,classes:node.classes};
+    layout.cards[node.id]={...layout.cards[node.id],x,y,shape:node.shape,classes:node.classes};
   }
   layout.mode=mode as keyof typeof graphLayouts;
   delete layout.zoom;

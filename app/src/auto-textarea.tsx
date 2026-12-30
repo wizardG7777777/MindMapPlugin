@@ -29,6 +29,19 @@ export function AutoTextarea({ expanded, ...props }: React.TextareaHTMLAttribute
     return () => { painter.current?.dispose(); painter.current = null; };
   }, []);
   useLayoutEffect(() => { painter.current?.update(); });
+  // Native caret scrolling happens before the controlled textarea grows.
+  // Reveal the new line in the card only, leaving the canvas where it was.
+  useLayoutEffect(() => {
+    const mark = caret.current!, input = ref.current!;
+    const region = input.closest<HTMLElement>('.node-body, .node-heading');
+    if (!region || mark.hidden || region.scrollHeight <= region.clientHeight) return;
+    const box = region.getBoundingClientRect(), line = mark.getBoundingClientRect();
+    const scale = box.height / parseFloat(getComputedStyle(region).height);
+    if (!(scale > 0)) return;
+    const margin = Math.min(4 * scale, Math.max(0, (box.height - line.height) / 2));
+    if (line.bottom > box.bottom - margin) region.scrollTop += Math.ceil((line.bottom - box.bottom + margin) / scale);
+    else if (line.top < box.top + margin) region.scrollTop -= Math.ceil((box.top + margin - line.top) / scale);
+  }, [props.value]);
   return <span className="text-input"><textarea {...props} ref={ref} rows={1} />
     <span ref={caret} className="text-caret" aria-hidden="true" hidden /></span>;
 }

@@ -32,6 +32,8 @@ jobs:
         run: node app/test/browser/graph-viewport.mjs
       - name: Verify Agent node themes and restoring fixed colors
         run: node app/test/browser/node-themes.mjs
+      - name: Verify node sizing, ratios and locks
+        run: node app/test/browser/node-resize.mjs
       - name: Verify offline editing after npm upgrade and uninstall
         run: npm run test:lifecycle
       - run: npm run pack:local

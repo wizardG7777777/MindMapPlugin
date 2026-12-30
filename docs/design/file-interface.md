@@ -4,7 +4,7 @@ HTML 是唯一持久化的图表数据源。用户仍能双击文件，开发者
 
 ## 快速使用
 
-CLI 要求 Node.js 22.18.0 或更新版本，源码构建要求 22.20.0 或更新版本。安装后使用 `mindmap-cli`，Windows 也可用 `mindmap-cli.cmd`。在存放安装包的独立目录运行 `npx --offline --yes ./magic_mindmap-cli-1.0.3.tgz init`，默认自动注册到共享目录和检测到的用户级目录。追加 `--select` 手动选择，或用 `--skills-dir <目录>` 指定技能父目录。用 `--skip-skills` 可跳过技能。
+CLI 要求 Node.js 22.18.0 或更新版本，源码构建要求 22.20.0 或更新版本。安装后使用 `mindmap-cli`，Windows 也可用 `mindmap-cli.cmd`。在存放安装包的独立目录运行 `npx --offline --yes ./magic_mindmap-cli-1.0.4.tgz init`，默认自动注册到共享目录和检测到的用户级目录。追加 `--select` 手动选择，或用 `--skills-dir <目录>` 指定技能父目录。用 `--skip-skills` 可跳过技能。
 
 独立包在包含 `mindmap.mjs` 的目录把下面的 `mindmap-cli` 换为 `node mindmap.mjs`。源码仓库先执行 `npm --prefix app ci`、`npm run build`，再用 `npm run --silent mindmap --` 代替 `mindmap-cli`。
 
@@ -125,6 +125,16 @@ $request | ConvertTo-Json -Depth 10 -Compress | mindmap-cli update "项目管理
 ```
 
 示例中的 `right` 有用户指定的蓝色，优先于第 2 号主题色。普通新图省略 `colors`。编辑旧图时不要猜测十六进制颜色的来源。恢复单个节点可移除对应的 `colors` 键，恢复整张视图可移除该视图的 `colors`，保留 `themeSlots` 和其他视图。界面提供「修改颜色 → 恢复默认颜色」和「主题 → 恢复主题配色」。
+
+### 节点大小
+
+从 1.0.4 开始，节点图在 `views[i].layout.cards[id].size` 保存用户拖动过的宽高。修改文字或坐标时保留该字段。以下 JSON Patch 为已有的 `root` 卡片设置 320 × 180 的外框并锁定 16:9 比例，用户仍可拖动调整大小。
+
+```json
+{"op":"add","path":"/views/0/layout/cards/root/size","value":{"width":320,"height":180,"ratio":"16:9"}}
+```
+
+宽度取 128–4096，高度取 80–4096，均为未缩放的图坐标。可选比例为 `4:3`、`16:9`、`1:1`、`3:4` 或 `9:16`，必须与宽高一致。需要防止拖动改变大小时，给 `size` 增加 `"locked": true`。移除 `locked` 可继续拖动，移除 `ratio` 恢复自由拖拽，移除整个 `size` 恢复自动适应内容。
 
 ## 浏览器与 Agent
 

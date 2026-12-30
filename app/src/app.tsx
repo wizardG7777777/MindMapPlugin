@@ -15,6 +15,8 @@ import { openHTML, downloadHTML, prepareCopy } from './browser-files.ts';
 import { bindCanvasPan, type View } from './canvas-pan.ts';
 import { bindNodeMarquee, isSelectionToggle, toggleSelection } from './node-marquee.ts';
 import { bindNodeDrag, type ScreenPoint } from './node-drag.ts';
+import { fitNodeRatio, fixedSize, type NodeFrame } from './node-size.ts';
+import { useNodeResize } from './node-resize.tsx';
 import { freeGroupDelta, nearestFreePosition, positionAtCenter, screenToGraph, type Bounds, type Position, type Size } from './node-position.ts';
 import { HoldProgress, type HoldProgressState } from './hold-progress.tsx';
 import { AutoTextarea } from './auto-textarea.tsx';
@@ -87,9 +89,12 @@ type MenuRequest = { target: ContextTarget; graph: Graph; x: number; y: number; 
 type DeletedUI = { draft?: Draft; expanded: boolean; footprint?: Size; offset?: Position };
 type CreationPlacement = { center: Position } | { leftMiddle: Position; sourceId: string };
 const NEW_NODE_GAP_RATIO = 0.05;
+// Geometry previews change on every pointer move. Reuse unchanged Markdown.
+const NodePreview = React.memo(Preview);
 type Undo = ({ kind: 'text'; id: string; field: Field; previous: string } | { kind: 'view'; previous: View }
   | { kind: 'navigate'; previous: View; query: SearchQuery | null; previousHit: string | null; float?: { id: string; offset: Position } }
   | { kind: 'move'; id: string; previous: Position } | { kind: 'float'; id: string; previous: Position }
+  | { kind: 'size'; id: string; previous: NodeFrame }
   | { kind: 'shape'; id: string; previous: Shape } | { kind: 'create'; id: string; previousView?: View }
   | { kind: 'delete'; removed: DeletedNodes; ui: Map<string, DeletedUI>; members: string[] }
   | { kind: 'copy'; copies: Set<string>; previousSelection?: Set<string> }
@@ -107,6 +112,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const menuRef = React.useRef<MenuRequest | null>(null), menuSerial = React.useRef(0);
   const closeMenu = () => { menuRef.current = null; setMenu(null); };
   const suspendedDrafts = React.useRef(new Map<string, Draft>());
+  const editingPreview = React.useRef<Draft | null>(null);
   const composing = React.useRef(false);
   const [query, setQuery] = useState<SearchQuery | null>(null);
   const [located, setLocated] = useState<string | null>(null);
@@ -185,10 +191,27 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const snapshotZoom = (model: Graph) => state.current.book && fittedScale.current === viewRef.current.scale
     ? model.zoom : viewRef.current.scale;
   const render = () => redraw(n => n + 1);
+  const changeSize = (node: GraphNode, next: NodeFrame) => {
+    const s = state.current;
+    if (s.busy || s.reading || !s.graph?.nodes.includes(node)) return;
+    const previous = { x: node.x, y: node.y, size: node.size };
+    const undo: Undo = { kind: 'size', id: node.id, previous, ports: portLayout.current.snapshot() };
+    node.x = next.x; node.y = next.y;
+    if (next.size) node.size = next.size;
+    else delete node.size;
+    s.history.push(undo); pendingLayoutUndo.current = undo; layoutAnchor.current = node.id;
+    render();
+  };
+  const resize = useNodeResize({
+    enabled: () => !state.current.busy && !state.current.reading && !composing.current &&
+      !connectionRef.current && !dragRef.current?.dragging() &&
+      !canvasRef.current?.matches('[data-pan-ready], [data-panning], [data-reconnecting], [data-marquee]'),
+    measure: id => baseSizes.current.get(id), commit: changeSize,
+  });
   const warn = (message: string) => setWarnings(existing => [...existing.filter(m => m !== message), message]);
   const zoomAt = (scale: number, anchor: Position, kind: 'wheel' | 'slider') => {
     const s = state.current;
-    if (!s.graph || s.busy || dragRef.current?.dragging() || canvasRef.current?.matches('[data-panning], [data-reconnecting], [data-marquee]')) return;
+    if (!s.graph || s.busy || resize.active() || dragRef.current?.dragging() || canvasRef.current?.matches('[data-panning], [data-reconnecting], [data-marquee]')) return;
     const previous = viewRef.current;
     const next = Math.min(MAX_ZOOM, Math.max(minimumZoom.current, scale));
     if (previous.scale === next) return;
@@ -208,6 +231,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     edgeDraft.current = null;
     labelLayout.current.clear();
     closeMenu(); suspendedDrafts.current.clear(); composing.current = false;
+    resize.cancel();
     dragRef.current?.cancel();
     panRef.current?.reset();
     state.current.draft = null; state.current.focus = null; state.current.history = []; state.current.frames.clear();
@@ -263,7 +287,8 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   };
   useLayoutEffect(() => {
     const model = state.current.graph, canvas = canvasRef.current;
-    if (!model || !canvas) return;
+    // Drag previews have their own bounds. Settle collisions and ports just once on release.
+    if (!model || !canvas || resize.active()) return;
     const measured = measureNodeSizes(canvas);
     if (measured.size !== model.nodes.length) return;
     const changedSizes = !sameSizes(sizesRef.current, measured);
@@ -301,13 +326,14 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       }
       pendingCopyPlacement.current = null;
     }
-    const changes = resolveMeasuredLayout(model.nodes, layoutSizes, layoutAnchor.current ?? state.current.focus);
+    const typing = pendingLayoutUndo.current?.kind === 'text' && !changedSizes;
+    const changes = typing ? [] : resolveMeasuredLayout(model.nodes, layoutSizes, layoutAnchor.current ?? state.current.focus);
     for (const change of changes) Object.assign(model.nodes.find(n => n.id === change.id)!, change.after);
     const undo = pendingLayoutUndo.current;
     if (undo && changes.length) undo.relocations = mergeRelocations(undo.relocations ?? [], changes);
     pendingLayoutUndo.current = null; layoutAnchor.current = null;
     baseSizes.current = layoutSizes;
-    const portsChanged = portLayout.current.sync(model, connectionGeometry(model, layoutSizes), !!dragOrigin.current || !!groupDrag.current);
+    const portsChanged = !typing && portLayout.current.sync(model, connectionGeometry(model, layoutSizes), !!dragOrigin.current || !!groupDrag.current);
     if (changedSizes || changes.length || portsChanged) render();
     const s=state.current, last=s.history.at(-1);
     if (s.book && last && !s.frames.has(last) &&
@@ -368,7 +394,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     const canvas = canvasRef.current;
     if (!canvas || !graph) return;
     const observer = new ResizeObserver(() => {
-      if (state.current.alive && state.current.graph === graph && !sameSizes(sizesRef.current, measureNodeSizes(canvas))) {
+      if (state.current.alive && state.current.graph === graph && !resize.active() && !sameSizes(sizesRef.current, measureNodeSizes(canvas))) {
         // Image/font sizing is delivered before paint; settle positions and edges in that frame.
         flushSync(() => render());
       }
@@ -449,7 +475,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   }, []);
   useEffect(() => {
     const binding = bindNodeMarquee(canvasRef.current!, {
-      enabled: () => !state.current.reading && !!state.current.graph && !state.current.busy && !dragRef.current?.dragging(),
+      enabled: () => !state.current.reading && !!state.current.graph && !state.current.busy && !resize.active() && !dragRef.current?.dragging(),
       begin: () => {
         // Marquee pointerdown prevents native blur, even for an ordinary blank click.
         const active = document.activeElement;
@@ -464,7 +490,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   }, []);
   useEffect(() => {
     const pan = bindCanvasPan(canvasRef.current!, {
-      enabled: () => state.current.alive && !!state.current.graph && !state.current.busy && !menuRef.current && !canvasRef.current?.matches('[data-reconnecting], [data-marquee]') && !dragRef.current?.dragging(),
+      enabled: () => state.current.alive && !!state.current.graph && !state.current.busy && !menuRef.current && !canvasRef.current?.matches('[data-reconnecting], [data-marquee]') && !resize.active() && !dragRef.current?.dragging(),
       readView: () => viewRef.current,
       renderView: updateView,
       recordPan: previous => state.current.history.push({ kind: 'view', previous }),
@@ -474,7 +500,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   }, []);
   useEffect(() => {
     const drag = bindNodeDrag(canvasRef.current!, {
-      enabled: () => !state.current.reading && state.current.alive && !!state.current.graph && !state.current.busy && !menuRef.current && !canvasRef.current?.matches('[data-reconnecting], [data-marquee]') && !connectionRef.current,
+      enabled: () => !state.current.reading && state.current.alive && !!state.current.graph && !state.current.busy && !menuRef.current && !canvasRef.current?.matches('[data-reconnecting], [data-marquee]') && !resize.active() && !connectionRef.current,
       hold: point => setHold(point ? { point, startedAt: performance.now() } : null),
       begin: (id, point) => beginNodeDrag(id, point),
       move: point => moveNode(point),
@@ -548,7 +574,15 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const finish = () => {
     finishEdgeEditing();
     const s = state.current;
-    if (s.focus && s.draft) finalizeDraft(s.focus, s.draft);
+    if (s.focus && s.draft) {
+      const id = s.focus;
+      finalizeDraft(id, s.draft);
+      // The automatic footprint can change when the draft becomes a preview.
+      const last = s.history.at(-1);
+      if (last?.kind === 'text' && last.id === id) {
+        pendingLayoutUndo.current = last; layoutAnchor.current = id;
+      }
+    }
     s.draft = null; s.focus = null; setFocus(null); render();
   };
   const select = (node: GraphNode) => {
@@ -557,6 +591,8 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     if (state.current.focus === node.id) return;
     finish(); state.current.focus = node.id;
     state.current.draft = suspendedDrafts.current.get(node.id) ?? { title: node.title, card: node.card, notes: node.notes };
+    // Keep the hidden sizing content stable while the editable text wraps and scrolls.
+    editingPreview.current = { ...state.current.draft };
     suspendedDrafts.current.delete(node.id); setFocus(node.id);
   };
   const bounds = () => {
@@ -841,7 +877,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     const target = contextTarget(element);
     if (!model || !target || (target.kind !== 'canvas' && !objectExists(model, target))) { closeMenu(); return; }
     event.preventDefault(); event.stopPropagation();
-    if (state.current.busy || dragRef.current?.dragging() || canvasRef.current?.matches('[data-panning], [data-reconnecting], [data-marquee]')) return;
+    if (state.current.busy || resize.active() || dragRef.current?.dragging() || canvasRef.current?.matches('[data-panning], [data-reconnecting], [data-marquee]')) return;
     dragRef.current?.cancel(); updateConnection(null);
     const canvas = event.currentTarget.getBoundingClientRect();
     const creationCenter = screenToGraph({ x: event.clientX, y: event.clientY }, { x: canvas.left, y: canvas.top }, viewRef.current);
@@ -885,6 +921,21 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     if (action.kind === 'delete') { removeTarget(target); return; }
     if (target.kind === 'node') {
       const node = model.nodes.find(n => n.id === target.id)!;
+      if (action.kind === 'size-lock' || action.kind === 'size-auto' || action.kind === 'ratio') {
+        const measured = baseSizes.current.get(node.id);
+        if (!measured) return;
+        const origin = { x: node.x, y: node.y };
+        const size = node.size ?? fixedSize(measured);
+        if (action.kind === 'size-lock') {
+          const { locked, ...unlocked } = size;
+          changeSize(node, { ...origin, size: locked ? unlocked : { ...size, locked: true } });
+        } else if (!size.locked && !expandedRef.current.has(node.id)) {
+          if (action.kind === 'size-auto') changeSize(node, origin);
+          else if (action.kind === 'ratio' && action.value !== size.ratio)
+            changeSize(node, action.value ? fitNodeRatio(node, size, action.value) : { ...origin, size: fixedSize(size) });
+        }
+        return;
+      }
       if(s.book&&action.kind==='connect'){
         const size=sizesRef.current.get(node.id);
         if(!size)return;
@@ -999,7 +1050,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     if (!s.alive || !s.book || s.busy) return false;
     if (!s.graph || s.reading) return true;
     try {
-      dragRef.current?.finish(); panRef.current?.finish(); marqueeRef.current?.cancel();
+      resize.finish(); dragRef.current?.finish(); panRef.current?.finish(); marqueeRef.current?.cancel();
       const snapshot=captureGraph();
       let manual=false;
       const edits=s.history.flatMap(step=>{
@@ -1073,6 +1124,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     if (state.current.busy || (!state.current.graph && !state.current.book)) return;
     if(state.current.bindingIssue && !copy && !(await retryBinding()))return;
     closeMenu(); updateConnection(null);
+    resize.finish();
     dragRef.current?.finish();
     panRef.current?.finish(); marqueeRef.current?.cancel();
     const session = copy ? null : state.current.session;
@@ -1129,6 +1181,9 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.isComposing||event.defaultPrevented) return;
+      if (resize.active() && !((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's')) {
+        event.preventDefault(); return;
+      }
       if (state.current.graph&&!state.current.busy&&(event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='f') {
         event.preventDefault();openSearch();return;
       }
@@ -1285,6 +1340,14 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
             if (edit.previousView) updateView(edit.previousView);
             restoreRelocations(s.graph!.nodes, edit.relocations ?? []); render(); break;
           }
+          if (edit.kind === 'size') {
+            node.x = edit.previous.x; node.y = edit.previous.y;
+            if (edit.previous.size) node.size = edit.previous.size;
+            else delete node.size;
+            layoutAnchor.current = node.id;
+            if (edit.ports) portLayout.current.restore(edit.ports);
+            restoreRelocations(s.graph.nodes, edit.relocations ?? []); render(); break;
+          }
           if (edit.kind === 'shape') {
             node.shape = edit.previous; layoutAnchor.current = node.id;
             restoreRelocations(s.graph!.nodes, edit.relocations ?? []); render(); break;
@@ -1325,7 +1388,10 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     };
     window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey);
   });
-  const nodeById = new Map(graph?.nodes.map(n => [n.id, n]));
+  const previewFrame = resize.preview;
+  const visibleNodes = previewFrame ? graph?.nodes.map(n => n.id === previewFrame.id ? { ...n, ...previewFrame } : n) : graph?.nodes;
+  const nodeById = new Map(visibleNodes?.map(n => [n.id, n]));
+  const displaySize = (id: string) => previewFrame?.id === id ? previewFrame.size : baseSizes.current.get(id);
   const curves = graph && bezierLayout(graph);
   const selectedLine = graph ? findEdge(graph, selectedEdgeId)?.edge.kind : undefined;
   const directionOptions = (id: string | null): DirectionOptions | undefined => {
@@ -1425,8 +1491,8 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
     location.protocol === 'file:' && window.showOpenFilePicker ? () => void open(true) : undefined;
   const locked=!!issue && issue.reason!=='offline';
   const menuTarget = menu?.target;
-  const labelObstacles = graph?.nodes.flatMap(node => {
-    const size = baseSizes.current.get(node.id); return size ? [{ x: node.x, y: node.y, ...size }] : [];
+  const labelObstacles = visibleNodes?.flatMap(node => {
+    const size = displaySize(node.id); return size ? [{ x: node.x, y: node.y, ...size }] : [];
   }) ?? [];
   const menuNode = menuTarget?.kind === 'node' ? graph?.nodes.find(n => n.id === menuTarget.id) : undefined;
   const menuEdge = menuTarget?.kind === 'edge' && graph ? findEdge(graph, menuTarget.id)?.edge : undefined;
@@ -1496,7 +1562,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
       nodeGraph={book?{hidden:!!activeView(book.current).exclude?.length}:undefined}
       color={book&&menuNode?colors?.[menuNode.id]??null:undefined}
       direction={menuEdge && directionOptions(menuEdge.id)}
-      shape={menuNode?.shape} line={menuEdge?.kind} expanded={!!menuNode && expanded.has(menuNode.id)}
+      shape={menuNode?.shape} size={menuNode?.size} line={menuEdge?.kind} expanded={!!menuNode && expanded.has(menuNode.id)}
       canCopy={!!menuNode && !composing.current && !!copyContent(menuNode, state.current.focus === menuNode.id ? state.current.draft : suspendedDrafts.current.get(menuNode.id))}
       onAction={action => performContextAction(menu, action)} onClose={closeMenu} />}
     {hold && <HoldProgress key={hold.startedAt} {...hold} />}
@@ -1515,11 +1581,11 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
             <path d="M0,0 L8,4 L0,8" fill={edgeInk(color)} />
           </marker>)}
         </defs>
-          {graph?.nodes.flatMap(owner => owner.edges.map(e => {
+          {graph && visibleNodes?.flatMap(owner => owner.edges.map(e => {
             const preview = endpointPreview?.edgeId === e.id ? endpointPreview : null;
             const n = preview?.side === 'start' ? nodeById.get(preview.nodeId) ?? owner : owner;
             const target = nodeById.get(preview?.side === 'end' ? preview.nodeId : e.target); if (!target) return null;
-            const sourceSize = baseSizes.current.get(n.id), targetSize = baseSizes.current.get(target.id);
+            const sourceSize = displaySize(n.id), targetSize = displaySize(target.id);
             if (!sourceSize || !targetSize) return null;
             const ports = portLayout.current.get(e.id), startPort = ports?.start ?? e.start, endPort = ports?.end ?? e.end;
             const sp = preview?.side === 'start' ? preview.point : e.fixedStart && startPort ?
@@ -1546,7 +1612,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
           }))}
           <g ref={setLabelLayer} className="edge-label-layer" />
         </svg>
-        {graph?.nodes.map((node,nodeIndex) => {
+        {visibleNodes?.map((node,nodeIndex) => {
           const isExpanded = expanded.has(node.id), editing = focus === node.id;
           const connectionStart = connection?.start?.nodeId === node.id;
           const draft = editing ? state.current.draft : null;
@@ -1561,9 +1627,11 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
                 const pasted = truncate(event.clipboardData.getData('text/plain'), LIMITS[field] - length(before + after));
                 edit(node.id, field, before + pasted + after);
                 requestAnimationFrame(() => input.setSelectionRange(before.length + pasted.length, before.length + pasted.length));
-              }} /> : <Preview images={book?.current.images} source={node[field]} hideImages={field === 'title' && !isExpanded} base={state.current.base} />}
+              }} /> : <NodePreview images={book?.current.images} source={node[field]} hideImages={field === 'title' && !isExpanded} base={state.current.base} />}
           </div>;
           const shaped = !isExpanded && ['diamond', 'parallelogram', 'circle'].includes(node.shape);
+          const size = !isExpanded ? node.size : undefined;
+          const sizing = editing && editingPreview.current ? editingPreview.current : node;
           const footprint = expandedFootprints.current.get(node.id);
           const customColor = colors && Object.hasOwn(colors,node.id) ? colors[node.id] : undefined;
           const slot = !customColor && slots && Object.hasOwn(slots,node.id) ? slots[node.id] : undefined;
@@ -1572,9 +1640,13 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
               data-shape={node.shape} style={{ left: node.x, top: node.y, ...footprint }} />}
             <article data-node-id={node.id} data-selected={selection.has(node.id) ? '' : undefined} data-shape={node.shape} data-located={currentHit?.id === node.id ? '' : undefined} data-source-x={node.x} data-source-y={node.y}
             data-custom-color={customColor} data-theme-slot={slot}
+            data-sized={size ? '' : undefined} data-size-locked={size?.locked} data-ratio={size?.ratio}
+            data-compact={size && !shaped && size.height < 112 ? '' : undefined}
+            data-resizing={previewFrame?.id === node.id ? '' : undefined}
             data-connection-start={connectionStart ? '' : undefined} className={`node ${shaped ? 'shaped' : ''} ${editing ? 'focused' : ''} ${isExpanded ? 'expanded' : ''}`}
             aria-label={`节点 ${node.id}${connectionStart ? (connection?.direction === 'undirected' ? '，已选为连线端点' : '，已选为连线起点') : ''}`} style={{ left: position.x, top: position.y,
-              ...(shaped ? shapeLayoutStyle(node.shape) : {}),
+              ...(shaped ? shapeLayoutStyle(node.shape, size) : {}),
+              ...(size ? { width: size.width, height: size.height, minWidth: 0, maxWidth: 'none', aspectRatio: 'auto' } : {}),
               ...(customColor ? {'--node-color':customColor} :
                 slot !== undefined ? {'--node-theme-color':graphTheme?.colors[slot]} : {}),
               ...(reader ? { ...reader, '--reader-height': `${reader.maxHeight}px`,
@@ -1589,11 +1661,11 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
                   updateSelection(toggleSelection(selectionRef.current,node.id),true);
               } else if (!selectionRef.current.has(node.id)) select(node);
             }}>
-            <div className="node-sizing" aria-hidden="true">
-              {(['title', 'card', ...(isExpanded && node.notes ? ['notes'] : [])] as Field[]).map(field => <div key={field} className={`field ${field}`}>
-                <Preview images={book?.current.images} source={node[field]} hideImages={field === 'title' && !isExpanded} base={state.current.base} />
+            {!size && !isExpanded && <div className="node-sizing" aria-hidden="true">
+              {(['title', 'card'] as const).map(field => <div key={field} className={`field ${field}`}>
+                <NodePreview images={book?.current.images} source={sizing[field]} hideImages={field === 'title'} base={state.current.base} />
               </div>)}
-            </div>
+            </div>}
             {shaped && <NodeOutline shape={node.shape} />}
             {pets&&<PetFrame index={nodeIndex}/>}
             <div className="node-content">
@@ -1611,6 +1683,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
               {isExpanded && (node.notes || editing) ? fieldView('notes') : null}
             </div>
             </div>
+            {!isExpanded && !reading && !size?.locked && !connection && !state.current.busy && resize.controls(node, view.scale)}
           </article></React.Fragment>;
         })}
       </div>

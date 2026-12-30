@@ -20,7 +20,7 @@ npx --yes --fetch-retries=0 --fetch-timeout=10000 @magic_mindmap/cli@latest init
 
 > 用 MindMap 画一张周末旅行计划的思维导图，分为交通、住宿和活动三个分支，画好后打开给我编辑。
 
-下方离线示例使用已发布的 `1.0.2` 安装包。仓库源码和 npm 版本可能不同。构建本地包时，CLI 版本见 `package.json`，编辑器版本见 `app/src/model.ts`。
+下方离线示例使用 `1.0.4` 安装包。构建本地包时，CLI 版本见 `package.json`，编辑器版本见 `app/src/model.ts`。
 
 从测试版升级时请保留 `@latest`，避免 npx 复用旧版。首次下载发生在安装器启动前，命令将单次网络请求的超时设为 10 秒，并关闭重试。慢速网络可增大超时值。禁止联网或镜像尚未同步时，可以将可信的安装包复制到目标机器离线安装。
 
@@ -29,7 +29,7 @@ npx --yes --fetch-retries=0 --fetch-timeout=10000 @magic_mindmap/cli@latest init
 如果已下载可信的安装包，将它放在独立目录，进入该目录后离线安装。
 
 ```sh
-npx --offline --yes ./magic_mindmap-cli-1.0.2.tgz init
+npx --offline --yes ./magic_mindmap-cli-1.0.4.tgz init
 ```
 
 使用 `npm run pack:public` 生成的本地包时，请填写构建输出中 `./dist/public/` 下的实际文件名。使用下载的安装包时，请按所下载的版本调整文件名。部分 npm 版本从最近的项目根目录解析相对路径。PowerShell 限制脚本时可使用 `npx.cmd` 和 `mindmap-cli.cmd`。
@@ -101,6 +101,8 @@ mindmap-cli upgrade "原图.html" "新版.html"
 点顶部“主题”可统一当前数据集的全部视图，包括对照图和后续新增的视图。其他数据集独立保存各自的主题。用 `mindmap-cli theme install ./manifest.json` 安装后，新建图可以直接选择。查看本机的版本和完整性可用 `mindmap-cli doctor`，部署或修复当前版本可用 `mindmap-cli repair`。
 
 ### 编辑器
+
+**节点大小**　悬停在节点上，拖动边或角即可固定宽高。右键选择「锁定大小」或「解锁大小」。在「锁定比例」中可选择自由拖拽、4:3、16:9、1:1、3:4、9:16 或自动适应内容。五种形状均按外接矩形计算，尺寸保存在当前视图。旧图没有调节柄时，运行 `mindmap-cli upgrade "原图.html" "新版.html"` 后打开新版副本。
 
 **主题配色**　思维导图默认按分支使用主题色。要保持自定义分组，可以让 Agent 用 `themeSlots` 指定分组。手动指定颜色的节点在切换主题时保留固定色。右键可恢复单个节点，使用顶栏「主题 → 恢复主题配色」可一次恢复当前视图，支持撤销。
 

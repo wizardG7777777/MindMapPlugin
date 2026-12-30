@@ -160,11 +160,16 @@ JSON 使用双引号，禁止重复键。序列化时 `<`、`>`、`&` 分别转�
 | 位置 | 允许值 |
 |---|---|
 | `cards[记录ID]` | 有限数值 `x`、`y`，样式名数组 `classes`，形状 `shape` 为 `round-rect`、`rect`、`diamond`、`parallelogram` 或 `circle` |
+| `cards[记录ID].size` | 仅节点关系图可选。宽 `width` 取 128–4096，高 `height` 取 80–4096，使用未缩放的图坐标，支持小数。可选 `ratio` 为 `4:3`、`16:9`、`1:1`、`3:4`、`9:16`，宽高必须与之相符。可选 `locked: true` 禁止手动缩放。省略整个 `size` 时自动适应内容 |
 | `lines[关系ID]` | `kind` 为 `bezier`、`orthogonal` 或 `straight`。可选 `start`、`end` 均由两个 0 至 1 的局部坐标组成。固定时写 `fixedStart: true` 或 `fixedEnd: true` 并提供对应坐标，自动端点省略固定标记 |
 | `layout.mode` | `free` 表示自由布局，也是省略时的默认值。`grid` 表示网格布局，`network` 表示力导向布局，`hierarchy` 表示按直属关系分层。重新打开时沿用保存的位置 |
 | `layout.zoom`、`layout.defaultDirection` | 可选缩放值大于 0 且不超过 4。节点图首次打开时以保存值为上限，必要时缩小并居中以避开工具栏。自动适屏不改写保存值，手动缩放后保存新比例。默认方向可选 `directed` 或 `undirected` |
 
 切换视图时，手动位置保留在节点关系图中。统计图的像素位置、聚合图形、生成路径和撤销栈无需写入文件。关系反向时，固定端口随对应端点交换。
+
+五种形状的尺寸均指收起后的外接矩形。展开阅读沿用临时浮窗。重新排版、隐藏和切换主题保留手动宽高，复制节点继承宽高、比例和锁定状态。
+
+旧版 `mindmap/3` 运行包严格检查卡片键。为保持旧文件可读，写回绑定旧运行包的文件时，编码器将手动尺寸放在视图的 `nodeSizes` 字典中。新版解析后统一还原为卡片的 `size`，CLI 调用方只操作 `size`。经典 `mindmap/1` 和 `mindmap/2` 使用节点的 `data-width`、`data-height`、可选 `data-ratio` 和 `data-size-locked="true"`。旧编辑器不会显示和维护手动尺寸，需要用新版编辑器或升级副本。
 
 ## 读写接口与旧图迁移
 

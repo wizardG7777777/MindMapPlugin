@@ -37,6 +37,8 @@ mindmap-cli open "示例.html"
 
 保持终端运行，在浏览器中编辑并保存。需要跨电脑分享时，可从「文件」菜单导出独立 HTML。重启 Agent 后也可以让它使用 `mindmap-open` 创建并打开一张新的图。
 
+悬停在节点上，拖动边或角即可固定宽高。右键「锁定大小」防止误拖，「解锁大小」恢复调整。右键「锁定比例」可选自由拖拽、4:3、16:9、1:1、3:4、9:16 或自动适应内容。长文在卡片内换行和滚动。旧图没有调节柄时，运行 `mindmap-cli upgrade "原图.html" "新版.html"` 后打开新版副本。
+
 ## 卸载
 
 先用 `mindmap-cli skills list` 查看已安装的技能。按需要用 `mindmap-cli skills remove --agent codex` 等命令移除对应副本，共享目录的更改会影响使用该副本的其他 Agent。最后执行 `npm uninstall -g {{PACKAGE}}`。已有文档和用户目录中的编辑器资源会保留。

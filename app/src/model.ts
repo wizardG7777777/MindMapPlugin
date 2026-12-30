@@ -1,15 +1,17 @@
 import { deleteObject } from './object-commands.ts';
+import { validNodeSize, type NodeSize } from './node-size.ts';
 import { parse, type DefaultTreeAdapterMap } from 'parse5';
 
 type Element = DefaultTreeAdapterMap['element'];
 type TreeNode = DefaultTreeAdapterMap['node'];
 export const LEGACY_FORMAT = 'mindmap/1';
 export const FORMAT = 'mindmap/2';
-export const RELEASE = '1.0.3';
+export const RELEASE = '1.0.4';
 export const EARLY_DOCUMENT_RELEASE = '1.0.0-alpha.49';
 export const LEGACY_GRAPH_VIEW_RELEASES = ['1.0.0-alpha.53','1.0.0-alpha.52','1.0.0-alpha.51','1.0.0-alpha.50',EARLY_DOCUMENT_RELEASE];
 export const LEGACY_PALETTE_RELEASES = ['1.0.0-alpha.64','1.0.0-alpha.63','1.0.0-alpha.62','1.0.0-alpha.61','1.0.0-alpha.60','1.0.0-alpha.59','1.0.0-alpha.58','1.0.0-alpha.57','1.0.0-alpha.56','1.0.0-alpha.55','1.0.0-alpha.54',...LEGACY_GRAPH_VIEW_RELEASES];
-export const DOCUMENT_RELEASES = [RELEASE,'1.0.2','1.0.1','1.0.0-alpha.77','1.0.0-alpha.76','1.0.0-alpha.75','1.0.0-alpha.71','1.0.0-alpha.70','1.0.0-alpha.69','1.0.0-alpha.68','1.0.0-alpha.67','1.0.0-alpha.66','1.0.0-alpha.65',...LEGACY_PALETTE_RELEASES];
+export const LEGACY_CARD_SIZE_RELEASES = ['1.0.3','1.0.2','1.0.1','1.0.0-alpha.77','1.0.0-alpha.76','1.0.0-alpha.75','1.0.0-alpha.71','1.0.0-alpha.70','1.0.0-alpha.69','1.0.0-alpha.68','1.0.0-alpha.67','1.0.0-alpha.66','1.0.0-alpha.65',...LEGACY_PALETTE_RELEASES];
+export const DOCUMENT_RELEASES = [RELEASE,...LEGACY_CARD_SIZE_RELEASES];
 export const LEGACY_RELEASE = '1.0.0-alpha.42';
 export function supportsEditor(format: string|undefined, resources: Graph['resources']) {
   const mixed='1.0.0-alpha.48.mixed.2';
@@ -31,7 +33,7 @@ export type Field = 'title' | 'card' | 'notes';
 export type Point = [number, number];
 export type Shape = 'round-rect' | 'rect' | 'diamond' | 'parallelogram' | 'circle';
 export interface Edge { direction?: Direction; id: string; target: string; label: string; kind: 'bezier' | 'orthogonal' | 'straight'; start?: Point; end?: Point; fixedStart?: true; fixedEnd?: true }
-export interface GraphNode { id: string; classes: string[]; shape: Shape; x: number; y: number; title: string; card: string; notes: string; edges: Edge[] }
+export interface GraphNode { id: string; classes: string[]; shape: Shape; x: number; y: number; size?: NodeSize; title: string; card: string; notes: string; edges: Edge[] }
 export interface Graph { format?: typeof FORMAT; defaultDirection?: Direction; assetBase?: string; zoom?: number; lang: string; title: string; classes: string[]; nodes: GraphNode[]; resources: { css: string[]; scripts: string[] } }
 export interface Diagnostic { object: string; field: string; message: string }
 export interface Parsed { graph: Graph | null; diagnostics: Diagnostic[] }
@@ -54,6 +56,24 @@ const text = (n: TreeNode): string => n.nodeName === '#text' ? (n as DefaultTree
 const all = (n: TreeNode): Element[] => elements(n).flatMap(e => [e, ...all(e)]);
 const validId = (id: string | undefined): id is string => Boolean(id && !/\s/.test(id));
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** Missing size means content-based layout. Distinguish malformed attributes for the source validator. */
+export function parseNodeSize(article: Element): NodeSize | undefined | null {
+  const width = attr(article, 'data-width'), height = attr(article, 'data-height');
+  const ratio = attr(article, 'data-ratio'), locked = attr(article, 'data-size-locked');
+  if (width === undefined && height === undefined && ratio === undefined && locked === undefined) return undefined;
+  if (locked !== undefined && locked !== 'true') return null;
+  const size = { width: Number(width), height: Number(height),
+    ...(ratio !== undefined && { ratio }), ...(locked !== undefined && { locked: true }) };
+  return validNodeSize(size) ? size : null;
+}
+
+function sizeAttributes(size?: NodeSize): string {
+  if (size === undefined) return '';
+  if (!validNodeSize(size)) throw new Error('节点尺寸或比例无效。');
+  return ` data-width="${size.width}" data-height="${size.height}"` +
+    (size.ratio ? ` data-ratio="${size.ratio}"` : '') + (size.locked ? ' data-size-locked="true"' : '');
+}
 
 /** A single parser shared by the browser and the read-only validator. No DOM execution. */
 export function parseGraph(source: string, repair = true): Parsed {
@@ -138,6 +158,9 @@ export function parseGraph(source: string, repair = true): Parsed {
       x = Math.cos(angle) * radius; y = Math.sin(angle) * radius;
     }
     const node: GraphNode = { id, title, card: card ?? '', notes: notes ?? '', x, y, shape, classes: classes(article).filter(c => !shapes.includes(c as Shape)), edges: [] };
+    const size = parseNodeSize(article);
+    if (size === null) warn(id, 'size', '节点尺寸或比例无效，使用自动尺寸。');
+    else if (size) node.size = size;
     for (const li of elements(fields[3][0])) {
       const anchors = elements(li);
       const a = anchors[0];
@@ -205,7 +228,7 @@ export function serializeGraph(graph: Graph): string {
       ].filter(Boolean).map(value => ' ' + value).join('');
       return `        <li><a id="${esc(e.id)}" href="#${esc(encodeURIComponent(e.target))}" class="${e.kind}"${attributes}>${esc(e.label)}</a></li>`;
     }).join('\n');
-    return `    <article id="${esc(n.id)}" class="${esc([...n.classes, n.shape].join(' '))}" data-x="${n.x}" data-y="${n.y}">\n      <h2 class="title">${esc(n.title)}</h2>\n      <div class="card">${esc(n.card)}</div>\n      <div class="notes">${esc(n.notes)}</div>\n      <ul class="links">${links ? `\n${links}\n      ` : ''}</ul>\n    </article>`;
+    return `    <article id="${esc(n.id)}" class="${esc([...n.classes, n.shape].join(' '))}" data-x="${n.x}" data-y="${n.y}"${sizeAttributes(n.size)}>\n      <h2 class="title">${esc(n.title)}</h2>\n      <div class="card">${esc(n.card)}</div>\n      <div class="notes">${esc(n.notes)}</div>\n      <ul class="links">${links ? `\n${links}\n      ` : ''}</ul>\n    </article>`;
   });
   return `<!doctype html>\n<html lang="${esc(graph.lang)}">\n<head>\n  <meta charset="utf-8">\n  <meta name="format" content="${version}">\n  <title>${esc(graph.title)}</title>\n${graph.resources.css.map(url => `  <link rel="stylesheet" href="${esc(url)}">`).join('\n')}\n${graph.resources.scripts.map(url => `  <script defer src="${esc(url)}"></script>`).join('\n')}\n</head>\n<body>\n  <section class="${esc(graph.classes.join(' '))}"${zoomAttribute}${preference}${graph.assetBase ? ` data-asset-base="${esc(graph.assetBase)}"` : ''}>\n${rows.join('\n')}\n  </section>\n</body>\n</html>\n`;
 }

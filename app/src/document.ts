@@ -1,6 +1,6 @@
 import type { ThemePack } from './theme-pack.ts';
 import type { ChartPalette } from './chart-palettes.ts';
-import type { Direction, Edge, Graph, Shape } from './model.ts';
+import type { Direction, Edge, Graph, GraphNode } from './model.ts';
 
 /** Persisted authoring model. Rendering, data lineage and pending gestures live outside this object. */
 export const DOCUMENT_FORMAT = 'mindmap/3';
@@ -23,7 +23,7 @@ export interface LineEdge {
   id:string; kind:'segment'|'comparison'; source:string[]; target:string[];
   label:string; direction:Direction;
 }
-export interface CardLayout { x:number; y:number; shape:Shape; classes:string[] }
+export type CardLayout = Pick<GraphNode, 'x' | 'y' | 'shape' | 'classes' | 'size'>;
 export type LineLayout = Pick<Edge, 'kind' | 'start' | 'end' | 'fixedStart' | 'fixedEnd'>;
 export const NODE_GRAPH_NAME='节点关系图';
 export const graphLayouts = {free:'自由布局',grid:'网格布局',network:'力导向布局',hierarchy:'按直属关系分层'} as const;

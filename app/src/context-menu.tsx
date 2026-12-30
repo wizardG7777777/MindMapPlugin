@@ -2,14 +2,17 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import type { Edge, Shape } from './model.ts';
 import type { ContextTarget } from './context-target.ts';
 import { NODE_SHAPES } from './node-tools.ts';
+import { NODE_RATIOS, type NodeRatio, type NodeSize } from './node-size.ts';
 import { LINE_KINDS, type DirectionChoice } from './edge-tools.ts';
 import { ShapeIcon, LineIcon, DirectionPicker, type DirectionOptions } from './toolbar.tsx';
 import { LinkSample, linkNames } from './link-presentation.tsx';
 
 const objectColors={'恢复默认颜色':'','青色':'#177a76','橙色':'#d47536','蓝色':'#426bb1','紫色':'#8a5aa0','金色':'#b49a2b','红色':'#a94c64','绿色':'#377954'};
 export const allocationPolicies={direct:'直接调整',adjacent:'保持总额，相邻分摊',proportional:'保持总额，按比例分摊'};
-type Branch='shape'|'line'|'color'|'link'|'policy';
+type Branch='shape'|'ratio'|'line'|'color'|'link'|'policy';
 export type ContextAction =
+  | {kind:'size-lock'|'size-auto'}
+  | {kind:'ratio';value?:NodeRatio}
   | {kind:'connect';directed:boolean}
   | {kind:'column'}
   | {kind:'reconnect';end:'source'|'target'}
@@ -25,6 +28,7 @@ function ActionIcon({ kind }: { kind: 'copy' | 'delete' | 'expand' }) {
 interface Props {
   direction?: DirectionOptions; target: ContextTarget; x: number; y: number; shape?: Shape; line?: Edge['kind']; expanded: boolean; canCopy: boolean;
   color?:string|null;
+  size?:NodeSize;
   nodeGraph?:{hidden:boolean};
   chart?:{
     noun:string;name:string;impact?:string;editable:boolean;group?:number;create?:string;
@@ -35,7 +39,7 @@ interface Props {
 }
 
 /** A view-only shell: menu focus never selects an object in the graph. */
-export function ContextMenu({ direction, target, x, y, shape, line, expanded, canCopy, color, chart, nodeGraph, onAction, onClose }: Props) {
+export function ContextMenu({ direction, target, x, y, shape, line, expanded, canCopy, color, size, chart, nodeGraph, onAction, onClose }: Props) {
   const root = useRef<HTMLDivElement>(null), main = useRef<HTMLDivElement>(null), child = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null), keyboardChild = useRef(false), restore = useRef(true);
   const latestClose = useRef(onClose); latestClose.current = onClose;
@@ -126,9 +130,11 @@ export function ContextMenu({ direction, target, x, y, shape, line, expanded, ca
       className={action.kind==='delete'?'mm-context-delete':undefined} onClick={()=>execute(action)}>
       {icon}<span>{label}</span>{key&&<kbd aria-hidden="true">{key}</kbd>}
     </button>;
-  const branch=(kind:Branch,label:string,icon:React.ReactNode)=>
+  const branch=(kind:Branch,label:string,icon:React.ReactNode,disabledReason?:string)=>
     <button role="menuitem" aria-haspopup="menu" data-branch={kind} aria-expanded={submenu===kind} aria-controls={submenu===kind?childId:undefined}
+      disabled={!!disabledReason} title={disabledReason}
       onPointerMove={e=>{
+        if(disabledReason){setSubmenu(null);return;}
         if(submenu!==kind&&e.pointerType==='mouse'&&(Math.abs(e.clientX-x)>2||Math.abs(e.clientY-y)>2))openChild(e.currentTarget,false);
       }} onClick={e=>openChild(e.currentTarget,e.detail===0)}>
       {icon}<span>{label}</span><span className="mm-context-end" aria-hidden="true">›</span>
@@ -136,7 +142,7 @@ export function ContextMenu({ direction, target, x, y, shape, line, expanded, ca
   const icon=(d:string)=><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d}/></svg>;
   const divider=<div role="separator" className="mm-context-divider"/>;
   const shapeLabel=blank?'新建节点形状':'修改节点形状';
-  const subtitles={shape:shapeLabel,line:'修改连线线型',color:'修改颜色',link:'添加关系',policy:'数值调整方式'};
+  const subtitles={shape:shapeLabel,ratio:'锁定比例',line:'修改连线线型',color:'修改颜色',link:'添加关系',policy:'数值调整方式'};
   return <div ref={root} className="mm-context-root" onKeyDown={onKeyDown} onClick={event => event.stopPropagation()}
     onContextMenu={event => { event.preventDefault(); event.stopPropagation(); }} onWheel={event => event.stopPropagation()}>
     <div ref={main} className="mm-context-menu" style={{ left: position.x, top: position.y }}>
@@ -149,6 +155,10 @@ export function ContextMenu({ direction, target, x, y, shape, line, expanded, ca
         {(node||chart?.group)&&command(chart?(expanded?'收起详情':chart.group?'查看来源（'+chart.group+' 项）':'展开详情')
           :(expanded?'收起节点':'展开节点'),{kind:'expand'},<ActionIcon kind="expand"/>)}
         {node&&!chart&&branch('shape',shapeLabel,<ShapeIcon shape={shape??'round-rect'}/>)}
+        {node&&!chart&&command(size?.locked?'解锁大小':'锁定大小',{kind:'size-lock'},
+          icon('M5 10h14v11H5ZM12 14v3M8 10V7a4 4 0 0 1 8 0'+(size?.locked?'':'v3')))}
+        {node&&!chart&&branch('ratio',subtitles.ratio,icon('M3 5h18v14H3ZM7 15l10-6M13 9h4v4'),
+          size?.locked?'请先解锁大小':expanded?'请先收起节点':undefined)}
         {color!==undefined&&branch('color',subtitles.color,icon('M12 3a9 9 0 1 0 0 18c4 0-2-6 3-6h3c6 0 3-12-6-12ZM6 11h2m1-4h2m3 1h2m1 3h2'))}
         {chart?.policy&&branch('policy',subtitles.policy,icon('M3 6h18M3 12h18M3 18h18M7 4v4m9 2v4m-6 2v4'))}
         {(chart?.link||nodeGraph&&node)&&branch('link',subtitles.link,<LineIcon kind="straight"/>)}
@@ -175,6 +185,21 @@ export function ContextMenu({ direction, target, x, y, shape, line, expanded, ca
     </div>
     {submenu&&<div ref={child} id={childId} className="mm-context-menu mm-context-submenu" role="menu"
       aria-label={subtitles[submenu]} style={{left:childPosition.x,top:childPosition.y}}>
+      {submenu==='ratio'&&<>
+        <button role="menuitemradio" aria-checked={!size?.ratio} onClick={()=>execute({kind:'ratio'})}>
+          {icon('M12 3v18M3 12h18M9 6l3-3 3 3M6 9l-3 3 3 3M9 18l3 3 3-3M18 9l3 3-3 3')}自由拖拽
+        </button>
+        {NODE_RATIOS.map(value=>{
+          const [w,h]=value.split(':').map(Number), unit=18/Math.max(w,h);
+          return <button key={value} role="menuitemradio" aria-checked={size?.ratio===value}
+            onClick={()=>execute({kind:'ratio',value})}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x={12-w*unit/2} y={12-h*unit/2} width={w*unit} height={h*unit} rx="1.5"/></svg>
+            <span>{value}</span>{size?.ratio===value&&<span className="mm-context-end" aria-hidden="true">✓</span>}
+          </button>;
+        })}
+        {divider}
+        {command('自动适应内容',{kind:'size-auto'},icon('M3 7V4h4M17 4h4v3M3 17v3h4M17 20h4v-3M7 10h10M7 14h7'),undefined,!size)}
+      </>}
       {submenu==='shape'&&NODE_SHAPES.map(option=><button key={option.value} role={blank?'menuitem':'menuitemradio'} aria-checked={node?shape===option.value:undefined}
         onClick={()=>execute({kind:blank?'create':'shape',shape:option.value})}><ShapeIcon shape={option.value}/><span>{option.label}</span></button>)}
       {submenu==='line'&&LINE_KINDS.map(option=><button key={option.value} role="menuitemradio" aria-checked={line===option.value}

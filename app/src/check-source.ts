@@ -1,7 +1,7 @@
 import { parse, type DefaultTreeAdapterMap } from 'parse5';
 import { DOCUMENT_FORMAT } from './document.ts';
 import { parseDocument } from './document-codec.ts';
-import { FORMAT, validDirection, validEdgeDirection, validFormat, LIMITS, parsePort, validZoom, length, blank, type Diagnostic } from './model.ts';
+import { FORMAT, validDirection, validEdgeDirection, validFormat, LIMITS, parseNodeSize, parsePort, validZoom, length, blank, type Diagnostic } from './model.ts';
 type Node = DefaultTreeAdapterMap['node'];
 type Element = DefaultTreeAdapterMap['element'];
 const element = (n: Node): n is Element => 'tagName' in n;
@@ -65,6 +65,7 @@ export function checkSource(source: string) {
     const id = attr(node, 'id') ?? '(无标识)';
     if (!attr(node, 'id')) warn(`节点 ${index + 1}`, 'id', '缺少节点标识。');
     if (!node.sourceCodeLocation?.endTag) warn(id, '结构', '节点缺少显式结束标签。');
+    if (parseNodeSize(node) === null) warn(id, 'size', '节点尺寸或比例无效。');
     const direct = elements(node);
     for (const [field, tag] of [['title', 'h2'], ['card', 'div'], ['notes', 'div']] as const) {
       const matches = direct.filter(e => hasClass(e, field));

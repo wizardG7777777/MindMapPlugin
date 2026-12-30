@@ -1,6 +1,6 @@
 {
   "name": "@magic_mindmap/cli",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "Offline HTML graph editing with manual save and disk-change refresh.",
   "type": "module",
@@ -15,10 +15,10 @@
     "dist/html/skills/mindmap-open/SKILL.md",
     "dist/html/skills/mindmap-open/references/file-interface.md",
     "dist/html/themes.json",
-    "dist/html/runtime/1.0.3/app.js",
-    "dist/html/runtime/1.0.3/app.css",
-    "dist/html/runtime/1.0.3/app.js.LEGAL.txt",
-    "dist/html/runtime/1.0.3/manifest.json"
+    "dist/html/runtime/1.0.4/app.js",
+    "dist/html/runtime/1.0.4/app.css",
+    "dist/html/runtime/1.0.4/app.js.LEGAL.txt",
+    "dist/html/runtime/1.0.4/manifest.json"
   ],
   "scripts": {
     "build:site": "npm run pack:public && node app/scripts/build-showcase.ts",
@@ -31,12 +31,12 @@
     "test:package": "node app/test/npm-package.mjs",
     "test:lifecycle": "node app/test/runtime-lifecycle.mjs",
     "mindmap": "node app/scripts/mindmap.ts",
-    "test:firefox": "npm run build && node app/test/browser/firefox-files.mjs && node app/test/browser/file-interface.mjs --firefox && node app/test/browser/binding.mjs --firefox && node app/test/browser/edge-directions.mjs --firefox && node app/test/browser/editable-save.mjs --firefox && node app/test/browser/editable-save.mjs --firefox --mixed && node app/test/browser/workspace.mjs --firefox && node app/test/browser/graph-viewport.mjs --firefox && node app/test/browser/node-themes.mjs --firefox",
+    "test:firefox": "npm run build && node app/test/browser/firefox-files.mjs && node app/test/browser/file-interface.mjs --firefox && node app/test/browser/binding.mjs --firefox && node app/test/browser/edge-directions.mjs --firefox && node app/test/browser/editable-save.mjs --firefox && node app/test/browser/editable-save.mjs --firefox --mixed && node app/test/browser/workspace.mjs --firefox && node app/test/browser/graph-viewport.mjs --firefox && node app/test/browser/node-themes.mjs --firefox && node app/test/browser/node-resize.mjs --firefox",
     "test:interface": "npm run build && node app/test/browser/file-interface.mjs && node app/test/browser/native-link.mjs",
     "test:node-scroll": "npm run build && node app/test/browser/node-scroll.mjs",
     "test:binding": "npm run build && node app/test/browser/binding.mjs",
     "test:host-binding": "npm run build && node app/test/browser/host-binding.mjs",
-    "test:workspace": "npm run build && node app/test/browser/workspace.mjs && node app/test/browser/graph-viewport.mjs && node app/test/browser/node-themes.mjs",
+    "test:workspace": "npm run build && node app/test/browser/workspace.mjs && node app/test/browser/graph-viewport.mjs && node app/test/browser/node-themes.mjs && node app/test/browser/node-resize.mjs",
     "upgrade:copy": "npm run build && node app/scripts/upgrade-copy.ts",
     "test:directions": "npm run build && node app/test/browser/edge-directions.mjs && node app/test/browser/editable-save.mjs --mixed",
     "open:editable": "node app/scripts/open-editable.ts",

@@ -4,8 +4,9 @@ import {checkTheme,themeKey,themeByKey,upgradeThemes} from './theme-pack.ts';
 import { isChartPalette } from './chart-palettes.ts';
 import { DOCUMENT_FORMAT, NODE_GRAPH_NAME, graphLayouts, viewKinds, type Calculation, type ChartView, type DocumentModel, type Field, type NodeGraphLayout, type LineLayout, type Relation } from './document.ts';
 import { numeric, newRow } from './document-defaults.ts';
+import { validNodeSize, type NodeSize } from './node-size.ts';
 import { linePairKey, retainLineEdges } from './line-edges.ts';
-import { DOCUMENT_RELEASES, LEGACY_GRAPH_VIEW_RELEASES, LEGACY_PALETTE_RELEASES, FORMAT, LIMITS, RELEASE, blank, length, validDirection, validZoom, type Graph, type GraphNode } from './model.ts';
+import { DOCUMENT_RELEASES, LEGACY_CARD_SIZE_RELEASES, LEGACY_GRAPH_VIEW_RELEASES, LEGACY_PALETTE_RELEASES, FORMAT, LIMITS, RELEASE, blank, length, validDirection, validZoom, type Graph, type GraphNode } from './model.ts';
 
 function check(ok: unknown, message: string): asserts ok {
   if (!ok) throw new Error(message);
@@ -61,15 +62,16 @@ export function validateCell(v: unknown, field: Field, where: string, targets?: 
   }
 }
 
-function validateLayout(layout: NodeGraphLayout, cardIds: Map<string, unknown>, edgeIds: Set<string>) {
+function validateLayout(layout: NodeGraphLayout, cardIds: Map<string, unknown>, edgeIds: Set<string>, nodeGraph: boolean) {
   check(object(layout) && object(layout.cards) && object(layout.lines), '节点关系图缺少卡片或连线配置。');
   check(layout.mode===undefined||typeof layout.mode==='string'&&Object.hasOwn(graphLayouts,layout.mode),'节点关系图排版方式无效。');
   check(layout.zoom === undefined || (number(layout.zoom) && validZoom(layout.zoom)), '布局缩放比例无效。');
   check(optional(layout.defaultDirection, validDirection), '新连线默认方向无效。');
   for (const [key, c] of Object.entries(layout.cards)) {
     check(cardIds.has(key) && object(c) && number(c.x) && number(c.y) && strings(c.classes) && c.classes.every(id) &&
-      Object.keys(c).every(k => ['x','y','shape','classes'].includes(k)) &&
+      Object.keys(c).every(k => ['x','y','shape','classes','size'].includes(k)) &&
       ['round-rect', 'rect', 'diamond', 'parallelogram', 'circle'].includes(c.shape), '卡片位置、形状或引用无效：' + key);
+    check(c.size === undefined || (nodeGraph && validNodeSize(c.size)), '节点尺寸或比例无效：' + key);
   }
   for (const [key, e] of Object.entries(layout.lines)) {
     check(edgeIds.has(key) && object(e) && Object.keys(e).every(k => ['kind','start','end','fixedStart','fixedEnd'].includes(k)) &&
@@ -228,7 +230,8 @@ export function validateDocument(doc: DocumentModel): void {
       (v.sizeReference === undefined || v.kind==='bubble' && number(v.sizeReference) && v.sizeReference>0) &&
       optional(v.editable, isBool) && optional(v.overlay, isBool) && optional(v.semantic, isText) &&
       optional(v.positive, isText) && optional(v.negative, isText), v.name + ' 视图配置无效。');
-    if (v.layout !== undefined) validateLayout(v.layout, rows.get(v.dataset)!, linkIds.get(v.dataset)!);
+    check(!Object.hasOwn(v, 'nodeSizes'), '请在节点关系图 layout.cards 中指定节点尺寸。');
+    if (v.layout !== undefined) validateLayout(v.layout, rows.get(v.dataset)!, linkIds.get(v.dataset)!, v.kind === 'nodeGraph');
     if (v.kind === 'nodeGraph') {
       for (const key of ['title','card','notes'] as const) {
         check(defs.get(key)?.type === 'text', v.name + ' 缺少卡片文本字段 ' + key);
@@ -276,12 +279,39 @@ function runtime(resources: Graph['resources']) {
   return current;
 }
 
+// Older v3 editors check each card's keys strictly but preserve extra view properties.
+// Keep their on-disk cards readable without changing the layout used by the editor or CLI.
+function legacyView(view: ChartView, release: string) {
+  if (view.kind !== 'nodeGraph') return view;
+  const stored = LEGACY_GRAPH_VIEW_RELEASES.includes(release) ? { ...view, kind: 'free' } : view;
+  if (!view.layout || !Object.values(view.layout.cards).some(card => card.size)) return stored;
+  const nodeSizes: Record<string, NodeSize> = {};
+  const cards = Object.fromEntries(Object.entries(view.layout.cards).map(([id, {size, ...card}]) => {
+    if (size) nodeSizes[id] = size;
+    return [id, card];
+  }));
+  return { ...stored, layout: { ...view.layout, cards }, nodeSizes };
+}
+
+function restoreLegacySizes(view: ChartView & {nodeSizes?: Record<string, NodeSize>}) {
+  const cards = view.layout?.cards;
+  check(view.kind === 'nodeGraph' && cards && object(cards) && view.nodeSizes && object(view.nodeSizes),
+    '旧版节点尺寸需要节点关系图和卡片配置。');
+  for (const [id, size] of Object.entries(view.nodeSizes)) {
+    check(Object.hasOwn(cards, id) && object(cards[id]) && !Object.hasOwn(cards[id], 'size'),
+      '节点尺寸引用无效或重复：' + id);
+    cards[id].size = size;
+  }
+  delete view.nodeSizes;
+}
+
 export function serializeDocument(doc: DocumentModel): string {
   validateDocument(doc);
   const {format, lang, title, classes, resources, ...payload} = doc;
   // A bound older editor still verifies the exact bytes it writes against its own schema.
-  const content=LEGACY_GRAPH_VIEW_RELEASES.includes(runtime(resources))
-    ?{...payload,views:doc.views.map(v=>v.kind==='nodeGraph'?{...v,kind:'free'}:v)}
+  const release = runtime(resources);
+  const content=LEGACY_CARD_SIZE_RELEASES.includes(release)
+    ?{...payload,views:doc.views.map(v=>legacyView(v,release))}
     :payload;
   check(!/[\0\r]/u.test(title + lang), '标题或语言包含无效字符。');
   // <script type=application/json> is raw text. Never allow a literal closing tag in data.
@@ -365,6 +395,8 @@ export function parseDocument(source: string, options:{upgrade?:boolean}={}): Do
     attr(style,'rel') === 'stylesheet' && attr(app,'defer') !== undefined && !rawText(app).trim(),
   '文档结构无效或混入了其他格式的内容。');
   const payload=readPayload(rawText(script));
+  const resources = {css: [restore(attr(style,'href'))], scripts: [restore(attr(app,'src'))]};
+  const release = runtime(resources);
   // IDs (including the original "free" tab ID) are opaque. Convert just the
   // former type, and only translate generated labels in a new-runtime copy.
   const previous=new Set<ChartView>();
@@ -373,14 +405,14 @@ export function parseDocument(source: string, options:{upgrade?:boolean}={}): Do
       v.kind='nodeGraph';
       previous.add(v);
     }
+    if (v?.nodeSizes !== undefined && LEGACY_CARD_SIZE_RELEASES.includes(release)) restoreLegacySizes(v);
   }
   const result: DocumentModel = {
     ...payload, format: DOCUMENT_FORMAT, title: rawText(title), lang: attr(root,'lang'),
     classes: (attr(section,'class') ?? '').split(/\s+/).filter(Boolean),
-    resources: {css: [restore(attr(style,'href'))], scripts: [restore(attr(app,'src'))]},
+    resources,
   };
   validateDocument(result);
-  const release=runtime(result.resources);
   // Older node menus stored the blue default as "ocean". Only translate it in
   // upgraded copies. Bound originals must still round-trip byte for byte.
   if(options.upgrade&&LEGACY_PALETTE_RELEASES.includes(release)){
@@ -408,7 +440,8 @@ export function fromGraph(graph: Graph): DocumentModel {
     {id:'notes', name:'笔记', type:'text'},
   ];
   const rows = graph.nodes.map(({id,title,card,notes}) => ({id, values:{title,card,notes}}));
-  const cards = Object.fromEntries(graph.nodes.map(({id,shape,classes,x,y}) => [id,{shape,classes,x,y}]));
+  const cards = Object.fromEntries(graph.nodes.map(({id,shape,classes,x,y,size}) =>
+    [id,{shape,classes,x,y,...(size !== undefined && {size})}]));
   const lines = Object.fromEntries(graph.nodes.flatMap(n => n.edges.map(({id,label,target,direction,...line}) => [id,line])));
   const relations = graph.nodes.flatMap(node => node.edges.map(({id,label,target,direction}): Relation => {
     check(graph.format ? validDirection(direction) : direction === undefined, '连线方向与原图格式不符。');
@@ -474,8 +507,10 @@ export function adjustLineAnchors(line: LineLayout, before: Relation, after: Rel
   }
 }
 
-/** Preserve both the fixed override and the theme slot it currently masks. */
+/** A new copy may already have its own placement and size from the live editor. */
 export function copyRowStyle(view:ChartView,original:string,copy:string) {
+  const cards=view.kind==='nodeGraph' ? view.layout?.cards : undefined;
+  if(cards?.[original]?.size && !Object.hasOwn(cards,copy))cards[copy]=structuredClone(cards[original]);
   if(view.colors?.[original])view.colors[copy]=view.colors[original];
   if(view.themeSlots && Object.hasOwn(view.themeSlots,original))view.themeSlots[copy]=view.themeSlots[original];
   if(view.barBounds?.[original])view.barBounds[copy]=[...view.barBounds[original]];
@@ -532,7 +567,7 @@ export function syncNodeGraph(doc: DocumentModel, targetView: ChartView|string, 
   doc.relations.push(...links.filter(r => !sameOwner(r)));
   for (const v of doc.views) {
     if (v.dataset !== set.id) continue;
-    if(copies&&(v.colors||v.themeSlots||v.barBounds))for(const [copy,original] of copies){
+    if(copies&&(v.colors||v.themeSlots||v.barBounds||v.layout))for(const [copy,original] of copies){
       if(ids.has(copy)&&!previous.has(copy))copyRowStyle(v,original,copy);
     }
     if(v.colors)for(const key of Object.keys(v.colors))if(!ids.has(key))delete v.colors[key];

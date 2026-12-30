@@ -1,6 +1,8 @@
 # MindMap 编辑器
 
-1.0.3 支持 [mindmap/3](../docs/design/document-format.md)。共享的类型在 `src/document.ts`，文件适配在 `src/document-codec.ts`，计算与事务在 `src/document-engine.ts`。运行 `npm run prepare:verification` 生成独立样例，运行根目录的 `npm run test:workspace` 做 Chrome 回归。详见[审查记录](../verification/multiple-views/README.md)。
+1.0.4 支持 [mindmap/3](../docs/design/document-format.md)。共享的类型在 `src/document.ts`，文件适配在 `src/document-codec.ts`，计算与事务在 `src/document-engine.ts`。运行 `npm run prepare:verification` 生成独立样例，运行根目录的 `npm run test:workspace` 做 Chrome 回归。详见[审查记录](../verification/multiple-views/README.md)。
+
+在节点关系图中，悬停或选中节点可见四角与四边的调节柄。拖动后保留宽高，长文在节点内换行和滚动。右键「锁定大小」防止误拖，「解锁大小」恢复拖动并保留当前宽高。右键「锁定比例」可选择五种比例、自由拖拽或自动适应内容。自动尺寸节点在编辑期间保持外框，退出编辑后按内容测量。拖动时按 Esc 取消，松手后按 Ctrl+Z 或 Cmd+Z 可同时撤销改动及邻居位移。
 
 文件访问由 [charts](scripts/chart-api.ts) 提供。命令和宿主集成见[统一文件接口](../docs/design/file-interface.md)。
 
@@ -22,7 +24,7 @@ alpha.43 将往返曲线与折线分配到两个节点的相对外侧。选中�
 
 源码构建需要 Node.js 22.20.0 或更高版本。在 `app/` 中运行 `npm ci`、`npm run check`、`npm test`、`npm run build`。
 安装依赖后，也可在仓库根目录运行 `npm run check`、`npm test`、`npm run build`，或对应的 `check:html`、`test:html`、`build:html` 同义命令。根目录仅转发到本应用，不再包含旧 CLI/WebUI 的入口或依赖。
-产物位于 `dist/html/`，包含 `maps/minimal.html`、`mindmap.mjs` 和固定版本的 `runtime/1.0.3/`。
+产物位于 `dist/html/`，包含 `maps/minimal.html`、`mindmap.mjs` 和固定版本的 `runtime/1.0.4/`。
 CLI 最低运行版本是 Node.js 22.18.0。根目录执行 `npm pack` 会先构建，再按 `package.json` 的 files 白名单打包。命令行版本读取 npm 包版本。运行版本独立取自 `src/model.ts` 的 `RELEASE`，改变运行代码或样式时须更新运行版本、保留历史版本并同步资源白名单。不可用同一版本号分发不同内容。`npm run test:package -- --browser` 使用安装后的入口执行 Chrome 回归，`npm run test:lifecycle` 验证升级、卸载和离线编辑。
 运行资源为普通 JavaScript 与 CSS；依赖和公式字体已打包，不依赖 CDN、开发服务器或先前缓存。
 从仓库根目录运行 `npm run prepare:verification` 会为本轮手动测试创建独立的 `test-results/tmp/html-manual-XXXXXX/`，输出测试 HTML 的路径，并携带本地运行资源。测试图和需保留的截图均可放在这次运行的目录中。
