@@ -37,7 +37,11 @@ planning
 charts
 menus
 hints
-context`.split('\n');
+context
+nodeControls
+nodeStyles
+resizeGrip|resetNodeCount
+grips`.split('\n');
 const folder = new URL('./locales/', import.meta.url);
 const read = (code: string) =>
   readFileSync(new URL(code + '.txt', folder), 'utf8')
@@ -90,9 +94,17 @@ export function edition(code: string, original: DocumentModel) {
     'menus',
     'hints',
     'context',
+    'nodeControls',
+    'nodeStyles',
   ]) {
     source[groups.indexOf(key)].forEach((s, i) => (chrome[s] = labels[key][i]));
   }
+  // Expand only the eight complete tooltips. Direction words such as 上
+  // should never match unrelated text in the editor.
+  const gripTemplate = source[groups.indexOf('resizeGrip|resetNodeCount')][0];
+  source[groups.indexOf('grips')].forEach((side, i) => {
+    chrome[gripTemplate.replace('{side}', side)] = ui.resizeGrip.replace('{side}', labels.grips[i]);
+  });
   if (
     base.length !== 7 ||
     ids.length !== labels.names.length ||

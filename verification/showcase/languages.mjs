@@ -12,6 +12,49 @@ const failures = [];
 function check(ok, name) {
   if (!ok) failures.push(name);
 }
+async function checkNodeControls(page, editor, { chrome, ui }, code) {
+  await page.locator('#editor').scrollIntoViewIfNeeded();
+  const node = editor.locator('article[data-node-id="mind-map-1"]');
+  const menu = editor.locator('.mm-context-menu:not(.mm-context-submenu)');
+  const sub = editor.locator('.mm-context-submenu');
+  const open = () => node.click({ button: 'right' });
+  const branch = (name) => menu.locator('[data-branch="' + name + '"]');
+  const command = (name) => menu.getByRole('menuitem', { name: chrome[name], exact: true });
+  const theme = editor.locator('.mm-head .mm-theme');
+  const reset = editor.locator('.mm-theme-reset');
+  const directions = ['左上', '上', '右上', '右', '右下', '下', '左下', '左'];
+  assert.deepEqual(
+    await node.locator('[data-resize-handle]').evaluateAll((buttons) => buttons.map((b) => b.title)),
+    directions.map((dir) => chrome['拖动' + dir + '调整大小']), code + ' resize tooltips'
+  );
+  await open();
+  await command('锁定大小').click();
+  await open();
+  assert.equal(await branch('ratio').getAttribute('title'), chrome['请先解锁大小']);
+  await command('解锁大小').click();
+  await open();
+  await branch('ratio').click();
+  assert.equal(await sub.getAttribute('aria-label'), chrome['锁定比例']);
+  assert.deepEqual(
+    await sub.locator('button').allTextContents(),
+    [chrome['自由拖拽'], '4:3', '16:9', '1:1', '3:4', '9:16', chrome['自动适应内容']]
+  );
+  await sub.getByRole('menuitem', { name: chrome['自动适应内容'], exact: true }).click();
+  await theme.click();
+  assert.equal(await reset.getAttribute('aria-label'), chrome['恢复主题配色']);
+  assert.equal(await reset.getAttribute('aria-description'), chrome['当前视图没有固定颜色的节点']);
+  await page.keyboard.press('Escape');
+  await open();
+  await branch('color').click();
+  await sub.getByRole('menuitemradio', { name: chrome['紫色'], exact: true }).click();
+  await theme.click();
+  const hint = ui.resetNodeCount.replace('{count}', '1');
+  assert.equal(await reset.locator('.mm-theme-hint').textContent(), hint);
+  const description = await reset.getAttribute('aria-description');
+  assert.ok(description.includes(hint) && description.includes(chrome['保存前可撤销']));
+  await reset.click();
+  assert.equal(await node.getAttribute('data-theme-slot'), '0');
+}
 try {
   const page = await browser.newPage({
     locale: 'en-US',
@@ -152,6 +195,7 @@ try {
     );
     await page.locator('[data-tint="2"]').click();
     await editor.locator('[data-palette=forest]').first().waitFor();
+    await checkNodeControls(page, editor, c, code);
     await chapter('gallery');
     assert.deepEqual(await page.locator('.gallery strong').allTextContents(), c.names);
     assert.deepEqual(await page.locator('.gallery small').allTextContents(), c.titles);
@@ -251,6 +295,8 @@ try {
     if (failures.length) console.log(failures.slice(-2));
     console.log(code, '19 examples · export · 10 clipboard checks · 4 pages × 6 widths', failures.length);
   }
+  // The node controls test edited the sample. Confirm discarding those edits.
+  page.once('dialog', (dialog) => dialog.accept());
   await page.locator('#language').selectOption('fr');
   await page.waitForURL(/lang=fr#install/);
   await page.locator('code.text-block').waitFor();

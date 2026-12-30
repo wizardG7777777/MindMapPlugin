@@ -204,6 +204,8 @@ window.showcaseLanguage = (() => {
       .mm-workspace .plan-line,.mm-workspace .plan-toggle{flex-wrap:wrap}
       .mm-workspace .plan-rail strong{font-size:12px}
       .mm-workspace .mm-theme-scope{flex-wrap:wrap}
+      .mm-workspace .mm-head .mm-theme-panel .mm-theme-reset{grid-template-columns:1fr;overflow-wrap:anywhere}
+      .mm-context-menu button span{white-space:normal;overflow-wrap:anywhere}
       .mm-workspace .mm-all{white-space:nowrap}
       .mm-workspace .node-heading,.mm-workspace .node-body{overflow-wrap:anywhere}
       @media(max-width:760px){.mm-workspace .mm-head{gap:4px}.mm-head button,.mm-head label{font-size:11px}}
@@ -322,8 +324,11 @@ window.showcaseLanguage = (() => {
         .join('|'),
       'gu'
     );
-    const translate = (s) =>
-      /^(单击扇区或拖动|单击或沿指标轴|拖左右边调整|拖动点调整数值)/u.test(s)
+    const translate = (s) => {
+      const reset = s.match(/^仅清除当前视图 (\d+) 个节点的固定色(，保存前可撤销)?$/);
+      if (reset) return interpolate(t.resetNodeCount, { count: reset[1] }) +
+        (reset[2] ? ' · ' + chrome['保存前可撤销'] : '');
+      return /^(单击扇区或拖动|单击或沿指标轴|拖左右边调整|拖动点调整数值)/u.test(s)
         ? chrome['点击图形或标签即可编辑']
         : s
             .replace(/^按$/, '')
@@ -340,9 +345,10 @@ window.showcaseLanguage = (() => {
               (k, i, text) =>
                 dict[k] + (/^(新建|复制|删除|添加)$/.test(k) && i + k.length < text.length ? ' ' : '')
             );
+    };
     // The serialized examples already carry translated data. Only adapt the
     // controls rendered by the stock embedded editor, never its input values.
-    const attrs = ['title', 'aria-label', 'placeholder', 'label'];
+    const attrs = ['title', 'aria-label', 'aria-description', 'placeholder', 'label'];
     function apply(node) {
       if (node.nodeType === 3) {
         const s = node.nodeValue;

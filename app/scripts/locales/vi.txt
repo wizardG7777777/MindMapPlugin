@@ -31,3 +31,7 @@ Diện tích|Trục X|Logarit|Tuyến tính|Tần số|mẫu|Chia thành|nhóm|T
 Trục X tuyến tính|Trục dương logarit|Luôn bên ngoài|Nhãn tự động|Nối việc sau|Nối con|Chỉnh số dư|Chỉ sửa|Kéo biên|Trực tiếp|Giữ tổng, liền kề|Giữ tổng, theo tỷ lệ|Hiện liên kết|Có hướng|Vô hướng
 Nhấn hình hoặc nhãn để sửa|Kéo điểm trắng để nối hoặc tâm để di chuyển|Kéo để đổi độ rộng hoặc nhấn để sửa|Nhấn hộp để sửa|Đường giữa là trung vị. Râu đến điểm xa nhất trong 1,5 khoảng tứ phân vị.|Chế độ đọc|Nhấn để sửa|Nhấn đúp hoặc F2 để sửa
 Tạo|Sao chép|Hình nút|Màu|Thêm liên kết|Chỉ ẩn tại đây|Hiện mục ẩn|Chi tiết|Thu gọn|Xóa khỏi mọi chế độ xem|Chỉnh giá trị|Tổng cố định|Xem nguồn|Tất cả|chế độ xem|Tìm chữ|Trước|Sau|Xóa ở mọi chế độ xem|Đảo chiều|Đổi đầu|Đổi cuối|Kiểu đường|Màu gốc|Chỉnh|Menu|Đối tượng|Chọn
+Khóa kích thước|Mở khóa kích thước|Khóa tỷ lệ|Kéo tự do|Vừa với nội dung|Hãy mở khóa kích thước trước|Hãy thu gọn nút trước|Khôi phục màu chủ đề|Có thể hoàn tác trước khi lưu|Không có màu cố định trong chế độ xem này
+Xanh cổ vịt|Cam|Xanh dương|Tím|Vàng kim|Đỏ|Xanh lá|Hình chữ nhật bo góc|Hình chữ nhật|Hình thoi|Hình bình hành|Hình tròn
+Kéo để đổi kích thước · {side}|Chỉ xóa màu cố định của {count} nút trong chế độ xem này
+Trên trái|Trên|Trên phải|Phải|Dưới phải|Dưới|Dưới trái|Trái

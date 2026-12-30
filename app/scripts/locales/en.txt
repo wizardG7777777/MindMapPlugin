@@ -31,3 +31,7 @@ Area|X-axis|Log scale|Linear scale|Frequency|samples|Split into|bins|Low|High|Me
 Linear X-axis|Log X-axis for positive values|Always outside|Fit labels to bubbles|Link successor|Link child|Adjust balance|Edit only|Drag boundaries|Direct|Fixed total, adjacent|Fixed total, proportional|Overlay links|Directed link|Undirected link
 Click a shape or label to edit|Drag the white handle to connect or the center to move|Drag to change bin width or click a bar to edit samples|Click a box to edit observations|Center line shows the median. Whiskers reach the furthest values within 1.5 IQR.|Reading mode|Click to edit|Double-click or press F2 to edit
 New|Copy|Node shape|Color|Add link|Hide in this view|Show hidden items|Show details|Hide details|Delete from all views|Adjust values|Fixed total|View sources|All|views|Search diagram|Previous|Next|Deletion affects all views|Reverse|Change start|Change end|Line style|Default color|Adjust|Context menu|Item|Select
+Lock size|Unlock size|Lock aspect ratio|Free resize|Fit to content|Unlock the size first|Collapse the node first|Restore theme colors|Undo before saving|No fixed colors in this view
+Teal|Orange|Blue|Purple|Gold|Red|Green|Rounded rectangle|Rectangle|Diamond|Parallelogram|Circle
+Drag to resize · {side}|Remove fixed colors in this view only · {count} affected
+Top left|Top|Top right|Right|Bottom right|Bottom|Bottom left|Left

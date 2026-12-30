@@ -31,3 +31,7 @@ Alan|X ekseni|Logaritmik|Doğrusal|Sıklık|örnek|Böl|grup|Düşük|Yüksek|Me
 Doğrusal X|Pozitif logaritmik X|Dış etiket|Otomatik etiket|Ardılı bağla|Alt öğe bağla|Farkı ayarla|Yalnızca değiştir|Sınırı sürükle|Doğrudan|Sabit toplam, komşu|Sabit toplam, orantılı|Bağları göster|Yönlü bağ|Yönsüz bağ
 Düzenlemek için şekle veya etikete tıklayın|Bağ için beyaz noktayı, taşımak için ortayı sürükleyin|Aralık için sürükleyin veya düzenlemek için tıklayın|Kutuyu tıklayın|Çizgi medyanı gösterir. Bıyıklar 1,5 çeyrekler arası aralıktaki uç değerlere ulaşır.|Okuma|Düzenlemek için tıkla|Çift tıkla veya F2
 Yeni|Kopyala|Düğüm şekli|Renk|Bağ ekle|Burada gizle|Gizlileri göster|Ayrıntılar|Ayrıntıları kapat|Tümünden sil|Değer ayarı|Sabit toplam|Kaynaklar|Tüm|görünümler|Metin ara|Önceki|Sonraki|Tüm görünümlerden silinir|Ters çevir|Başlangıcı değiştir|Sonu değiştir|Çizgi biçimi|Varsayılan renk|Ayarla|Menü|Nesne|Seç
+Boyutu kilitle|Boyut kilidini aç|Oranı kilitle|Serbest boyut|İçeriğe sığdır|Önce boyut kilidini açın|Önce düğümü daraltın|Tema renklerini geri yükle|Kaydetmeden önce geri alınabilir|Bu görünümde sabit renk yok
+Camgöbeği|Turuncu|Mavi|Mor|Altın|Kırmızı|Yeşil|Yuvarlatılmış dikdörtgen|Dikdörtgen|Eşkenar dörtgen|Paralelkenar|Daire
+Boyutlandırmak için sürükleyin · {side}|Yalnızca bu görünümdeki {count} düğümün sabit rengini kaldır
+Sol üst|Üst|Sağ üst|Sağ|Sağ alt|Alt|Sol alt|Sol

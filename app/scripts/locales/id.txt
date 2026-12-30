@@ -31,3 +31,7 @@ Luas|Sumbu X|Logaritmik|Linear|Frekuensi|sampel|Bagi dalam|kelas|Rendah|Tinggi|M
 Sumbu linear|Logaritma positif|Selalu di luar|Label adaptif|Hubungkan penerus|Hubungkan anak|Atur saldo|Ubah hanya|Seret batas|Langsung|Total tetap, tetangga|Total tetap, proporsional|Tampilkan tautan|Tautan berarah|Tautan tak berarah
 Klik bentuk atau label untuk mengedit|Seret titik putih untuk menautkan atau pusat untuk memindahkan|Seret untuk mengatur kelas atau klik untuk mengedit|Klik kotak untuk mengedit|Garis tengah menandai median. Ujungnya mencapai nilai terjauh dalam 1,5 rentang antarkuartil.|Mode baca|Klik untuk mengedit|Klik dua kali atau F2 untuk mengedit
 Baru|Salin|Bentuk simpul|Warna|Tambah tautan|Sembunyikan di sini|Tampilkan tersembunyi|Lihat detail|Tutup detail|Hapus di semua tampilan|Atur nilai|Total tetap|Lihat sumber|Semua|tampilan|Cari teks|Sebelumnya|Berikutnya|Terhapus di semua tampilan|Balik|Ganti awal|Ganti akhir|Gaya garis|Warna awal|Atur|Menu|Objek|Pilih
+Kunci ukuran|Buka kunci ukuran|Kunci rasio|Ukuran bebas|Sesuaikan dengan isi|Buka kunci ukuran dahulu|Ciutkan simpul dahulu|Pulihkan warna tema|Bisa diurungkan sebelum disimpan|Tidak ada warna tetap di tampilan ini
+Hijau kebiruan|Oranye|Biru|Ungu|Emas|Merah|Hijau|Persegi panjang membulat|Persegi panjang|Belah ketupat|Jajar genjang|Lingkaran
+Seret untuk mengubah ukuran · {side}|Hapus warna tetap dari {count} simpul hanya di tampilan ini
+Kiri atas|Atas|Kanan atas|Kanan|Kanan bawah|Bawah|Kiri bawah|Kiri
