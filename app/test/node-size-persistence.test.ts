@@ -112,6 +112,8 @@ test('older v3 runtimes keep their strict card keys while sizes round-trip by vi
   const latest = serializeDocument(manual);
   assert.doesNotMatch(latest, /"nodeSizes"/);
   assert.match(latest, /"size": \{/);
+  const sized = latest.replaceAll('runtime/' + RELEASE + '/', 'runtime/1.0.4/');
+  assert.equal(serializeDocument(parseDocument(sized)), sized);
   for (const version of LEGACY_CARD_SIZE_RELEASES) {
     doc.resources = manual.resources = { scripts: [`runtime/${version}/app.js`], css: [`runtime/${version}/app.css`] };
     const old = automatic.replaceAll('runtime/' + RELEASE + '/', 'runtime/' + version + '/');

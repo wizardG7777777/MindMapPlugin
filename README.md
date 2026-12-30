@@ -102,7 +102,7 @@ Use **Theme** to change every view of the current dataset, including comparisons
 
 **Resize nodes.** Hover over a node and drag a side or corner to set its size. Text wraps and scrolls inside the card. Right-click to lock or unlock resizing. Under **Lock aspect ratio**, choose free resizing, one of five proportions (4:3, 16:9, 1:1, 3:4, 9:16), or automatic sizing. The dimensions apply to the current view. All five shapes use their bounding rectangle. If an older diagram lacks the controls, run `mindmap-cli upgrade "old.html" "new.html"` and open the new copy.
 
-**Theme colors.** Mind maps use theme colors by branch. To keep custom groups, ask your agent to assign `themeSlots`. Nodes with manually assigned colors keep those colors when you change themes. Right-click a node to restore its theme color, or choose **Theme → Restore theme colors** to reset the current view. You can undo the reset.
+**Theme colors.** Starting with 1.0.5, each main branch cycles through up to four theme colors to distinguish parents from children and adjacent siblings from one another. To keep custom groups, ask your agent to assign `themeSlots`. Nodes with manually assigned colors keep those colors when you change themes. Right-click a node to restore its theme color, or choose **Theme → Restore theme colors** to reset the current view. You can undo the reset.
 
 All 18 view types start with Jade lake. The **Theme** menu offers Clear sky, Jade lake, Woodland, Sunshine, Miami · Day, Miami · Night, and Cats & dogs. You can undo a theme change in one step. Objects you colored manually keep their colors. For older files, first create an updated copy with `mindmap-cli upgrade`.
 

@@ -28,14 +28,67 @@ test('new Agent maps derive branches without persisting transient colors, even i
   assert.equal(view.colors,undefined);
   graph.nodes.reverse();
   graph.nodes[0].x=-400;
-  assert.deepEqual(nodeThemeSlots(graph,view),{root:0,left:1,right:2,leaf:1,tip:1});
+  assert.deepEqual(nodeThemeSlots(graph,view),{root:0,left:1,right:2,leaf:3,tip:5});
   assert.deepEqual(view.themeSlots,{});
   view.themeSlots={root:6,left:0,leaf:5};
   view.colors={left:'#abcdef'};
-  assert.deepEqual(nodeThemeSlots(graph,view),{root:6,left:0,right:7,leaf:5,tip:5});
+  const slots=nodeThemeSlots(graph,view);
+  assert.deepEqual([slots.root,slots.left,slots.right,slots.leaf],[6,0,7,5]);
+  assert.notEqual(slots.tip,slots.leaf);
   assert.equal(projectedStyles(view.themeSlots,new Map([['other','left']]))?.other,0);
   assert.equal(projectedStyles(view.colors,new Map([['other','left']]))?.other,'#abcdef');
   assert.deepEqual(view.themeSlots,{root:6,left:0,leaf:5});
+});
+
+test('large branches rotate a small palette across siblings and down long chains',()=>{
+  const {graph,view}=mindMap();
+  const [,left,right,leaf,tip]=graph.nodes;
+  function add(parent:typeof left,id:string){
+    const child={...parent,id,edges:[]};
+    graph.nodes.push(child);
+    parent.edges.push({...left.edges[0],id:'to-'+id,target:id});
+    return child;
+  }
+  const group=add(left,'group');
+  add(left,'other');
+  for(let i=0;i<12;i++)add(group,'item-'+i);
+  let tail=tip;
+  for(let i=0;i<50;i++)tail=add(tail,'next-'+i);
+  const slots=nodeThemeSlots(graph,view);
+  const branch=new Set(graph.nodes.filter(n=>n.id!=='root'&&n!==right).map(n=>slots[n.id]));
+  assert.equal(branch.size,4);
+  assert.ok(!branch.has(slots.root));
+  for(const parent of graph.nodes){
+    const children=parent.edges.map(e=>slots[e.target]);
+    assert.ok(!children.includes(slots[parent.id]));
+    for(let i=0;i<children.length;i++){
+      const window=children.slice(i,i+3);
+      assert.equal(new Set(window).size,window.length);
+    }
+  }
+  assert.equal(new Set([slots[left.id],slots[leaf.id],slots[tip.id],slots['next-0']]).size,4);
+  add(right,'unrelated');
+  const extended=nodeThemeSlots(graph,view);
+  for(const [id,slot] of Object.entries(slots))assert.equal(extended[id],slot);
+  assert.deepEqual(view.themeSlots,{});
+});
+
+test('automatic siblings respect reserved slots, including intentional repeats and zero',()=>{
+  const {graph,view}=mindMap();
+  const [,left]=graph.nodes;
+  for(const id of ['pinned','repeat','free','zero','last','following']){
+    graph.nodes.push({...left,id,edges:[]});
+    left.edges.push({...left.edges[0],id:'to-'+id,target:id});
+  }
+  view.themeSlots={pinned:3,repeat:3,zero:0,following:7};
+  view.colors={tip:'#112233'};
+  const slots=nodeThemeSlots(graph,view);
+  assert.deepEqual([slots.pinned,slots.repeat,slots.zero],[3,3,0]);
+  assert.equal(new Set([slots.left,slots.leaf,slots.following,slots.pinned]).size,4);
+  assert.notEqual(slots.free,slots.repeat);
+  assert.notEqual(slots.last,slots.zero);
+  assert.notEqual(slots.last,slots.following);
+  assert.deepEqual(view.colors,{tip:'#112233'});
 });
 
 test('cyclic, multi-parent and undirected networks retain explicit groups without inventing parents',()=>{

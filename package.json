@@ -1,6 +1,6 @@
 {
   "name": "@magic_mindmap/cli",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
   "description": "Offline HTML graph editing with manual save and disk-change refresh.",
   "type": "module",
@@ -15,10 +15,10 @@
     "dist/html/skills/mindmap-open/SKILL.md",
     "dist/html/skills/mindmap-open/references/file-interface.md",
     "dist/html/themes.json",
-    "dist/html/runtime/1.0.4/app.js",
-    "dist/html/runtime/1.0.4/app.css",
-    "dist/html/runtime/1.0.4/app.js.LEGAL.txt",
-    "dist/html/runtime/1.0.4/manifest.json"
+    "dist/html/runtime/1.0.5/app.js",
+    "dist/html/runtime/1.0.5/app.css",
+    "dist/html/runtime/1.0.5/app.js.LEGAL.txt",
+    "dist/html/runtime/1.0.5/manifest.json"
   ],
   "scripts": {
     "build:site": "npm run pack:public && node app/scripts/build-showcase.ts",

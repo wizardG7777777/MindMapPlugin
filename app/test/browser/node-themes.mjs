@@ -71,25 +71,31 @@ try {
     return run('read').chart;
   }
   const slots=()=>page.locator('article.node').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.themeSlot)));
-  assert.deepEqual(await slots(),[0,1,2,1,2]);
+  assert.deepEqual(await slots(),[0,1,2,3,4]);
   run('update',{revision:saved.revision,changes:[{op:'add',path:'/views/0/themeSlots/a',value:7}]});
   await page.locator('[data-node-id=a][data-theme-slot="7"]').waitFor();
+  const grouped=[0,7,2,2,4];
   for(const [id,palette] of Object.entries(chartPalettes)){
     await choose(id);
-    assert.deepEqual(await slots(),[0,7,2,7,2]);
+    assert.deepEqual(await slots(),grouped);
     const paints=await page.locator('article.node').evaluateAll(nodes=>nodes.map(n=>{
       const title=n.querySelector('.node-title-cap')??n.querySelector('.node-heading .field.title');
       const css=getComputedStyle(title);
-      return {color:n.style.getPropertyValue('--node-theme-color'),paint:title instanceof SVGElement?css.fill:css.background};
+      // Firefox can return an empty shorthand for layered backgrounds.
+      const paint=title instanceof SVGElement?css.fill:css.backgroundColor+' '+css.backgroundImage;
+      return {color:n.style.getPropertyValue('--node-theme-color'),paint};
     }));
-    assert.deepEqual(paints.map(p=>p.color),[0,7,2,7,2].map(i=>palette.colors[i]));
-    assert.notEqual(paints[2].paint,paints[3].paint,id);
+    assert.deepEqual(paints.map(p=>p.color),grouped.map(i=>palette.colors[i]));
+    for(const [parent,child] of [[0,1],[0,2],[1,3],[2,4]]){
+      assert.notEqual(paints[parent].color,paints[child].color,id);
+      assert.notEqual(paints[parent].paint,paints[child].paint,id+' '+parent+' → '+child);
+    }
   }
   await color('a','紫色');
   await choose('miami-day');
   assert.equal(await node('a').getAttribute('data-custom-color'),'#8a5aa0');
   assert.equal(await node('a').getAttribute('data-theme-slot'),null);
-  assert.equal(await node('c').getAttribute('data-theme-slot'),'7');
+  assert.equal(await node('c').getAttribute('data-theme-slot'),'2');
   await color('a','恢复默认颜色');
   assert.equal(await node('a').getAttribute('data-theme-slot'),'7');
   await color('a','紫色');await color('b','绿色');
@@ -105,7 +111,7 @@ try {
   await theme().click();
   assert.match(await reset().innerText(),/2 个节点/);
   await reset().click();
-  assert.deepEqual(await slots(),[0,7,2,7,2]);
+  assert.deepEqual(await slots(),grouped);
   await page.getByRole('button',{name:'撤销',exact:true}).click();
   assert.equal(await page.locator('article[data-custom-color]').count(),2);
   await theme().click();await reset().click();
