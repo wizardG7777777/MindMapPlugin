@@ -18,6 +18,10 @@
     outline-color:var(--mm-accent);
     scrollbar-color:var(--card-rim) transparent;
   }
+  & .node[data-theme-slot] {
+    --cap:color-mix(in srgb,var(--node-theme-color) 35%,white);
+    --rim:color-mix(in srgb,var(--node-theme-color) 82%,var(--nt-shade));
+  }
   & .node[data-custom-color] {
     --cap:color-mix(in srgb,var(--node-color) 35%,white);
     --rim:var(--node-color);

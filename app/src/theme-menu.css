@@ -17,6 +17,12 @@
   background:var(--mm-soft);color:var(--mm-accent);font-weight:650;
 }
 .mm-theme-panel button b {flex:1;overflow:hidden;text-overflow:ellipsis;font-weight:inherit}
+.mm-theme-divider {margin:5px 6px;border-top:1px solid var(--mm-rule)}
+.mm-workspace .mm-head .mm-theme-panel .mm-theme-reset {
+  display:grid;grid-template-columns:1fr auto;gap:3px 8px;white-space:normal;
+}
+.mm-theme-reset small {font-size:12px;color:var(--mm-muted)}
+.mm-theme-hint {grid-column:1/-1}
 @media(min-width:781px){.mm-workspace .mm-insight {right:480px}}
 @media(min-width:591px) and (max-width:780px){.mm-workspace .mm-insight {right:354px}}
 @media(max-width:780px){.mm-head .mm-theme {padding:6px 8px}}

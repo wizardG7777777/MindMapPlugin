@@ -180,7 +180,7 @@ export function ContextMenu({ direction, target, x, y, shape, line, expanded, ca
       {submenu==='line'&&LINE_KINDS.map(option=><button key={option.value} role="menuitemradio" aria-checked={line===option.value}
         onClick={()=>execute({kind:'line',line:option.value})}><LineIcon direction={direction?.value} kind={option.value}/><span>{option.label}</span></button>)}
       {submenu==='color'&&Object.entries(objectColors).map(([label,value])=>
-        <button key={label} role="menuitemradio" aria-checked={(color??'')===value} onClick={()=>execute({kind:'color',value})}>
+        <button key={label} role="menuitemradio" aria-checked={(color??'').toLowerCase()===value} onClick={()=>execute({kind:'color',value})}>
           <i className="mm-color-sample" style={{backgroundColor:value||undefined}}/>{label}
         </button>)}
       {submenu==='link'&&<>

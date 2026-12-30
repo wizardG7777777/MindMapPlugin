@@ -100,7 +100,7 @@ Use **Theme** to change every view of the current dataset, including comparisons
 
 ### Editor
 
-**In development for `1.0.3`.** Mind maps use theme colors by branch. To keep custom groups, ask your agent to assign `themeSlots`. Nodes with manually assigned colors keep those colors when you change themes. Right-click a node to restore its theme color, or choose **Theme → Restore theme colors** to reset the current view. You can undo the reset.
+**Theme colors.** Mind maps use theme colors by branch. To keep custom groups, ask your agent to assign `themeSlots`. Nodes with manually assigned colors keep those colors when you change themes. Right-click a node to restore its theme color, or choose **Theme → Restore theme colors** to reset the current view. You can undo the reset.
 
 All 18 view types start with Jade lake. The **Theme** menu offers Clear sky, Jade lake, Woodland, Sunshine, Miami · Day, Miami · Night, and Cats & dogs. You can undo a theme change in one step. Objects you colored manually keep their colors. For older files, first create an updated copy with `mindmap-cli upgrade`.
 

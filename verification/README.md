@@ -1,5 +1,7 @@
 # 验证记录
 
+- [节点主题配色](../app/test/browser/node-themes.mjs) · `1.0.3` 本地验证版。覆盖七套主题、五种形状、按分支分配主题色、保留固定颜色、恢复当前视图的主题配色、撤销和保存重开。
+
 - [安装与受限环境回归](agent-skills/README.md#版本-102) · `1.0.2`。覆盖 npm 11 和 12 的打包结果、指定 Codex、隔离资源目录和独立 HTML 导出。在 912×996 视口用 26 个节点验证首次适屏与手动缩放。[修复前](agent-skills/viewport-fit-1.0.1.png) · [修复后](agent-skills/viewport-fit-1.0.2.png)。
 
 - [同侧自动连接点排序](../app/test/automatic-ports.test.ts) · `1.0.0-alpha.77`。在 71.1% 缩放下重放“现代网页”，保持节点、关系和连线 ID 不变，两处交叉均消失。[修复前](port-order/web-before.png) · [修复后](port-order/web-after.png)。Chrome 逐一渲染四条边的 24 种 ID 排列，每种均为零交叉。Firefox 复测原始排列同样通过。

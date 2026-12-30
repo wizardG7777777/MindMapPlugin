@@ -153,20 +153,33 @@
   & .graph-search,& .graph-search input[type=text] {background:#25243a;color:var(--mm-ink);border-color:#6b6980}
   & .graph-search button:hover:enabled {color:#fff;background:#43405c}
   & .node {color:var(--mm-ink)}
+  /* Shaped cards keep light text on dark SVG caps. Rectangular cards use
+     dark ink on a luminous gradient, including when expanded. */
+  & .node[data-theme-slot] {
+    --mi-rim:color-mix(in srgb,var(--node-theme-color) 74%,#f7ddff);
+    --mi-cap:color-mix(in srgb,var(--node-theme-color) 32%,#1e182c);
+    --mi-title:linear-gradient(103deg,color-mix(in srgb,var(--node-theme-color) 46%,white),
+      color-mix(in srgb,var(--node-theme-color) 34%,#ffe4f6) 58%,
+      color-mix(in srgb,var(--node-theme-color) 24%,white) 85%,#fec088)
+  }
   & .node:not(.shaped) {
-    background:#1e182c;border-color:#ab82ca;box-shadow:0 0 12px #a543ff4f
+    background:#1e182c;border-color:var(--mi-rim,#ab82ca);box-shadow:0 0 12px #a543ff4f
   }
   & .node:not(.shaped):not([data-custom-color]) .field.title {
-    background:linear-gradient(103deg,#ab82ca,#df90b8 58%,#ffb2c6 85%,#fec088);
+    background:var(--mi-title,linear-gradient(103deg,#ab82ca,#df90b8 58%,#ffb2c6 85%,#fec088));
     color:#0f0d1b;box-shadow:inset 0 -2px #e9b993
   }
   & .node:not(.shaped):not([data-custom-color]) .field.title a {color:#28133a}
   & .node[data-custom-color]:not(.shaped) {border-color:var(--node-color)}
   & .node[data-custom-color]:not(.shaped) .field.title {background:color-mix(in srgb,var(--node-color) 32%,#1a1828)}
   & .node.shaped .node-surface {fill:#1e182c}
-  & .node.shaped .node-title-cap {fill:#463673}
-  & .node.shaped[data-custom-color] .node-contour {fill:color-mix(in srgb,var(--node-color) 20%,transparent)}
-  & .node.shaped:not([data-selected],[data-located],[data-connection-start],.focused) .node-contour {stroke:#be65ff}
+  & .node.shaped .node-title-cap {fill:var(--mi-cap,#463673)}
+  & .node.shaped[data-theme-slot] .node-heading a {color:inherit}
+  & .node.shaped[data-custom-color] {
+    --mi-rim:var(--node-color);
+    --mi-cap:color-mix(in srgb,var(--node-color) 32%,#1a1828)
+  }
+  & .node.shaped:not([data-selected],[data-located],[data-connection-start],.focused) .node-contour {stroke:var(--mi-rim,#be65ff)}
   & .node :is(.expand,.shape-caption) {color:var(--mm-accent);background:var(--mm-soft)}
   & .node a {color:#f095ff}
   & .mm-detail-facts {border-color:var(--mm-rule)}

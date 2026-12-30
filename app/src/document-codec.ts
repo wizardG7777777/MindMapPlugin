@@ -206,6 +206,10 @@ export function validateDocument(doc: DocumentModel): void {
       v.name + ' 隐藏的记录无效。');
     if(v.colors!==undefined)check(object(v.colors)&&!Array.isArray(v.colors)&&Object.entries(v.colors).every(([id,c])=>
       rows.get(v.dataset)!.has(id)&&typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)),v.name+' 对象颜色无效。');
+    if(v.themeSlots!==undefined)check(v.kind==='nodeGraph'&&object(v.themeSlots)&&
+      (Object.getPrototypeOf(v.themeSlots)===Object.prototype||Object.getPrototypeOf(v.themeSlots)===null)&&
+      Object.entries(v.themeSlots).every(([id,slot])=>rows.get(v.dataset)!.has(id)&&Number.isInteger(slot)&&slot>=0&&slot<8),
+      v.name+' 节点主题色分组无效，仅节点关系图支持按记录指定 0 到 7 的整数。');
     if(v.barBounds!==undefined)check(['bar','balance','stacked'].includes(v.kind)&&object(v.barBounds)&&
       Object.entries(v.barBounds).every(([id,b])=>rows.get(v.dataset)!.has(id)&&Array.isArray(b)&&b.length===2&&
         number(b[0])&&number(b[1])&&0<=b[0]&&b[0]<b[1]&&b[1]<=1),v.name+' 柱形左右边界无效。');
@@ -470,6 +474,13 @@ export function adjustLineAnchors(line: LineLayout, before: Relation, after: Rel
   }
 }
 
+/** Preserve both the fixed override and the theme slot it currently masks. */
+export function copyRowStyle(view:ChartView,original:string,copy:string) {
+  if(view.colors?.[original])view.colors[copy]=view.colors[original];
+  if(view.themeSlots && Object.hasOwn(view.themeSlots,original))view.themeSlots[copy]=view.themeSlots[original];
+  if(view.barBounds?.[original])view.barBounds[copy]=[...view.barBounds[original]];
+}
+
 /** Retained for scripts that use the previous API name. */
 export {syncNodeGraph as syncFreeGraph};
 
@@ -521,12 +532,16 @@ export function syncNodeGraph(doc: DocumentModel, targetView: ChartView|string, 
   doc.relations.push(...links.filter(r => !sameOwner(r)));
   for (const v of doc.views) {
     if (v.dataset !== set.id) continue;
-    if(v.colors){
-      for(const [copy,original] of copies??[])if(ids.has(copy)&&!previous.has(copy)&&v.colors[original])v.colors[copy]=v.colors[original];
-      for(const key of Object.keys(v.colors))if(!ids.has(key))delete v.colors[key];
+    if(copies&&(v.colors||v.themeSlots||v.barBounds))for(const [copy,original] of copies){
+      if(ids.has(copy)&&!previous.has(copy))copyRowStyle(v,original,copy);
+    }
+    if(v.colors)for(const key of Object.keys(v.colors))if(!ids.has(key))delete v.colors[key];
+    if(v.themeSlots){
+      const keys=Object.keys(v.themeSlots);
+      for(const key of keys)if(!ids.has(key))delete v.themeSlots[key];
+      if(keys.length&&!Object.keys(v.themeSlots).length)delete v.themeSlots;
     }
     if(v.barBounds){
-      for(const [copy,original] of copies??[])if(ids.has(copy)&&!previous.has(copy)&&v.barBounds[original])v.barBounds[copy]=[...v.barBounds[original]];
       for(const key of Object.keys(v.barBounds))if(!ids.has(key))delete v.barBounds[key];
       if(!Object.keys(v.barBounds).length)delete v.barBounds;
     }

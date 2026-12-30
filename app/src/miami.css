@@ -201,14 +201,20 @@
   & .zoom-control input {accent-color:#087d7e}
   & :is(.toolbar,.zoom-control) {border-color:#aad2df;background:#faffff;box-shadow:0 5px 18px #31688520}
   & .node {color:#103e4b}
+  & .node[data-theme-slot] {
+    --mi-rim:color-mix(in srgb,var(--node-theme-color) 78%,#087d7e);
+    --mi-cap:color-mix(in srgb,var(--node-theme-color) 35%,white);
+    --mi-title:linear-gradient(110deg,var(--mi-cap),color-mix(in srgb,var(--mi-cap) 55%,white) 43%,
+      var(--mi-cap) 83%,color-mix(in srgb,var(--mi-cap) 68%,#a5d8ff))
+  }
   & .node:not(.shaped):not([data-custom-color]) {
-    background:#fffffffa;border-color:#71cfc8;box-shadow:0 6px 14px #134a6c1c
+    background:#fffffffa;border-color:var(--mi-rim,#71cfc8);box-shadow:0 6px 14px #134a6c1c
   }
   & .node:not(.shaped):not([data-custom-color]) .field.title {
-    background:linear-gradient(110deg,#a7efd9,#c6f4ec 43%,#b6e6ff 83%,#a5d8ff);box-shadow:inset 0 -3px #ffad93
+    background:var(--mi-title,linear-gradient(110deg,#a7efd9,#c6f4ec 43%,#b6e6ff 83%,#a5d8ff));box-shadow:inset 0 -3px #ffad93
   }
-  & .node.shaped:not([data-custom-color]) .node-title-cap {fill:#a5ede2}
-  & .node.shaped:not([data-custom-color],[data-selected],[data-located],[data-connection-start],.focused) .node-contour {stroke:#3bb2af}
+  & .node.shaped:not([data-custom-color]) .node-title-cap {fill:var(--mi-cap,#a5ede2)}
+  & .node.shaped:not([data-custom-color],[data-selected],[data-located],[data-connection-start],.focused) .node-contour {stroke:var(--mi-rim,#3bb2af)}
   & .expand {color:#087d7e}
 }
 @container (max-width:620px) {

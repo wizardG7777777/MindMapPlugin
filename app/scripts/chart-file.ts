@@ -31,8 +31,11 @@ export function requireHTML(path: string) {
 }
 
 export function starterChart(title:string,resources:Graph['resources']) {
-  return fromGraph({format:FORMAT,lang:'zh-CN',title,classes:['map','default'],resources,
+  const doc=fromGraph({format:FORMAT,lang:'zh-CN',title,classes:['map','default'],resources,
     nodes:[{id:'node-1',classes:['basic'],shape:'round-rect',x:0,y:0,title:'新节点',card:'',notes:'',edges:[]}]});
+  // Allow an Agent to add /views/0/themeSlots/<row-id> directly via JSON Patch.
+  doc.views[0].themeSlots={};
+  return doc;
 }
 
 export function createChart(path: string, title=basename(path).replace(/\.html?$/i,'')) {

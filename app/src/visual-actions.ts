@@ -1,7 +1,7 @@
 import { activeView, sourceData, viewData } from './document-engine.ts';
 import { copiedEnds } from './object-commands.ts';
 import { hierarchy, taskPlan } from './planning.ts';
-import { adjustLineAnchors } from './document-codec.ts';
+import { adjustLineAnchors, copyRowStyle } from './document-codec.ts';
 import type { DirectionChoice } from './edge-tools.ts';
 import { newId, newRow, numeric } from './document-defaults.ts';
 import { NODE_GRAPH_NAME, type ChartView, type Dataset, type DocumentModel, type Encoding, type Field, type ViewKind } from './document.ts';
@@ -52,7 +52,11 @@ export function insertObject(doc:DocumentModel, v:ChartView, id:string, original
     row.values[nameField.id]=name;
   }
   // A copied observation keeps all measured data, including both coordinates.
-  if(src){ds.rows.push(row);return row}
+  if(src){
+    copyRowStyle(v,src.id,id);
+    ds.rows.push(row);
+    return row;
+  }
   for(const f of ds.fields) {
     if(!numeric(f)||f.readonly||doc.calculations?.some(c=>c.dataset===ds.id&&c.field===f.id))continue;
     if(f.id===enc.duration||f.id===enc.progress) continue;
@@ -111,8 +115,6 @@ export function duplicateObjects(doc:DocumentModel,view:ChartView,ids:string[]){
       const next=copies.get(row.values[f.id] as string);
       if(next)row.values[f.id]=next;
     }
-    if(view.colors?.[original])view.colors[id]=view.colors[original];
-    if(view.barBounds?.[original])view.barBounds[id]=[...view.barBounds[original]];
   }
   const tools=chartTools(view);
   if(tools.link&&(!tools.points||view.overlay))for(const rel of relations){

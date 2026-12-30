@@ -79,6 +79,10 @@
   & .node:has([data-fur="1"]) {--fur:#c9eee2;--seam:#6ab4a1}
   & .node:has([data-fur="2"]) {--fur:#ffd3df;--seam:#df879e}
   & .node:has([data-fur="3"]) {--fur:#e0d9ff;--seam:#9380c7}
+  & .node[data-theme-slot] {
+    --fur:color-mix(in srgb,var(--node-theme-color) 32%,white);
+    --seam:color-mix(in srgb,var(--node-theme-color) 78%,#794838)
+  }
   & .node[data-custom-color] {--fur:color-mix(in srgb,var(--node-color) 35%,white)}
   & .node:not(.expanded) {overflow:visible}
   & .pet-frame {position:absolute;inset:0;pointer-events:none;z-index:1}

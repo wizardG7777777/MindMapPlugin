@@ -55,6 +55,8 @@ export interface ChartView {
   palette?:ChartPalette;
   theme?:string;
   colors?:Record<string,string>;
+  /** Node graph only. Source row ID → theme color index (0..7), retained beneath fixed colors. */
+  themeSlots?:Record<string,number>;
   /** Left and right edges as fractions of each bar's available horizontal slot. */
   barBounds?:Record<string,[number,number]>;
   lineKinds?:Record<string,LineLayout['kind']>;

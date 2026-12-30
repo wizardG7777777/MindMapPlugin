@@ -4,7 +4,7 @@ HTML 是唯一持久化的图表数据源。用户仍能双击文件，开发者
 
 ## 快速使用
 
-CLI 要求 Node.js 22.18.0 或更新版本，源码构建要求 22.20.0 或更新版本。安装后使用 `mindmap-cli`，Windows 也可用 `mindmap-cli.cmd`。在存放安装包的独立目录运行 `npx --offline --yes ./magic_mindmap-cli-1.0.2.tgz init`，默认自动注册到共享目录和检测到的用户级目录。追加 `--select` 手动选择，或用 `--skills-dir <目录>` 指定技能父目录。用 `--skip-skills` 可跳过技能。
+CLI 要求 Node.js 22.18.0 或更新版本，源码构建要求 22.20.0 或更新版本。安装后使用 `mindmap-cli`，Windows 也可用 `mindmap-cli.cmd`。在存放安装包的独立目录运行 `npx --offline --yes ./magic_mindmap-cli-1.0.3.tgz init`，默认自动注册到共享目录和检测到的用户级目录。追加 `--select` 手动选择，或用 `--skills-dir <目录>` 指定技能父目录。用 `--skip-skills` 可跳过技能。
 
 独立包在包含 `mindmap.mjs` 的目录把下面的 `mindmap-cli` 换为 `node mindmap.mjs`。源码仓库先执行 `npm --prefix app ci`、`npm run build`，再用 `npm run --silent mindmap --` 代替 `mindmap-cli`。
 
@@ -110,6 +110,21 @@ $request = @{
 }
 $request | ConvertTo-Json -Depth 10 -Compress | mindmap-cli update "项目管理.html"
 ```
+
+## Agent 创建思维导图
+
+从 1.0.3 开始，`nodeGraph` 默认跟随当前数据集的主题。可见节点组成父节点指向子节点的单根树时，根节点默认使用第 0 号主题色，一级分支按连线顺序循环取其余七色，子节点沿用所在分支的颜色。自动分配不写入文件，拖动卡片不改变分组。无向、多父、环形或不连通的图保留主题的基础样式，仍可显式分组。
+
+若分组有特定含义，例如对照图的左侧和右侧，在视图上设置 `themeSlots`。以下是 `views[0]` 的局部示例，键必须是实际存在的记录 ID。同一组使用相同的 0–7 整数，主题切换时重新取色。需要跨结构编辑保持分组的节点应明确写入编号。
+
+```json
+{
+  "themeSlots": { "root": 1, "left": 0, "right": 2 },
+  "colors": { "right": "#426bb1" }
+}
+```
+
+示例中的 `right` 有用户指定的蓝色，优先于第 2 号主题色。普通新图省略 `colors`。编辑旧图时不要猜测十六进制颜色的来源。恢复单个节点可移除对应的 `colors` 键，恢复整张视图可移除该视图的 `colors`，保留 `themeSlots` 和其他视图。界面提供「修改颜色 → 恢复默认颜色」和「主题 → 恢复主题配色」。
 
 ## 浏览器与 Agent
 

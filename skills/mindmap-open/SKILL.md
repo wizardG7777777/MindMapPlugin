@@ -7,6 +7,12 @@ description: 使用 MindMap CLI 创建、读取、修改和校验本地 HTML 导
 
 新建时运行 `mindmap-cli create "项目管理.html" "项目管理"`。用 `mindmap-cli read "项目管理.html"` 取得数据和 revision，按[文件接口](../../docs/design/file-interface.md)用 update 或 save 写回。修改后用 `mindmap-cli validate "项目管理.html"` 核对。遇到版本冲突先重读并合并，保留用户的修改。
 
+### 思维导图配色
+
+默认让节点跟随主题。单根向外的树会自动按一级分支配色，后代沿用分支色。需要指定分组时，在对应 `nodeGraph` 视图的 `themeSlots` 中按记录 ID 填 0–7 的整数，同组用同一数字。例如 `{"root":1,"left":0,"right":2}`，切换主题会重新取色。常规分组请勿写死十六进制颜色。
+
+仅在用户明确要求固定颜色时写入视图的 `colors`。修改已有图时保留手动固定色和已有分组。用户要求恢复主题配色时只移除指定视图或指定节点的固定色，保留 `themeSlots`。旧图需要新配色功能时先升级副本。
+
 如果找不到命令，检查本技能目录下的 `.mindmap-install.json`，可用 `node "<cli 字段的路径>"` 代替 `mindmap-cli`。在源码仓库构建后也可用 `npm run --silent mindmap --`，独立包用 `node mindmap.mjs`。
 
 沙盒拒绝访问用户资源目录时，先查看错误中的 `stage` 和 `hint`。新建图可将 `MINDMAP_DATA_HOME` 设为工作区内可持久读写的绝对路径，并在后续命令中沿用。已有图仍引用原资源。不要把沙盒权限错误当成资源损坏。

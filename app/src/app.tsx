@@ -29,6 +29,7 @@ import { shapeLayoutStyle } from './shape-layout.ts';
 import { EdgeCrossings, edgeColor, natureEdgeColor, nightEdgeColor, petEdgeColor } from './edge-crossings.ts';
 import { browserResources, embedded, embedImages, imageSources, base64, imageType } from './portable.ts';
 import { themeStyle,selectedTheme,retainUsedThemes } from './theme-pack.ts';
+import { nodeThemeSlots, projectedStyles } from './node-theme.ts';
 import { isFlatPalette, isNature } from './chart-palettes.ts';
 import { bezierLayout } from './bezier-routing.ts';
 import { changeEdgeLabel, EdgeLabelLayout } from './edge-label.ts';
@@ -1402,7 +1403,11 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
   const zoomPercent = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumSignificantDigits: 3 }).format(view.scale);
   const book=state.current.book;
   const currentView=book&&activeView(book.current);
-  const colors=currentView?.colors;
+  const colors=projectedStyles(currentView?.colors,state.current.copies);
+  const fixedNodeCount=graph && colors ? graph.nodes.filter(n=>colors[n.id]).length +
+    (currentView?.exclude?.filter(id=>colors[id]).length??0) : 0;
+  const slots=graph && currentView?.kind==='nodeGraph'
+    ? nodeThemeSlots(graph,{...currentView,themeSlots:projectedStyles(currentView.themeSlots,state.current.copies)}) : undefined;
   const graphTheme=graph&&currentView&&book?selectedTheme(book.current,currentView):undefined;
   const graphPalette=graphTheme?.base;
   const nature=isNature(graphPalette);
@@ -1436,7 +1441,7 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
         {(graph||book)&&<button type="button" disabled={state.current.busy||reading} onClick={()=>void save(true)}>{window.showSaveFilePicker?'保存副本…':'下载副本'}</button>}
       </div>
     </aside>}
-    {book && <Workspace doc={book.current} base={state.current.base} apply={applyDocument} reading={reading}
+    {book && <Workspace doc={book.current} base={state.current.base} apply={applyDocument} reading={reading} fixedNodeCount={fixedNodeCount}
       allowEmbedNavigation={hostedStandalone && window.parent!==window && temporary && !state.current.importedName && !liveHandle}
       onReading={next=>{
         if(next&&!prepareDocument())return;
@@ -1560,15 +1565,18 @@ function App({ liveHandle, sessionBase, reload }: { liveHandle: SessionHandle | 
           </div>;
           const shaped = !isExpanded && ['diamond', 'parallelogram', 'circle'].includes(node.shape);
           const footprint = expandedFootprints.current.get(node.id);
+          const customColor = colors && Object.hasOwn(colors,node.id) ? colors[node.id] : undefined;
+          const slot = !customColor && slots && Object.hasOwn(slots,node.id) ? slots[node.id] : undefined;
           return <React.Fragment key={node.id}>
             {isExpanded && footprint && <div aria-hidden="true" className="node-footprint" data-footprint-id={node.id}
               data-shape={node.shape} style={{ left: node.x, top: node.y, ...footprint }} />}
             <article data-node-id={node.id} data-selected={selection.has(node.id) ? '' : undefined} data-shape={node.shape} data-located={currentHit?.id === node.id ? '' : undefined} data-source-x={node.x} data-source-y={node.y}
-            data-custom-color={colors?.[node.id]??undefined}
+            data-custom-color={customColor} data-theme-slot={slot}
             data-connection-start={connectionStart ? '' : undefined} className={`node ${shaped ? 'shaped' : ''} ${editing ? 'focused' : ''} ${isExpanded ? 'expanded' : ''}`}
             aria-label={`节点 ${node.id}${connectionStart ? (connection?.direction === 'undirected' ? '，已选为连线端点' : '，已选为连线起点') : ''}`} style={{ left: position.x, top: position.y,
               ...(shaped ? shapeLayoutStyle(node.shape) : {}),
-              ...(colors?.[node.id]?{'--node-color':colors[node.id]}:{}),
+              ...(customColor ? {'--node-color':customColor} :
+                slot !== undefined ? {'--node-theme-color':graphTheme?.colors[slot]} : {}),
               ...(reader ? { ...reader, '--reader-height': `${reader.maxHeight}px`,
                 // The floating reader keeps screen-space type sizes inside the scaled world.
                 '--card-title-size': `${26 / view.scale}px`, '--card-text-size': `${18 / view.scale}px` } : {}) }}

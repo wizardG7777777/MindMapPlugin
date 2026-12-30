@@ -210,7 +210,8 @@ button:disabled { opacity: .4; cursor: default; }
 .mm-context-submenu {width:min(224px,calc(100vw - 16px))}
 .node[data-custom-color]:not(.shaped) {border-color:var(--node-color)}
 .node[data-custom-color]:not(.shaped) .field.title {background:color-mix(in srgb,var(--node-color) 35%,white)}
-.node[data-custom-color].shaped .node-contour {fill:color-mix(in srgb,var(--node-color) 22%,white)}
+.node[data-custom-color].shaped .node-title-cap {fill:color-mix(in srgb,var(--node-color) 35%,white)}
+.node[data-custom-color].shaped:not([data-selected],[data-located],[data-connection-start],.focused) .node-contour {stroke:var(--node-color)}
 .mm-context-submenu { width: min(220px, calc(100vw - 16px)); }
 .mm-context-menu [role="menu"]:focus-visible { outline: 2px solid #9cbef2; outline-offset: 2px; border-radius: 5px; }
 

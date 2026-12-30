@@ -168,8 +168,10 @@ export function removeRows(doc:DocumentModel,dataset:string,ids:ReadonlySet<stri
     for(const id of ids) {
       if(v.layout)delete v.layout.cards[id];
       if(v.colors)delete v.colors[id];
+      if(v.themeSlots)delete v.themeSlots[id];
       if(v.barBounds)delete v.barBounds[id];
     }
+    if(v.themeSlots&&!Object.keys(v.themeSlots).length)delete v.themeSlots;
     if(v.barBounds&&!Object.keys(v.barBounds).length)delete v.barBounds;
     retainLineEdges(v,id=>!ids.has(id));
     for(const id of removed) {

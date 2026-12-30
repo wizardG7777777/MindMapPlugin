@@ -5,6 +5,7 @@ import './theme-menu.css';
 interface Props {
   dataset:string; count:number; current:ThemePack; packs?:ThemePack[];
   busy:boolean; choose:(theme:ThemePack)=>void;
+  resetColors?:{count:number; run:()=>void};
 }
 
 function PaletteIcon(){
@@ -14,7 +15,7 @@ function PaletteIcon(){
   </svg>;
 }
 
-export function ThemeMenu({dataset,count,current,packs,busy,choose}:Props){
+export function ThemeMenu({dataset,count,current,packs,busy,choose,resetColors}:Props){
   const [open,setOpen]=useState(false);
   const trigger=useRef<HTMLButtonElement>(null),panel=useRef<HTMLDivElement>(null);
   const id=useId();
@@ -42,6 +43,7 @@ export function ThemeMenu({dataset,count,current,packs,busy,choose}:Props){
     };
   },[open]);
   const key=themeKey(current);
+  const hint=resetColors?.count?'仅清除当前视图 '+resetColors.count+' 个节点的固定色':'当前视图没有固定颜色的节点';
   const options=new Map(bundledThemes.map(t=>[themeKey(t),t]));
   for(const pack of packs??[])options.set(themeKey(pack),pack);
   return <>
@@ -56,7 +58,7 @@ export function ThemeMenu({dataset,count,current,packs,busy,choose}:Props){
     {open&&<div id={id} ref={panel} role="menu" className="mm-theme-panel" aria-label="选择数据集主题"
       onKeyDown={e=>{
         if(e.key==='Escape'){e.stopPropagation();close();return;}
-        const buttons=Array.from(e.currentTarget.querySelectorAll('button'));
+        const buttons=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button:enabled'));
         const index=buttons.indexOf(document.activeElement as HTMLButtonElement);
         const next=({Home:0,End:buttons.length-1,ArrowDown:index+1,ArrowUp:index-1} as Record<string,number>)[e.key];
         if(next!==undefined){e.preventDefault();e.stopPropagation();buttons[(next+buttons.length)%buttons.length].focus();}
@@ -72,6 +74,15 @@ export function ThemeMenu({dataset,count,current,packs,busy,choose}:Props){
           {key===value&&<svg width="16" height="16" aria-hidden="true" viewBox="0 0 16 16"><path d="m2 8 4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2"/></svg>}
         </button>;
       })}
+      {resetColors&&<>
+        <div role="separator" className="mm-theme-divider"/>
+        <button type="button" role="menuitem" tabIndex={-1} className="mm-theme-reset"
+          aria-label="恢复主题配色" aria-description={hint+(resetColors.count?'，保存前可撤销':'')}
+          disabled={busy||!resetColors.count} onClick={()=>{close();resetColors.run();}}>
+          <span>恢复主题配色</span>{!!resetColors.count&&<small>保存前可撤销</small>}
+          <small className="mm-theme-hint">{hint}</small>
+        </button>
+      </>}
     </div>}
   </>;
 }

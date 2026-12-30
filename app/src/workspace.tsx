@@ -36,6 +36,7 @@ import './pets.css';
 
 interface WorkspaceProps {
   allowEmbedNavigation?:boolean;
+  fixedNodeCount:number;
   manuallyMoved:boolean; base:string|null;
   doc:DocumentModel; apply:Apply; reading:boolean; onReading:(next:boolean)=>void;
   onSave():void; onExport():void; onCopy():void; onOpen():void; onLinkOriginal?():void; onUndo():void; canUndo:boolean;
@@ -79,7 +80,7 @@ const canEdit=(v:ChartView)=>v.editable && v.editPolicy!=='readonly';
 const connectionMode=(v:ChartView)=>v.kind==='line'&&v.encoding.series?'both':chartTools(v).link;
 const planning=['gantt','hierarchy','network','sankey','treemap','kanban'];
 
-export function Workspace({doc,apply,onSave,onExport,onCopy,onOpen,onLinkOriginal,onUndo,canUndo,error,onError,temporary,download,busy,reading,onReading,bindingIssue,manuallyMoved,base,allowEmbedNavigation}:WorkspaceProps) {
+export function Workspace({doc,apply,onSave,onExport,onCopy,onOpen,onLinkOriginal,onUndo,canUndo,error,onError,temporary,download,busy,reading,onReading,bindingIssue,manuallyMoved,base,allowEmbedNavigation,fixedNodeCount}:WorkspaceProps) {
   const view=activeView(doc);
   const filePanel=useRef<HTMLDetailsElement>(null);
 
@@ -589,6 +590,13 @@ export function Workspace({doc,apply,onSave,onExport,onCopy,onOpen,onLinkOrigina
           <optgroup label="新建独立页面">{viewKinds.map(k=><option key={k} value={'chart:'+k}>{names[k]}</option>)}</optgroup>
         </Menu>
         <ThemeMenu key={data.id} dataset={data.name} count={visibleViews.length} current={pack}
+          resetColors={nodeGraph?{count:fixedNodeCount,run:()=>{
+            // apply flushes pending graph edits first, including copies and deletions.
+            if(apply(d=>{
+              const current=activeView(d);
+              if(current.kind==='nodeGraph')delete current.colors;
+            }))clear();
+          }}:undefined}
           packs={doc.themes} busy={busy} choose={theme=>{
             if(apply(d=>setDatasetTheme(d,data.id,theme)))clear();
           }}/>
