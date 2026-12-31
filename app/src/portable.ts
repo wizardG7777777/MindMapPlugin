@@ -67,8 +67,10 @@ declare const mindmapStyle:string|undefined;
 export async function browserResources():Promise<Resources>{
   const js=base64(new TextEncoder().encode('('+mindmapEditor.toString()+')();\n'));
   if(!mindmapStyle){
-    const css=document.querySelector<HTMLLinkElement>('link[rel=stylesheet]')?.href;
-    if(!css||!validEmbedded(css,RELEASE,'css'))throw Error('找不到独立文档样式。');
+    const matches=Array.from(document.head.querySelectorAll<HTMLLinkElement>('link[rel=stylesheet]'))
+      .map(el=>el.getAttribute('href')??'').filter(ref=>validEmbedded(ref,RELEASE,'css'));
+    if(matches.length!==1)throw Error('找不到唯一的独立文档样式。');
+    const css=matches[0];
     return {scripts:embeddedResources(js,'').scripts,css:[css]};
   }
   const packed=Uint8Array.from(atob(mindmapStyle),c=>c.charCodeAt(0));

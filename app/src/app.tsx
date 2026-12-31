@@ -12,6 +12,7 @@ import { bindingReason, recoverBinding, sameEntry, type BindingIssue } from './b
 import { resumeFile } from './resume-file.ts';
 import { saveTemporaryGraph } from './first-save.ts';
 import { openHTML, downloadHTML, prepareCopy } from './browser-files.ts';
+import { browserEntry } from './browser-entry.ts';
 import { bindCanvasPan, type View } from './canvas-pan.ts';
 import { bindNodeMarquee, isSelectionToggle, toggleSelection } from './node-marquee.ts';
 import { bindNodeDrag, type ScreenPoint } from './node-drag.ts';
@@ -58,9 +59,9 @@ declare global {
     };
   }
 }
-const bootSource = '<!doctype html>\n' + document.documentElement.outerHTML;
 const initialBase = location.href.split('#')[0];
 const script = document.currentScript as HTMLScriptElement | null;
+const bootSource = browserEntry(document,script);
 const runtimeScript = script?.dataset.mindmapRuntime ?? script?.src ?? '';
 // A hosted standalone document always starts at its published snapshot. A
 // picker may grant a local file for this tab, never a capability on next visit.

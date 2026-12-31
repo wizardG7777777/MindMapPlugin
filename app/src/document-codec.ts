@@ -315,7 +315,14 @@ export function serializeDocument(doc: DocumentModel): string {
     :payload;
   check(!/[\0\r]/u.test(title + lang), '标题或语言包含无效字符。');
   // <script type=application/json> is raw text. Never allow a literal closing tag in data.
-  const json = JSON.stringify(content, null, 2).replaceAll('<', '\\u003c').replaceAll('>', '\\u003e').replaceAll('&', '\\u0026');
+  return documentEnvelope({format,lang,title,classes,resources},JSON.stringify(content, null, 2));
+}
+
+/** Shared canonical envelope. A DOM snapshot must still go through the same
+ * strict parser as an on-disk document, including duplicate JSON key checks. */
+export function documentEnvelope({format,lang,title,classes,resources}:
+  Pick<DocumentModel,'format'|'lang'|'title'|'classes'|'resources'>,payload:string):string {
+  const json = payload.replaceAll('<', '\\u003c').replaceAll('>', '\\u003e').replaceAll('&', '\\u0026');
   return [
     '<!doctype html>',
     '<html lang="' + esc(lang) + '">',

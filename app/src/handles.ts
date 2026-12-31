@@ -40,7 +40,14 @@ const records: CapabilityRecords<FileHandle> = {
   remove: key => change(store => { store.delete(key); }),
 };
 const store = capabilityStore(records, {
-  get: () => sessionStorage.getItem(SESSION_KEY),
+  get: () => {
+    // A sandboxed preview may deny even the sessionStorage getter.
+    try { return sessionStorage.getItem(SESSION_KEY); }
+    catch(error) {
+      if(error instanceof DOMException && error.name==='SecurityError')return null;
+      throw error;
+    }
+  },
   set: key => sessionStorage.setItem(SESSION_KEY, key),
 }, () => crypto.randomUUID());
 export const prepareHandle = store.prepare;

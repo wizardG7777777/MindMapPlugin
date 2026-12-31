@@ -7,21 +7,35 @@ import {join} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {chromium} from 'playwright-core';
 import {charts} from '../../scripts/chart-api.ts';
+import {standalone} from '../../scripts/document-resources.ts';
 import {RELEASE} from '../../src/model.ts';
 
 const dist=fileURLToPath(new URL('../../../dist/html/',import.meta.url));
 const folder=await mkdtemp(join(tmpdir(),'mindmap-native-'));
 const browser=await chromium.launch({channel:process.argv.includes('--edge')?'msedge':'chrome'});
-async function check(name, polling) {
+async function check(name, polling,preview=false) {
   const page=await browser.newPage({offline:true, viewport:{width:820,height:720}});
   page.setDefaultTimeout(6500);
   const network=[], errors=[];
   page.on('request',r=>{ if(/^https?:/.test(r.url())) network.push(r.method()) });
   page.on('pageerror',e=>errors.push(e.message));
-  const docName=name+' #本地.html';
+  const docName=name+(preview?' 预览':'')+' #本地.html';
   const file=join(folder,'maps',docName);
-  const source=await readFile(join(dist,'maps',name+'.html'),'utf8');
-  await writeFile(file,source);
+  const sample=join(dist,'maps',name+'.html');
+  if(preview){
+    await standalone(sample,file);
+    await page.addInitScript(()=>{
+      const observer=new MutationObserver(()=>{
+        if(!document.getElementById('mindmap-data'))return;
+        observer.disconnect();
+        document.documentElement.dataset.preview='host';
+        document.body.style.margin='0';
+        document.head.prepend(document.createElement('style'));
+      });
+      observer.observe(document,{childList:true,subtree:true});
+    });
+  }else await cp(sample,file);
+  const source=await readFile(file,'utf8');
   const wrong=join(folder,'maps','不同文件名.html');
   const changed=join(folder,'other',docName);
   await writeFile(wrong,source);
@@ -104,13 +118,14 @@ async function check(name, polling) {
   assert.deepEqual(errors,[]);
   assert.deepEqual(network,[]);
   await page.close();
-  console.log(name,'offline handle, cancel, mismatch, denied write, two external refreshes across reload OK');
+  console.log(name,preview?'decorated standalone':'ordinary','offline handle, cancel, mismatch, denied write, two external refreshes across reload OK');
 }
 try{
   await cp(join(dist,'runtime',RELEASE),join(folder,'runtime',RELEASE),{recursive:true});
   for(const dir of ['maps','other'])await mkdir(join(folder,dir));
   await check('studio',false);
   await check('minimal',true);
+  await check('studio',true,true);
 }finally{
   await browser.close();
   await rm(folder,{recursive:true,force:true});

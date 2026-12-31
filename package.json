@@ -1,6 +1,6 @@
 {
   "name": "@magic_mindmap/cli",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "private": true,
   "description": "Offline HTML graph editing with manual save and disk-change refresh.",
   "type": "module",
@@ -15,10 +15,10 @@
     "dist/html/skills/mindmap-open/SKILL.md",
     "dist/html/skills/mindmap-open/references/file-interface.md",
     "dist/html/themes.json",
-    "dist/html/runtime/1.0.6/app.js",
-    "dist/html/runtime/1.0.6/app.css",
-    "dist/html/runtime/1.0.6/app.js.LEGAL.txt",
-    "dist/html/runtime/1.0.6/manifest.json"
+    "dist/html/runtime/1.0.7/app.js",
+    "dist/html/runtime/1.0.7/app.css",
+    "dist/html/runtime/1.0.7/app.js.LEGAL.txt",
+    "dist/html/runtime/1.0.7/manifest.json"
   ],
   "scripts": {
     "build:site": "npm run pack:public && node app/scripts/build-showcase.ts",
@@ -37,6 +37,7 @@
     "test:drafts": "npm run build && node app/test/browser/draft-recovery.mjs",
     "test:binding": "npm run build && node app/test/browser/binding.mjs",
     "test:host-binding": "npm run build && node app/test/browser/host-binding.mjs",
+    "test:host-preview": "npm run build && node app/test/browser/host-preview.mjs",
     "test:workspace": "npm run build && node app/test/browser/workspace.mjs && node app/test/browser/graph-viewport.mjs && node app/test/browser/node-themes.mjs && node app/test/browser/node-resize.mjs",
     "upgrade:copy": "npm run build && node app/scripts/upgrade-copy.ts",
     "test:directions": "npm run build && node app/test/browser/edge-directions.mjs && node app/test/browser/editable-save.mjs --mixed",

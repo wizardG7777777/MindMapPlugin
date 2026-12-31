@@ -39,7 +39,10 @@ async function session(callback) {
   } finally {
     lines.close();
     if(server.exitCode===null)server.stdin.end('close\n');
-    const timeout=setTimeout(()=>server.kill(),5000);
+    // Firefox can keep a speculative connection with no HTTP requests open
+    // for slightly over five seconds after closing the page. Still require
+    // a clean process exit rather than accepting a killed server.
+    const timeout=setTimeout(()=>server.kill(),useFirefox?12000:5000);
     const [code]=await done;
     clearTimeout(timeout);
     assert.equal(code,0,'close should release the session');

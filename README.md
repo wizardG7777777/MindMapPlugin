@@ -20,7 +20,7 @@ Restart your agent after installation and try this prompt.
 
 > Use MindMap to draw a mind map for a weekend trip. Give it three branches for transportation, lodging, and activities. Open it so I can edit it.
 
-The offline installation example uses the `1.0.6` archive. For local builds, check `package.json` for the CLI version and `app/src/model.ts` for the editor version.
+The offline installation example uses the `1.0.7` archive. For local builds, check `package.json` for the CLI version and `app/src/model.ts` for the editor version.
 
 **Upgrading from a preview.** Keep `@latest` in the command so npx fetches the stable release instead of reusing a cached preview. The first download happens before the installer starts. The command sets a ten-second timeout per request and disables retries. Increase the timeout on slower networks. If you cannot reach npm or your mirror is behind, copy a trusted package to the target computer for offline installation.
 
@@ -29,7 +29,7 @@ The offline installation example uses the `1.0.6` archive. For local builds, che
 **Offline installation.** Put the trusted archive in its own directory. Open a terminal in that directory and run the following command.
 
 ```sh
-npx --offline --yes ./magic_mindmap-cli-1.0.6.tgz init
+npx --offline --yes ./magic_mindmap-cli-1.0.7.tgz init
 ```
 
 If you built the archive with `npm run pack:public`, use the actual filename printed by the build under `./dist/public/`. For a downloaded package, match the filename to your version. Some npm versions resolve relative paths from the nearest project root. If PowerShell blocks scripts, use `npx.cmd` and `mindmap-cli.cmd`.
@@ -126,6 +126,8 @@ When you open the HTML directly in Chrome or Edge, you can choose where to write
 All hosts use the same [file interface](docs/design/file-interface.md) for creating, reading, patching, saving, validating, watching, and upgrading copies. To open the editor in a sidebar, use the private URL from `open --url`. Keep this URL out of conversations and logs. Run `npm run test:interface` to check the standalone package and older diagrams.
 
 ### Link the original file and refresh automatically
+
+**Codex HTML preview.** Version 1.0.7 can open standalone diagrams in the Codex file preview. To update an older standalone file, run `mindmap-cli standalone "old.html" "preview.html"` and open the new copy. Saving in place and watching for changes require a file grant or a linked editor session.
 
 Double-click a recent HTML file in a browser that supports file handles. Choose **Link original file** and select the file you opened. The editor checks the filename and initial contents, keeps your draft, and can detect external changes even before the first save. This works without a background service. Select the correct directory carefully. The browser cannot distinguish two paths if the files have identical names and contents. Grant write access when prompted on the first save.
 

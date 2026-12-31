@@ -20,7 +20,7 @@ npx --yes --fetch-retries=0 --fetch-timeout=10000 @magic_mindmap/cli@latest init
 
 > 用 MindMap 画一张周末旅行计划的思维导图，分为交通、住宿和活动三个分支，画好后打开给我编辑。
 
-下方离线示例使用 `1.0.6` 安装包。构建本地包时，CLI 版本见 `package.json`，编辑器版本见 `app/src/model.ts`。
+下方离线示例使用 `1.0.7` 安装包。构建本地包时，CLI 版本见 `package.json`，编辑器版本见 `app/src/model.ts`。
 
 从测试版升级时请保留 `@latest`，避免 npx 复用旧版。首次下载发生在安装器启动前，命令将单次网络请求的超时设为 10 秒，并关闭重试。慢速网络可增大超时值。禁止联网或镜像尚未同步时，可以将可信的安装包复制到目标机器离线安装。
 
@@ -29,7 +29,7 @@ npx --yes --fetch-retries=0 --fetch-timeout=10000 @magic_mindmap/cli@latest init
 如果已下载可信的安装包，将它放在独立目录，进入该目录后离线安装。
 
 ```sh
-npx --offline --yes ./magic_mindmap-cli-1.0.6.tgz init
+npx --offline --yes ./magic_mindmap-cli-1.0.7.tgz init
 ```
 
 使用 `npm run pack:public` 生成的本地包时，请填写构建输出中 `./dist/public/` 下的实际文件名。使用下载的安装包时，请按所下载的版本调整文件名。部分 npm 版本从最近的项目根目录解析相对路径。PowerShell 限制脚本时可使用 `npx.cmd` 和 `mindmap-cli.cmd`。
@@ -131,6 +131,8 @@ mindmap-cli upgrade "原图.html" "新版.html"
 所有宿主使用相同的 [文件接口](docs/design/file-interface.md)。支持创建、读取、局部更新、完整保存、校验、监听和副本升级。需要侧栏时用 `open --url` 的私密输出，避免在会话或日志中暴露地址。用 `npm run test:interface` 验证独立交付包和旧图兼容。
 
 ### 关联原文件与自动刷新
+
+**Codex 内置预览**　1.0.7 支持在 Codex 文件预览中直接显示独立导图。旧版独立文件可用 `mindmap-cli standalone "原图.html" "预览副本.html"` 生成新版副本。原地保存和自动刷新需要授权关联原文件或使用绑定会话。
 
 双击新版 HTML，在支持文件句柄的浏览器中点击“关联原文件”，选择当前文件。无需运行后台服务，也能在首次保存前看到外部修改。关联会核对文件名和初始内容，保留当前草稿。请选对目录，浏览器无法核实两个同名同内容文件是否位于同一路径。首次写回时按提示授权。
 
