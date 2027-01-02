@@ -8,11 +8,13 @@ import { dataHint,deploy,doctor,listRuntimes,listThemes,manageTheme } from './re
 import { inspect,migrate,standalone } from './document-resources.ts';
 import { showSkills,setup,setupHelp } from './setup.ts';
 import { npmVersion } from './cli-install.ts';
+import { serviceCommand } from './local-service.ts';
 import { atStage,failureDetails } from './cli-errors.ts';
 declare const MINDMAP_CLI_VERSION:string;
 
 const usage = `${setupHelp}
 mindmap-cli create <file.html> [title]
+mindmap-cli service status|start|stop|remove
 mindmap-cli open <file.html> [--view] [--url] [--stdio]
 mindmap-cli read|validate|watch <file.html>
 mindmap-cli save|update <file.html>   # JSON on stdin
@@ -87,6 +89,7 @@ async function main([action,path,...args]:string[]) {
     return;
   }
   if(!path)throw Error(usage);
+  if(action==='service')return serviceCommand(path,args);
   if(action==='runtime'&&path==='list'&&!args.length){print(listRuntimes());return;}
   if(action==='theme'){
     deploy();

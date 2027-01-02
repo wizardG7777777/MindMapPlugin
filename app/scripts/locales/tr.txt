@@ -6,7 +6,7 @@ Sayfa ve grafikler için farklı renkler deneyin|Tema seç|Temayı düzenleme mo
 Günlük işler için şemalar|Çevrimdışıyken bile tek dosyada farklı görünümler.
 Kendi sözlerinizle|Fikrinizi anlatın, ajan grafiği seçip çizsin.|Çoklu görünüm|Aynı verileri farklı grafiklerde yan yana inceleyin.|Yapay zekâ ile çalışın|Ajanın çizdiği taslağı doğrudan düzenleyin.
 Çevrimdışı düzenleme|Yerel dosyaları internet olmadan açıp düzenleyin.|Tek dosya paylaşın|Tarayıcıda düzenlenebilen bağımsız HTML gönderin.|Farklı ajanlar|Codex, Claude Code ve diğer ajanlarla çizin.
-Ajanınıza çizmeyi öğretin|Tek komut yeterli. GitHub veya npm hesabı gerekmez.|Ajanım|Diğer · Otomatik|Ajan kursun|Kendim kurayım|Kararlı|Açık beta
+Ajanınıza çizmeyi öğretin|Tek komutla kurun. Yerel dosya hizmeti hemen ve her oturum açışınızda başlar. Hizmeti kurmamak için --skip-service ekleyin.|Ajanım|Diğer · Otomatik|Ajan kursun|Kendim kurayım|Kararlı|Açık beta
 {node} 22.18.0 veya üstünü kurun. İlk indirme {source} üzerinden yapılır. Gerekirse 10 saniyelik süreyi artırın veya paketi aşağıdan indirin.|Bu istemi terminali kullanabilen bir ajana gönderin.|Komutu terminale yapıştırıp çalıştırın.|İstemi kopyala|Komutu kopyala|Kopyalandı|Metin seçildi. Kopyalama kısayolunu kullanın.
 {agent} için MindMap ({channel}) kur. Node.js 22.18.0 veya üstü ile npx bulunduğunu doğrula ve şu komutu çalıştır.|Ağ engelliyse indirilmiş güvenilir paketi ayrı bir klasöre koy ve orada şu komutu çalıştır.|{version} ve {doctor} çalıştır. Sürümün {v} ve mindmap-open becerisinin kurulu olduğunu doğrula.
 Beceriyi yüklemek için ajanı yeniden başlatın.|“MindMap ile bir gezi planı zihin haritası çiz ve aç” demeyi deneyin.|PowerShell betikleri engellerse {cmd} ve {cli} kullanın.|Paketi indir|npm’de gör

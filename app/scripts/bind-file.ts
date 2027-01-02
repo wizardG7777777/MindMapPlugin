@@ -11,7 +11,7 @@ import { draftStore, maxDraftBytes } from './draft-store.ts';
 export type BindingTransport = 'file' | 'http';
 
 /** One process binds one existing graph. The page cannot select a path through HTTP. */
-export async function bindFile(input: string, transport: BindingTransport = 'file', editor?:string) {
+export async function bindFile(input: string, transport: BindingTransport = 'file', editor?:string, topLevel=false) {
   const store=chartFile(input,true);
   const {path,snapshot}=store;
   const {chart:original}=store.read();
@@ -36,6 +36,7 @@ export async function bindFile(input: string, transport: BindingTransport = 'fil
   let confirmWatch!: () => void;
   const watching = new Promise<void>(resolve => { confirmWatch = resolve; });
   let port: number;
+  let lastAccess=Date.now();
   function pageSource() {
     const source = snapshot().source;
     if (transport !== 'http') return source;
@@ -67,6 +68,10 @@ export async function bindFile(input: string, transport: BindingTransport = 'fil
   const server = createServer(async (req, res) => {
     const end = (status: number) => { res.writeHead(status); res.end(); };
     const origin = req.headers.origin;
+    if(topLevel){
+      res.setHeader('Cross-Origin-Opener-Policy','same-origin');
+      res.setHeader('X-Frame-Options','DENY');
+    }
     const localOrigin = 'http://127.0.0.1:' + port;
     if (req.headers.host !== '127.0.0.1:' + port) return end(404);
     const drafts = req.url === '/drafts';
@@ -104,6 +109,7 @@ export async function bindFile(input: string, transport: BindingTransport = 'fil
       return end(204);
     }
     if (req.headers.authorization !== 'Bearer ' + secret || req.headers['x-mindmap-file'] !== encodedFile) return end(403);
+    lastAccess=Date.now();
     try {
       if (drafts) {
         const copies = draftStore(path, secret);
@@ -152,7 +158,7 @@ export async function bindFile(input: string, transport: BindingTransport = 'fil
   port = address.port;
   fileURL.hash = new URLSearchParams({ 'mindmap-session': secret, port: String(port) }).toString();
   const url = transport === 'http' ? `http://127.0.0.1:${port}/${secret}${fileURL.pathname}${fileURL.hash}` : fileURL.href;
-  return { url, watching, close: () => server.close() };
+  return { url, watching, get lastAccess(){return lastAccess}, close: () => server.close() };
 }
 if (process.argv[1] && /^bind-file\.(?:ts|mjs)$/.test(basename(process.argv[1])) && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (process.argv.length !== 3) { console.error('Usage: node bind-file.mjs <graph.html>'); process.exitCode = 2; }

@@ -37,6 +37,8 @@ mindmap-cli open "示例.html"
 
 保持终端运行，在浏览器中编辑并保存。需要跨电脑分享时，可从「文件」菜单导出独立 HTML。重启 Agent 后也可以让它使用 `mindmap-open` 创建并打开一张新的图。
 
+安装命令 `init` 会启动本机文件服务并设置用户登录自启，使用 `--skip-service` 可跳过该步骤。Chrome 和 Edge 直接打开本机 CLI 创建的图或升级副本后可原地保存，不需要浏览器扩展。移动文件后可用 `mindmap-cli open` 打开。
+
 1.0.7 支持在 Codex 内置 HTML 预览中直接查看独立导图。旧图可用 `mindmap-cli standalone "原图.html" "新版副本.html"` 升级副本。要原地写回并接收 Agent 的更新，请授权关联原文件或用 `mindmap-cli open` 启动绑定会话。
 
 「仅存草稿」表示改动已备份，原图尚未更新。重新打开原图时可选择「恢复草稿」。Agent 修改文件后，页面仅在没有本地改动时自动刷新。有未保存编辑时，页面会保留输入并提示「保存冲突」。选择「检查合并」尝试合并双方改动，无法合并时可先「下载当前副本」。恢复或合并后请手动保存，确认显示「已保存」。
@@ -45,4 +47,4 @@ mindmap-cli open "示例.html"
 
 ## 卸载
 
-先用 `mindmap-cli skills list` 查看已安装的技能。按需要用 `mindmap-cli skills remove --agent codex` 等命令移除对应副本，共享目录的更改会影响使用该副本的其他 Agent。最后执行 `npm uninstall -g {{PACKAGE}}`。已有文档和用户目录中的编辑器资源会保留。
+先运行 `mindmap-cli service remove` 注销已安装的文件服务，再用 `mindmap-cli skills list` 查看已安装的技能。按需要用 `mindmap-cli skills remove --agent codex` 等命令移除对应副本，共享目录的更改会影响使用该副本的其他 Agent。最后执行 `npm uninstall -g {{PACKAGE}}`。已有文档和用户目录中的编辑器资源会保留。

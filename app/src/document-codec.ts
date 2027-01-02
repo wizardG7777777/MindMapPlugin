@@ -127,6 +127,9 @@ export function validateDocument(doc: DocumentModel): void {
   check(object(doc) && doc.format === DOCUMENT_FORMAT && typeof doc.title === 'string' && typeof doc.lang === 'string' &&
     strings(doc.classes) && doc.classes.includes('map') && doc.classes.every(id), '文档格式、标题、语言或样式引用无效。');
   check(object(doc.resources) && strings(doc.resources.css) && strings(doc.resources.scripts), '缺少运行资源引用。');
+  const local=doc.localOpen;
+  if(local!==undefined)check(object(local)&&Object.keys(local).length===2&&Number.isInteger(local.port)&&
+    local.port>=1024&&local.port<=65535&&typeof local.id==='string'&&/^[a-f0-9]{64}$/.test(local.id),'本机打开信息无效。');
   if(doc.themes!==undefined) {
     check(Array.isArray(doc.themes)&&new Set(doc.themes.map(t=>themeKey(checkTheme(t)))).size===doc.themes.length,'主题列表无效或重复。');
   }

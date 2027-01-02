@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { chartFile,decode,encode,requireHTML,type Chart } from './chart-file.ts';
 import { bundledRuntime,dataHint,deploy,installRuntime,listThemes,references,releaseOf,sharedDirectory,updateIndex,verifyShared } from './resource-store.ts';
 import { accessDenied, failureDetails } from './cli-errors.ts';
+import {prepareRegistration,registerFile} from './service-files.ts';
 import { RELEASE } from '../src/model.ts';
 import { DOCUMENT_FORMAT } from '../src/document.ts';
 import { parseDocument,fromGraph } from '../src/document-codec.ts';
@@ -42,9 +43,11 @@ export function inspect(input:string) {
 }
 function writeCopy(output:string,chart:Chart){
   requireHTML(output);
+  prepareRegistration(chart);
   const source=encode(chart);
   if(!isDeepStrictEqual(decode(source),chart))throw Error('文档无法无损往返，未写入副本。');
   writeFileSync(output,source,{flag:'wx'});
+  registerFile(output,chart);
   return inspect(output);
 }
 

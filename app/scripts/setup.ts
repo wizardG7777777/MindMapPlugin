@@ -3,13 +3,16 @@ import { planSkill, skillStatus, probeSkills } from './agent-skills.ts';
 import type { Catalog } from './agent-catalog.ts';
 import { planCli } from './cli-install.ts';
 import { atStage } from './cli-errors.ts';
+import { installService } from './local-service.ts';
+import { startupPath,checkStartup } from './service-startup.ts';
 
 export const setupHelp = `mindmap-cli init [--agent auto|ID[,ID...]|shared|all] [--skills-dir DIR] [--select] [--skip-skills]
-                 [--prefix DIR] [--yes] [--dry-run] [--json]
+                 [--prefix DIR] [--yes] [--dry-run] [--json] [--skip-service]
 mindmap-cli skills agents [--json]
 mindmap-cli skills list [--skills-dir DIR]
 mindmap-cli skills remove [--agent ID[,ID...]|all] [--skills-dir DIR] [--dry-run] [--json]
 Default: shared ~/.agents/skills and detected Agents. Use --select for manual selection.
+init starts the local file service and enables user login startup unless --skip-service is set.
 DeepSeek Harness: --agent deepseek-harness (alias: dsh) uses its shared skills directory.
 --agent all includes every known user directory, even for clients not installed.`;
 
@@ -59,7 +62,7 @@ async function selectAgents(catalog:Catalog) {
 
 export async function setup(remove:boolean,args:string[]) {
   if(args.includes('--help')||args.includes('-h'))return console.log(setupHelp);
-  let prefix:string|undefined,skip=false,select=false,yes=false,dryRun=false,json=false;
+  let prefix:string|undefined,skip=false,skipService=false,select=false,yes=false,dryRun=false,json=false;
   const ids:string[]=[],dirs:string[]=[];
   for(let i=0;i<args.length;i++) {
     const flag=args[i];
@@ -74,6 +77,7 @@ export async function setup(remove:boolean,args:string[]) {
     }
     else if(flag==='--skills-dir')dirs.push(value());
     else if(!remove && flag==='--skip-skills')skip=true;
+    else if(!remove && flag==='--skip-service')skipService=true;
     else if(!remove && flag==='--select')select=true;
     else if(!remove && flag==='--prefix')prefix=value();
     else if(flag==='--dry-run')dryRun=true;
@@ -96,14 +100,18 @@ export async function setup(remove:boolean,args:string[]) {
   // Check every selected destination before writing the CLI or any skill.
   const skills=atStage('skills preflight',()=>probeSkills(targets,target=>planSkill(target,
     cli && {version:cli.plan.version,cli:cli.plan.cli}),warnings),hint);
+  const startup=cli&&!skipService?startupPath():undefined;
+  if(startup&&!dryRun)atStage('service preflight',()=>checkStartup(startup));
   const check=dryRun?undefined:atStage('CLI verification',()=>cli?.apply());
+  const service=cli&&startup?(dryRun?{startup,running:false}:await installService(cli.plan.cli)):undefined;
   const results=skills.map(s=>dryRun?s.plan:atStage(remove?'skills remove':'skills install',s.apply,hint));
-  if(json)return console.log(JSON.stringify({dryRun,cli:cli?.plan,check,detected,skills:results,warnings:warnings.length?warnings:undefined}));
+  if(json)return console.log(JSON.stringify({dryRun,cli:cli?.plan,check,service,detected,skills:results,warnings:warnings.length?warnings:undefined}));
   for(const warning of warnings)console.warn(warning);
   console.log(dryRun?'操作预览，未修改安装目录':remove?'已检查技能移除结果':'MindMap 安装验证通过');
   if(cli) {
     console.log('  mindmap-cli '+cli.plan.version+' · '+cli.plan.bin);
     if(check)console.log('  编辑器 '+check.runtime+' · '+check.themes+' 个主题 · 创建、读取和校验通过');
+    if(service)console.log(dryRun?'  将安装本机文件服务并设置用户登录自启':'  本机文件服务已启动 · 当前用户登录时自动启动');
     if(!cli.plan.onPath)console.log('请将 '+cli.plan.bin+' 加入 PATH。也可使用 node "'+cli.plan.cli+'" 运行命令。');
   }
   if(ids.includes('auto'))console.log('检测到的 Agent  '+(detected.join(', ')||'无，使用共享目录'));

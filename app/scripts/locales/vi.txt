@@ -6,7 +6,7 @@ Thử màu mới cho trang và biểu đồ|Chọn chủ đề|Đổi chủ đ�
 Sơ đồ cho công việc hằng ngày|Một tệp cục bộ với nhiều cách xem, kể cả khi ngoại tuyến.
 Dùng lời của bạn|Nói ý tưởng để trợ lý chọn biểu đồ và vẽ.|Nhiều góc nhìn|So sánh các biểu đồ từ cùng dữ liệu.|Cùng làm với AI|Chỉnh sửa trực tiếp bản nháp của AI.
 Sửa ngoại tuyến|Mở và sửa tệp khi không có mạng.|Chia sẻ một tệp|Xuất HTML độc lập để người nhận sửa trong trình duyệt.|Nhiều trợ lý|Vẽ với Codex, Claude Code và các trợ lý khác.
-Dạy trợ lý của bạn vẽ|Chỉ một lệnh, không cần tài khoản GitHub hay npm.|Trợ lý của tôi|Khác · Tự nhận diện|Nhờ trợ lý cài|Tự cài|Ổn định|Beta công khai
+Dạy trợ lý của bạn vẽ|Cài đặt bằng một lệnh. Dịch vụ tệp cục bộ khởi động ngay và mỗi lần đăng nhập. Thêm --skip-service để bỏ qua dịch vụ này.|Trợ lý của tôi|Khác · Tự nhận diện|Nhờ trợ lý cài|Tự cài|Ổn định|Beta công khai
 Cài {node} 22.18.0 trở lên. Lần đầu tải từ {source}. Nếu quá hạn, tăng giới hạn 10 giây hoặc tải gói bên dưới.|Gửi yêu cầu này cho trợ lý có thể dùng dòng lệnh trên máy.|Dán và chạy lệnh trong cửa sổ dòng lệnh.|Sao chép yêu cầu|Sao chép lệnh|Đã sao chép|Đã chọn văn bản. Hãy dùng lệnh sao chép.
 Cài MindMap ({channel}) cho {agent}. Kiểm tra máy có Node.js 22.18.0 trở lên và npx rồi chạy lệnh sau.|Nếu bị chặn mạng, đặt gói tin cậy đã tải vào thư mục riêng và chạy lệnh này tại đó.|Chạy {version} và {doctor}. Xác nhận phiên bản {v} và kiểm tra kỹ năng mindmap-open đã được cài.
 Khởi động lại trợ lý để tải kỹ năng.|Thử nói “Dùng MindMap vẽ và mở sơ đồ tư duy cho chuyến đi”.|Nếu PowerShell chặn tập lệnh, dùng {cmd} và {cli}.|Tải gói|Xem trên npm

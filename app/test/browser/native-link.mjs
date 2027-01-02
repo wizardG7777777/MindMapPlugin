@@ -43,6 +43,8 @@ async function check(name, polling,preview=false) {
   await page.addInitScript(disableObserver=>{
     if(disableObserver)window.FileSystemObserver=undefined;
     window.handles=[];
+    window.destinations=0;
+    window.showSaveFilePicker=()=>{window.destinations++;throw Error('unexpected Save As')};
     window.addEventListener('dragover',e=>e.preventDefault());
     window.addEventListener('drop',async e=>{
       e.preventDefault();
@@ -83,13 +85,28 @@ async function check(name, polling,preview=false) {
     await page.getByText(error,{exact:false}).first().waitFor();
     assert.equal(await draft(),'未保存的本地草稿');
   }
-  await select(file);
-  await link.waitFor({state:'hidden'});
-  assert.equal(await draft(),'未保存的本地草稿');
   await page.evaluate(()=>{
     FileSystemFileHandle.prototype.requestPermission=async()=> 'denied';
   });
-  await page.keyboard.press('Control+s');
+  await page.getByRole('button',{name:'保存',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'允许写回原文件'});
+  await dialog.waitFor();
+  assert.ok((await dialog.locator('input').inputValue()).endsWith(docName));
+  if(preview){
+    await dialog.getByRole('button',{name:'选择原文件并保存'}).click();
+    await dialog.waitFor({state:'hidden'});
+    await link.waitFor();
+    await select(file);
+    await link.waitFor({state:'hidden'});
+    await page.keyboard.press('Control+s');
+  }else{
+    const box=await dialog.boundingBox();
+    for(const type of ['dragEnter','dragOver','drop'])await client.send('Input.dispatchDragEvent',{
+      type,x:box.x+box.width/2,y:box.y+box.height/2,data:{items:[],files:[file],dragOperationsMask:1},
+    });
+  }
+  await link.waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>window.destinations),0);
   await page.getByText('未获得文件写入授权',{exact:false}).first().waitFor();
   assert.equal(await draft(),'未保存的本地草稿');
   assert.equal(await readFile(file,'utf8'),source);

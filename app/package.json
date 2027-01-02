@@ -1,12 +1,13 @@
 {
   "name": "mindmap-html",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22.20.0" },
   "scripts": {
     "build": "node scripts/build.ts",
     "check": "tsc --noEmit",
+    "pretest": "npm run build",
     "test": "node --test test/*.test.ts",
     "validate": "node scripts/validate.ts",
     "prepare:verification": "npm run build && node scripts/prepare-verification.ts"

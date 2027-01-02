@@ -243,6 +243,7 @@ try {
     assert.equal(await page.locator('.feature').count(), 6);
     await chapter('install');
     const installer = page.locator('.installer');
+    assert.match(await page.locator('[data-page=install] .heading p').innerText(),/--skip-service/,label('login service opt-out'));
     assert.equal(await installer.locator('.legacy-install, details').count(), 0, label('old package help'));
     assert.ok(!('conflict' in c.ui) && !('fix' in c.ui), label('obsolete translations'));
     await sizes('install');

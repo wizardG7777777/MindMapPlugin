@@ -33,7 +33,10 @@ export async function checkBinding(port: string) {
 async function openChart(input:string, view=false) {
   if (view) {
     const file=chartFile(input);
-    return {mode:'view' as const,url:pathToFileURL(file.path).href,close:()=>{}};
+    const url=pathToFileURL(file.path);
+    const chart=file.read().chart;
+    if(chart.format==='mindmap/3'&&chart.localOpen)url.hash='mindmap-view';
+    return {mode:'view' as const,url:url.href,close:()=>{}};
   }
   const resources=chartFile(input).read().chart.resources;
   const binding=await bindFile(input,'http',boundEditor(resources));

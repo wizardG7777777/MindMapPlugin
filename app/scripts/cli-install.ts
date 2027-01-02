@@ -17,7 +17,8 @@ const same = (a:string,b:string) => relative(a,b)==='' ||
   (existsSync(a) && existsSync(b) && relative(realpathSync.native(a),realpathSync.native(b))==='');
 
 function run(program:string,args:string[],cwd:string) {
-  const p=spawnSync(program,args,{cwd,windowsHide:true,encoding:'utf8',timeout:120000});
+  const p=spawnSync(program,args,{cwd,windowsHide:true,encoding:'utf8',timeout:120000,
+    env:{...process.env,MINDMAP_INSTALL_CHECK:'1'}});
   if(p.error)throw p.error;
   if(p.status!==0) {
     const message=p.stderr.trim()||p.stdout.trim();

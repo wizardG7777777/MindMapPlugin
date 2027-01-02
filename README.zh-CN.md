@@ -20,7 +20,7 @@ npx --yes --fetch-retries=0 --fetch-timeout=10000 @magic_mindmap/cli@latest init
 
 > 用 MindMap 画一张周末旅行计划的思维导图，分为交通、住宿和活动三个分支，画好后打开给我编辑。
 
-下方离线示例使用 `1.0.7` 安装包。构建本地包时，CLI 版本见 `package.json`，编辑器版本见 `app/src/model.ts`。
+下方离线示例使用 `1.0.8` 安装包。构建本地包时，CLI 版本见 `package.json`，编辑器版本见 `app/src/model.ts`。
 
 从测试版升级时请保留 `@latest`，避免 npx 复用旧版。首次下载发生在安装器启动前，命令将单次网络请求的超时设为 10 秒，并关闭重试。慢速网络可增大超时值。禁止联网或镜像尚未同步时，可以将可信的安装包复制到目标机器离线安装。
 
@@ -29,7 +29,7 @@ npx --yes --fetch-retries=0 --fetch-timeout=10000 @magic_mindmap/cli@latest init
 如果已下载可信的安装包，将它放在独立目录，进入该目录后离线安装。
 
 ```sh
-npx --offline --yes ./magic_mindmap-cli-1.0.7.tgz init
+npx --offline --yes ./magic_mindmap-cli-1.0.8.tgz init
 ```
 
 使用 `npm run pack:public` 生成的本地包时，请填写构建输出中 `./dist/public/` 下的实际文件名。使用下载的安装包时，请按所下载的版本调整文件名。部分 npm 版本从最近的项目根目录解析相对路径。PowerShell 限制脚本时可使用 `npx.cmd` 和 `mindmap-cli.cmd`。
@@ -38,7 +38,7 @@ npx --offline --yes ./magic_mindmap-cli-1.0.7.tgz init
 
 #### 安装内容与选项
 
-安装器把 `mindmap-cli` 装到 npm 全局目录，部署离线编辑器与七套主题，用临时文件验证创建、读取和校验，然后注册 `mindmap-open`。无需登录或启动后台服务。可删除安装包和 npx 缓存。已经打开的 Agent 可能需要重启才能发现新技能。
+安装器把 `mindmap-cli` 装到 npm 全局目录，部署离线编辑器与七套主题，用临时文件验证创建、读取和校验，然后注册 `mindmap-open`。从 1.0.8 起，安装器还会启动当前用户的本机文件服务，并设置登录自启。使用 `--skip-service` 可跳过这一步。可删除安装包和 npx 缓存。已经打开的 Agent 可能需要重启才能发现新技能。
 
 默认使用 [Vercel Skills 的 Agent 检测接口](https://github.com/vercel-labs/skills/blob/main/docs/api.md)识别本机和当前目录的 Agent。安装器会向 `~/.agents/skills` 和检测到的用户级专用目录各写一份技能。Codex、Cursor、Gemini CLI 等共享同一份。没有检测到 Agent 时仅写共享目录。目录存在只是检测线索，可能包含旧配置，安装前可追加 `--dry-run` 查看位置。
 
@@ -51,7 +51,8 @@ npx --offline --yes ./magic_mindmap-cli-1.0.7.tgz init
 | `--agent shared` | 只写共享目录 `~/.agents/skills/mindmap-open` |
 | `--skills-dir "./my-agent/skills"` | 指定技能父目录，支持重复传入。与 `--agent auto` 组合可保留自动检测 |
 | `--agent all` | **包括未安装的 Agent**，会创建全部受支持的用户级目录。通常用默认的 `auto` 即可 |
-| `--skip-skills` | 只安装 CLI 和编辑器资源 |
+| `--skip-skills` | 跳过 Agent 技能注册 |
+| `--skip-service` | 跳过本机文件服务的安装和启动 |
 | `--prefix <目录>` | 指定可写的 npm 前缀。Windows 将该目录加入 PATH，macOS 和 Linux 将其 bin 子目录加入 PATH |
 | `--dry-run` | 预览写入位置。npx 仍可能生成自己的临时缓存 |
 | `--json` | 将检测结果和实际目标作为单份 JSON 输出 |
@@ -82,9 +83,9 @@ mindmap-cli open "项目管理.html"
 
 使用新版本的本地包重复执行安装命令即可升级。补装技能可用 `mindmap-cli init --select`。移除已知目录的技能用 `mindmap-cli skills remove --agent all`，也可只指定一个目标。**移除共享副本会影响使用它的所有 Agent。** 自定义目录需要给 `init`、`skills list` 和 `skills remove` 传入同一 `--skills-dir`。更新和移除时在技能父目录的上一级保留旧版备份。技能有自定义修改时，请先备份并移出冲突目录。
 
-如需完整卸载，先移除技能，再运行 `npm uninstall -g @magic_mindmap/cli`。自定义前缀需要同时传入原来的 `--prefix <目录>`。原有 `mindmap` 命令与新版分开安装，升级不会自动移除旧包。请勿从公共仓库安装同名的 `mindmap`。
+如需完整卸载，先运行 `mindmap-cli service remove` 并移除技能，再运行 `npm uninstall -g @magic_mindmap/cli`。自定义前缀需要同时传入原来的 `--prefix <目录>`。原有 `mindmap` 命令与新版分开安装，升级不会自动移除旧包。请勿从公共仓库安装同名的 `mindmap`。
 
-从 `alpha.68` 开始，`mindmap-cli create` 创建的 HTML 使用用户目录里的固定版本编辑器。升级或卸载 npm 包之后，保留这个目录即可在原电脑上离线双击、编辑和保存。Chrome 和 Edge 通过“关联原文件”获得读写授权，Firefox 使用“下载保存”。卸载后 CLI 和绑定服务不可用。
+从 `alpha.68` 开始，`mindmap-cli create` 创建的 HTML 使用用户目录里的固定版本编辑器。升级或卸载 npm 包之后，保留这个目录即可在原电脑上离线双击、编辑和保存。
 
 **旧图需要单独处理。** `alpha.67` 及更早的文档可能引用旧安装目录、构建目录或测试目录。升级前先备份原图及对应的 `runtime/<版本>` 文件夹。新版 CLI 不会扫描硬盘或自动改写旧图。以下命令分别检查依赖、按旧版本迁移和创建新版副本。请选用需要的操作，输出文件须为新文件。
 
@@ -126,7 +127,9 @@ mindmap-cli upgrade "原图.html" "新版.html"
 
 构建后运行 `npm run --silent mindmap -- open "项目管理.html"`，或在独立包中运行 `node mindmap.mjs open "项目管理.html"`。默认浏览器会打开绑定了原文件的编辑器。编辑期间保留启动进程。Firefox、Chrome 和 Edge 在该模式下均可连续保存到原文件并检测外部修改。
 
-直接打开 HTML 时，Chrome 和 Edge 可在首次保存时选择写入位置。Firefox 显示“下载保存”，点击按钮或按 Ctrl+S 会下载包含本次编辑的 HTML。每次下载独立进行，页面保留草稿和撤销历史。请在下载列表确认结果，并保留原运行资源目录。详见[浏览器兼容性与验证](verification/firefox/README.md)。
+**在 Chrome 或 Edge 双击导图即可原地保存。** 从 1.0.8 起，执行一次 `init` 后，使用新版 CLI 创建或升级的 HTML 在原路径打开时自动连接本机编辑器。点击“保存”或按 Ctrl+S 写回原文件，无需浏览器扩展。旧独立图可用 `mindmap-cli standalone "原图.html" "新版副本.html"` 生成新版副本。详见[本机文件服务](docs/design/file-interface.md#双击后自动关联原图)。
+
+文件移动或服务不可用时，新版编辑器首次保存需要拖入或选择原文件并授权。Firefox 显示“下载保存”，点击按钮或按 Ctrl+S 会下载包含本次编辑的 HTML。每次下载独立进行，页面保留草稿和撤销历史。请在下载列表确认结果，并保留原运行资源目录。详见[浏览器兼容性与验证](verification/firefox/README.md)。
 
 所有宿主使用相同的 [文件接口](docs/design/file-interface.md)。支持创建、读取、局部更新、完整保存、校验、监听和副本升级。需要侧栏时用 `open --url` 的私密输出，避免在会话或日志中暴露地址。用 `npm run test:interface` 验证独立交付包和旧图兼容。
 

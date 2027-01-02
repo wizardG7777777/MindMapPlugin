@@ -1,6 +1,6 @@
 # MindMap 编辑器
 
-1.0.7 支持 [mindmap/3](../docs/design/document-format.md)。共享的类型在 `src/document.ts`，文件适配在 `src/document-codec.ts`，计算与事务在 `src/document-engine.ts`。运行 `npm run prepare:verification` 生成独立样例，运行根目录的 `npm run test:workspace` 做 Chrome 回归。详见[审查记录](../verification/multiple-views/README.md)。
+1.0.8 支持 [mindmap/3](../docs/design/document-format.md)。共享的类型在 `src/document.ts`，文件适配在 `src/document-codec.ts`，计算与事务在 `src/document-engine.ts`。运行 `npm run prepare:verification` 生成独立样例，运行根目录的 `npm run test:workspace` 做 Chrome 回归。详见[审查记录](../verification/multiple-views/README.md)。
 
 在节点关系图中，悬停或选中节点可见四角与四边的调节柄。拖动后保留宽高，长文在节点内换行和滚动。右键「锁定大小」防止误拖，「解锁大小」恢复拖动并保留当前宽高。右键「锁定比例」可选择五种比例、自由拖拽或自动适应内容。自动尺寸节点在编辑期间保持外框，退出编辑后按内容测量。拖动时按 Esc 取消，松手后按 Ctrl+Z 或 Cmd+Z 可同时撤销改动及邻居位移。
 
@@ -24,7 +24,7 @@ alpha.43 将往返曲线与折线分配到两个节点的相对外侧。选中�
 
 源码构建需要 Node.js 22.20.0 或更高版本。在 `app/` 中运行 `npm ci`、`npm run check`、`npm test`、`npm run build`。
 安装依赖后，也可在仓库根目录运行 `npm run check`、`npm test`、`npm run build`，或对应的 `check:html`、`test:html`、`build:html` 同义命令。根目录仅转发到本应用，不再包含旧 CLI/WebUI 的入口或依赖。
-产物位于 `dist/html/`，包含 `maps/minimal.html`、`mindmap.mjs` 和固定版本的 `runtime/1.0.7/`。
+产物位于 `dist/html/`，包含 `maps/minimal.html`、`mindmap.mjs`和固定版本的 `runtime/1.0.8/`。
 CLI 最低运行版本是 Node.js 22.18.0。根目录执行 `npm pack` 会先构建，再按 `package.json` 的 files 白名单打包。命令行版本读取 npm 包版本。运行版本独立取自 `src/model.ts` 的 `RELEASE`，改变运行代码或样式时须更新运行版本、保留历史版本并同步资源白名单。不可用同一版本号分发不同内容。`npm run test:package -- --browser` 使用安装后的入口执行 Chrome 回归，`npm run test:lifecycle` 验证升级、卸载和离线编辑。
 运行资源为普通 JavaScript 与 CSS；依赖和公式字体已打包，不依赖 CDN、开发服务器或先前缓存。
 从仓库根目录运行 `npm run prepare:verification` 会为本轮手动测试创建独立的 `test-results/tmp/html-manual-XXXXXX/`，输出测试 HTML 的路径，并携带本地运行资源。测试图和需保留的截图均可放在这次运行的目录中。
@@ -87,7 +87,7 @@ alpha.30 修复“直接打开后编辑，但保存没有句柄”的流程：�
 
 1. 运行上面的测试准备命令，使用命令输出的测试目录。
 2. 手动用目标浏览器打开 `maps/minimal.html`。
-3. 直接打开未绑定的 HTML 进入临时图模式。支持文件选择器时可命名新 HTML 或覆盖选定文件。Firefox 从 alpha.64 起显示“下载保存”，每次下载保留当前草稿，不会建立文件绑定。下面的原地写回和刷新检查需先通过 mindmap-open 打开绑定页或取得写权限。
+3. 安装[本机文件服务](../docs/design/file-interface.md#双击后自动关联原图)后，双击登记过的导图会在同一标签页进入绑定编辑器。普通直开时，Chrome 和 Edge 的新版编辑器可通过拖入或选择原文件来授权。Firefox 从 alpha.64 起显示“下载保存”，每次下载保留当前草稿，不会建立文件绑定。下面的原地写回和刷新检查需先通过 mindmap-open 打开绑定页或取得写权限。
 4. 展开多个节点修改笔记，等待“仅存草稿”。此时原图应保持不变。用同一方式重新打开这份测试图，选择“恢复草稿”，逐条核对笔记。
 5. 点击“保存”或按 Ctrl+S / Cmd+S。确认显示“已保存”后从磁盘读回，核对笔记是否一致。
 6. 让 Agent 修改这份文件。页面没有本地改动时应自动刷新。再编辑一条笔记，保留未保存输入，让 Agent 修改另一节点。确认显示“保存冲突”且输入仍在。点击“检查合并”，核对双方改动，手动保存前磁盘应仍为 Agent 版本。
@@ -102,6 +102,8 @@ alpha.30 修复“直接打开后编辑，但保存没有句柄”的流程：�
 使用 `node app/node_modules/playwright-core/cli.js install firefox` 安装测试浏览器，然后在仓库根目录运行 `npm run test:firefox`，覆盖原生下载、打开其他图、绑定写回、断连恢复、连线和多视图交互。见[Firefox 验证记录](../verification/firefox/README.md)。
 
 从仓库根目录运行 `npm run test:save-browser`，需要已安装的 Chrome。测试通过编辑打开操作取得浏览器请求，分别用保存按钮和 Cmd+S 编辑并读回同一 HTML。临时图用浏览器文件句柄覆盖取消、新建、覆盖与后续写回；系统位置选择由测试替身提供。
+
+运行 `npm run test:direct-save` 在隔离的用户目录执行安装，关闭浏览器扩展，使用真实 Chrome 与 Edge 从文件地址验证登记、保存和刷新。若要使用本机服务，可运行 `npm run test:direct-save -- --installed`，必要时用 `MINDMAP_TEST_CLI` 指定配套的 `mindmap.mjs`。命令末尾可加一个现有导图路径，脚本只会修改临时副本。
 
 ## 早期版本已验证的最小流程
 

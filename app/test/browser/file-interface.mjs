@@ -99,7 +99,7 @@ try {
   assert.equal(view.mode,'view');
   const plain=await browser.newPage();
   await plain.goto(view.url);
-  await plain.locator('.mm-head [data-save-mode="'+(useFirefox?'download':'temporary')+'"]').waitFor({timeout:8000});
+  await plain.locator('.mm-head [data-save-mode="'+(useFirefox?'download':'original')+'"]').waitFor({timeout:8000});
   await plain.locator('article.node').first().waitFor({timeout:8000});
   await plain.close();
   console.log('Direct HTML opened without a server or implicit write access.');

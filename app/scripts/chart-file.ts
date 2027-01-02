@@ -8,6 +8,7 @@ import { fromGraph, isDocumentSource, parseDocument, serializeDocument } from '.
 import { DOCUMENT_FORMAT, type DocumentModel } from '../src/document.ts';
 import { transact } from '../src/document-engine.ts';
 import {deploy, references, listThemes} from './resource-store.ts';
+import {prepareRegistration,registerFile} from './service-files.ts';
 
 export type Chart = Graph | DocumentModel;
 const digest = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
@@ -42,7 +43,9 @@ export function createChart(path: string, title=basename(path).replace(/\.html?$
   requireHTML(path);
   const doc=starterChart(title,references(deploy()));
   doc.themes=listThemes();
+  prepareRegistration(doc);
   writeFileSync(path, checked(doc), {flag:'wx'});
+  registerFile(path,doc);
   return chartFile(path).read();
 }
 
@@ -101,6 +104,10 @@ export function chartFile(input: string, writable=false) {
     const conflict='文件已变化，请重新读取后再提交。';
     if (!revision || revision!==current.revision) throw Error(conflict);
     const next=change(structuredClone(current.chart));
+    if(current.chart.format===DOCUMENT_FORMAT&&next.format===DOCUMENT_FORMAT){
+      if(current.chart.localOpen)next.localOpen=current.chart.localOpen;
+      else delete next.localOpen;
+    }
     const chart=next.format===DOCUMENT_FORMAT ? transact(next,()=>{}) : next;
     if (!replace(checked(chart),revision,current.chart)) throw Error(conflict);
     return read();

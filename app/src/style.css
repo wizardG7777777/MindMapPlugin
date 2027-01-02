@@ -3,6 +3,23 @@
 body { margin: 0; }
 body > section.map { display: none; }
 #mindmap-editor { position: fixed; inset: 0; overflow: hidden; }
+.mm-original {
+  width:min(430px,92vw); padding:22px; color:#183449; background:white;
+  border:1px solid #c9dce5; border-radius:14px; box-shadow:0 16px 64px #142d4333;
+  font:14px/1.6 system-ui,sans-serif;
+}
+.mm-original::backdrop {background:#10283a52}
+.mm-original h2 {font-size:18px;margin:0}
+.mm-original p {margin:8px 0 14px}
+.mm-original-drop {
+  display:grid; gap:3px; padding:18px; text-align:center; color:#1557a2; background:#f2f8ff;
+  border:1px dashed #78a6dc; border-radius:9px; overflow-wrap:anywhere;
+}
+.mm-original label {display:grid; gap:4px; margin:14px 0; color:#476273; font-size:13px}
+.mm-original input {width:100%; padding:7px; border:1px solid #cfdee7; border-radius:6px; color:inherit}
+.mm-original footer {display:flex; justify-content:flex-end; gap:8px}
+.mm-original button {border-radius:7px; padding:7px 12px; border:1px solid #cfdee7; color:inherit; background:white}
+.mm-original button:last-child {background:#185bb0; border-color:#185bb0; color:white}
 .download-notice {
   position:fixed; z-index:36; bottom:calc(var(--binding-height, 0px) + 16px); left:50%; transform:translateX(-50%);
   width:max-content; max-width:92vw; padding:9px 15px; border-radius:8px; background:#164643; color:white;

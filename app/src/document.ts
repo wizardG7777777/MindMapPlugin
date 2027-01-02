@@ -66,6 +66,8 @@ export interface Calculation { dataset:string; field:string; left:string; right:
 export interface DocumentModel {
   format:typeof DOCUMENT_FORMAT; title:string; lang:string; classes:string[];
   resources:Graph['resources']; assetBase?:string;
+  /** Local discovery hint. Only the machine's registry can select a file. */
+  localOpen?:{port:number;id:string};
   datasets:Dataset[]; relations:Relation[]; views:ChartView[]; active:string;
   calculations?: Calculation[];
   /** Snapshots let a browser offer installed themes without filesystem access. */

@@ -78,12 +78,20 @@ try {
   } else {
     const ordinary = await browser.newPage();
     await ordinary.goto(pathToFileURL(target).href);
-    await ordinary.getByText('这是一个临时图，需要选定一个位置保存。').waitFor();
+    await ordinary.getByText('首次保存需要授权写入原文件。').waitFor();
     await edit(ordinary, '普通文件草稿');
     await ordinary.evaluate(() => {
-      window.showSaveFilePicker = async () => { throw new DOMException('cancel', 'AbortError'); };
+      window.picks=0;
+      window.showSaveFilePicker = window.showOpenFilePicker = async () => { window.picks++;throw new DOMException('cancel', 'AbortError'); };
     });
     await ordinary.keyboard.press('Meta+s');
+    await ordinary.getByRole('dialog',{name:'允许写回原文件'}).waitFor();
+    assert.equal(await ordinary.evaluate(()=>window.picks),0);
+    await ordinary.getByRole('button',{name:'取消'}).click();
+    assert.equal(diskLabel(await readFile(target,'utf8')),'快捷键写回');
+    // The modal takes focus and commits the label to the in-memory graph.
+    assert.equal(await ordinary.locator(selector).innerText(),'普通文件草稿');
+    await ordinary.locator(selector).dblclick();
     assert.equal(await ordinary.getByRole('textbox', { name: '连线说明' }).inputValue(), '普通文件草稿');
     await ordinary.close();
 

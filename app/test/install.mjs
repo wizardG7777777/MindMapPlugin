@@ -56,6 +56,11 @@ try {
   // The actual command must be one invocation with an initially empty npx cache.
   for(const dir of ['.codex','.cursor','.claude','.trae','.dsh'])mkdirSync(join(profile,dir));
   const first=JSON.parse(node(init()));
+  assert.equal(first.service.running,true);
+  assert.equal(first.service.autostart,true);
+  assert.ok(first.service.startup.startsWith(profile));
+  assert.ok(existsSync(first.service.startup));
+  assert.deepEqual(command('service','status'),first.service);
   assert.equal(first.cli.onPath,true);
   assert.equal(first.cli.action,'install');
   assert.equal(first.check.verified,true);
@@ -126,6 +131,24 @@ try {
   assert.equal(command('validate','new.html').valid,true);
   const stamp=statSync(join(codex,'SKILL.md')).mtimeMs;
   const second=JSON.parse(node(init('--agent','auto','--yes')));
+  assert.equal(second.service.pid,first.service.pid);
+  if(win){
+    assert.equal(command('service','stop').running,false);
+    // Exercise the actual login shortcut, including paths with CJK and spaces.
+    const ps=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
+    run(ps,['-NoProfile','-NonInteractive','-Command',
+      '$ErrorActionPreference="Stop"; Start-Process -FilePath $env:MM_TEST_LOGIN -WindowStyle Hidden'],
+      0,work,{...env,MM_TEST_LOGIN:first.service.startup});
+    let restarted;
+    for(let i=0;i<25&&!restarted?.running;i++){
+      await new Promise(r=>setTimeout(r,250));
+      restarted=command('service','status');
+    }
+    assert.equal(restarted.running,true);
+    assert.notEqual(restarted.pid,first.service.pid);
+    assert.equal(restarted.port,first.service.port);
+    console.log('PASS: installed Windows login shortcut restarted service on the same port');
+  }
   assert.equal(second.cli.action,'current');
   assert.deepEqual(second.skills.map(s=>s.action),['current','current','current']);
   assert.equal(statSync(join(codex,'SKILL.md')).mtimeMs,stamp);
@@ -224,10 +247,18 @@ try {
   assert.match(node(invoke('init','--skip-skills','--prefix',other),2,work,isolated),/同名命令/);
   assert.equal(read(collision),'foreign command');
   assert.ok(!existsSync(preview.cli.cli));
+  assert.equal(command('service','remove').installed,false);
+  assert.ok(!existsSync(first.service.startup));
+  const skipped=command('init','--skip-skills','--skip-service','--json');
+  assert.equal(skipped.service,undefined);
+  assert.equal(command('service','status').installed,false);
+  assert.ok(!existsSync(first.service.startup));
+  console.log('PASS: --skip-service leaves the file service and login item uninstalled');
   node([npm,'uninstall','--global','--prefix',prefix,'--ignore-scripts',pkg.name]);
   assert.ok(!existsSync(shim) && !existsSync(cli));
   assert.ok(existsSync(join(work,'new.html')) && existsSync(join(data,'registry.json')));
   console.log('PASS: PATH warning, command collision and uninstall preserve user documents and resources');
 } finally {
+  if(existsSync(shim)&&existsSync(join(data,'file-service','settings.json')))command('service','remove');
   rmSync(work,{recursive:true,force:true});
 }

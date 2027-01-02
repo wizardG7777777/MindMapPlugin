@@ -633,9 +633,9 @@ export function Workspace({doc,apply,onSave,onExport,onCopy,onOpen,onLinkOrigina
         onClick={()=>{clear();onReading(!reading)}}><Icon name={reading?'edit':'eye'}/><span>{reading?'返回编辑':'阅读'}</span></button>
       {saveStatus}
       <button className="mm-cta" onClick={onSave} disabled={saveBlocked||busy||reading||!!bindingIssue&&bindingIssue!=='offline'}
-        aria-label="保存" data-save-mode={bindingIssue??(download?'download':temporary?'temporary':'bound')}
-        title={saveBlocked?'原文件已更新，请先处理冲突':bindingIssue==='offline'?'重新连接并保存':bindingIssue?'原文件不可写，请保存副本':download?'下载 HTML 副本（Ctrl+S），不会自动写回原文件':temporary?'首次保存时选择文件位置':'保存到原文件'}>
-        <Icon name={download?'download':'save'}/>{download?'下载保存':temporary?'保存…':'保存'}
+        aria-label="保存" data-save-mode={bindingIssue??(download?'download':onLinkOriginal?'original':temporary?'temporary':'bound')}
+        title={saveBlocked?'原文件已更新，请先处理冲突':bindingIssue==='offline'?'重新连接并保存':bindingIssue?'原文件不可写，请保存副本':download?'下载 HTML 副本（Ctrl+S），不会自动写回原文件':onLinkOriginal?'授权并保存到原文件':temporary?'首次保存时选择文件位置':'保存到原文件'}>
+        <Icon name={download?'download':'save'}/>{download?'下载保存':temporary&&!onLinkOriginal?'保存…':'保存'}
       </button>
     </header>
     <div className="mm-navigation">

@@ -12,6 +12,8 @@ import { bindingReason, recoverBinding, sameEntry, type BindingIssue } from './b
 import { resumeFile } from './resume-file.ts';
 import { saveTemporaryGraph } from './first-save.ts';
 import { openHTML, downloadHTML, prepareCopy } from './browser-files.ts';
+import { OriginalAccess } from './original-access.tsx';
+import { openRegisteredFile } from './local-open.ts';
 import { browserEntry } from './browser-entry.ts';
 import { bindCanvasPan, type View } from './canvas-pan.ts';
 import { bindNodeMarquee, isSelectionToggle, toggleSelection } from './node-marquee.ts';
@@ -124,6 +126,7 @@ function App({ liveHandle, sessionBase, reload, justSaved }: { liveHandle: Sessi
   const searchButton = React.useRef<HTMLButtonElement>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [downloadNotice, setDownloadNotice] = useState('');
+  const [grantSave, setGrantSave] = useState(false);
   useEffect(() => {
     if (!downloadNotice) return;
     const timer = setTimeout(() => setDownloadNotice(''), 5500);
@@ -1038,13 +1041,16 @@ function App({ liveHandle, sessionBase, reload, justSaved }: { liveHandle: Sessi
   const clearCanvasSelection = () => { updateSelection(new Set()); closeMenu(); updateConnection(null); updateEdgeSelection(null); finish(); };
   // A file: URL alone does not grant access. Link the selected original without
   // loading its contents over a draft, or use the usual open-and-replace path.
-  const open = async (linkOriginal=false) => {
+  const canLinkOriginal = () => !state.current.importedName && !liveHandle && !state.current.session &&
+    !state.current.bindingIssue && location.protocol==='file:' && !!window.showOpenFilePicker;
+  const open = async (linkOriginal=false,saveAfter=false,dropped?:Promise<FileHandle>) => {
     if (state.current.busy) return;
     closeMenu(); updateConnection(null);
     const token = ++state.current.switching;
     let prepared: Awaited<ReturnType<typeof prepareHandle>> | undefined;
     try {
-      const opened = await openHTML();
+      const file=dropped && await dropped;
+      const opened = file ? {handle:file,snapshot:await readSnapshot(file),importedName:null} : await openHTML();
       if (!opened || !state.current.alive || token !== state.current.switching) return;
       const { handle, snapshot, importedName } = opened;
       const { source } = snapshot;
@@ -1060,8 +1066,10 @@ function App({ liveHandle, sessionBase, reload, justSaved }: { liveHandle: Sessi
         prepared.commit();
         setWarnings([]);
         await attach(handle, latest);
-        if (state.current.alive && state.current.session?.handle === handle)
-          setDownloadNotice('已关联 '+handle.name+'，外部修改会自动刷新。首次保存时请允许写入。');
+        if (state.current.alive && state.current.session?.handle === handle && token === state.current.switching) {
+          if(saveAfter)await save();
+          else setDownloadNotice('已关联 '+handle.name+'，外部修改会自动刷新。首次保存时请允许写入。');
+        }
         return;
       }
       const candidate = isDocumentSource(source) ? transact(parseDocument(source),()=>{}) : parseGraph(source).graph;
@@ -1283,6 +1291,7 @@ function App({ liveHandle, sessionBase, reload, justSaved }: { liveHandle: Sessi
       });
       retainUsedThemes(doc);
       doc.resources=await browserResources();
+      delete doc.localOpen;
       downloadHTML(name,serializeDocument(doc));
       setDownloadNotice('已请求下载 '+name+'，原文件保持不变。');
     }catch(error){warn(errorText(error));}
@@ -1290,6 +1299,7 @@ function App({ liveHandle, sessionBase, reload, justSaved }: { liveHandle: Sessi
   const save = async (copy=false,downloadCopy=false) => {
     if (state.current.busy || (!state.current.graph && !state.current.book)) return;
     if(!copy && conflict.current){showConflict();return}
+    if(!copy && canLinkOriginal()){setGrantSave(true);return}
     if(state.current.bindingIssue && !copy && !(await retryBinding()))return;
     closeMenu(); updateConnection(null);
     resize.finish();
@@ -1301,7 +1311,7 @@ function App({ liveHandle, sessionBase, reload, justSaved }: { liveHandle: Sessi
     state.current.busy = true;
     if (book) render();
     const { importedName, bindingIssue } = state.current;
-    const picker = downloadCopy?undefined:window.showSaveFilePicker;
+    const picker = downloadCopy || !copy && !importedName && location.protocol==='file:' ? undefined : window.showSaveFilePicker;
     const base = importedName ? null : bindingIssue ? bindingIssue.handle?.originalURL ?? null :
       copy&&state.current.session?state.current.base:initialBase;
     const runtime = importedName || !picker || !base || copy&&state.current.session ? runtimeScript : undefined;
@@ -1310,6 +1320,7 @@ function App({ liveHandle, sessionBase, reload, justSaved }: { liveHandle: Sessi
         const snapshot=savingGraph && captureGraph();
         const doc=snapshot?transact(book.current,recordGraph(snapshot,state.current.history.some(movedNodes)),true)
           :structuredClone(book.current);
+        if (!session)delete doc.localOpen;
         if (!session && !embedded(doc.resources)) prepareCopy(doc, base, runtime);
         return serializeDocument(doc);
       }
@@ -1661,9 +1672,9 @@ function App({ liveHandle, sessionBase, reload, justSaved }: { liveHandle: Sessi
   const reading=!!book&&state.current.reading;
   const issue=state.current.bindingIssue;
   const temporary = !!(graph || book) && !state.current.session && !issue;
-  const download = temporary && !window.showSaveFilePicker;
-  const linkOriginal = temporary && !state.current.importedName && !liveHandle &&
-    location.protocol === 'file:' && window.showOpenFilePicker ? () => void open(true) : undefined;
+  const linkOriginal = temporary && canLinkOriginal() ? () => void open(true) : undefined;
+  const download = temporary && !linkOriginal && (!window.showSaveFilePicker ||
+    location.protocol==='file:' && !state.current.importedName);
   const locked=conflict.current || !!issue && issue.reason!=='offline';
   const j=journal.current;
   const saveStatus=j && <DraftStatus key={conflictRequest} conflict={conflict.current} recovery={j.recovery}
@@ -1678,6 +1689,8 @@ function App({ liveHandle, sessionBase, reload, justSaved }: { liveHandle: Sessi
   const menuNode = menuTarget?.kind === 'node' ? graph?.nodes.find(n => n.id === menuTarget.id) : undefined;
   const menuEdge = menuTarget?.kind === 'edge' && graph ? findEdge(graph, menuTarget.id)?.edge : undefined;
   return <>
+    {grantSave && linkOriginal && <OriginalAccess onCancel={()=>setGrantSave(false)}
+      onGrant={file=>{setGrantSave(false);void open(true,true,file)}}/>}
     {downloadNotice && <div className="download-notice" role="status">{downloadNotice}</div>}
     {issue && <aside className="binding-problem" role="alert" data-binding={issue.reason}>
       <div><strong>{issue.reason==='changed'?'原文件已变化':issue.reason==='expired'?'原文件绑定已失效':'未连接到原文件'}</strong>
@@ -1733,7 +1746,8 @@ function App({ liveHandle, sessionBase, reload, justSaved }: { liveHandle: Sessi
       <button type="button" ref={searchButton} aria-expanded={!!query} disabled={!graph || state.current.busy} onClick={openSearch}>查找</button>
       </div>
       {!book && (temporary || warnings.length > 0) && <aside className="warnings" aria-label="警告栏" role="status">
-        {temporary && <div>{download?'保存或按 Ctrl+S 会下载 HTML 副本，原文件不会自动更新。':'这是一个临时图，需要选定一个位置保存。'}</div>}
+        {temporary && <div>{download?'保存或按 Ctrl+S 会下载 HTML 副本，原文件不会自动更新。':linkOriginal?
+          '首次保存需要授权写入原文件。':'这是一个临时图，需要选定一个位置保存。'}</div>}
         {linkOriginal && <button type="button" className="link-original" disabled={state.current.busy}
           onClick={linkOriginal} title="选择当前 HTML，启用原地保存和外部修改自动刷新">关联原文件</button>}
         {warnings.map((w, i) => <div key={i}>{w}</div>)}
@@ -1880,4 +1894,7 @@ function FileHost() {
   return <App key={session.epoch} liveHandle={session.handle} sessionBase={session.base}
     justSaved={session.saved} reload={(handle, base,saved) => setSession(previous => ({ epoch: previous.epoch + 1, handle, base,saved }))} />;
 }
-createRoot(host).render(<FileHost />);
+// Complete the file handoff before accepting input in either editor.
+void openRegisteredFile(bootSource).then(opened=>{
+  if(!opened)createRoot(host).render(<FileHost />);
+});

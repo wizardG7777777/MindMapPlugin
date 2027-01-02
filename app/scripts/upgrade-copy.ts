@@ -6,6 +6,7 @@ import { fromGraph, isDocumentSource, parseDocument, serializeDocument } from '.
 
 import { deploy, references, listThemes } from './resource-store.ts';
 import {includeThemes} from '../src/theme-pack.ts';
+import {prepareRegistration,registerFile} from './service-files.ts';
 
 /** Migration is a new file, never a change to a running binding or its shared resources. */
 export async function upgradeCopy(input: string, output: string, toV3 = false) {
@@ -19,7 +20,9 @@ export async function upgradeCopy(input: string, output: string, toV3 = false) {
     document.resources=references(deploy());
     includeThemes(document,listThemes());
     if (base) document.assetBase??=base;
+    prepareRegistration(document);
     await writeFile(output,serializeDocument(document),{flag:'wx'});
+    registerFile(output,document);
     return;
   }
   const { graph, diagnostics } = parseGraph(original, false);
@@ -33,7 +36,9 @@ export async function upgradeCopy(input: string, output: string, toV3 = false) {
   }
   const doc=toV3?fromGraph(graph):undefined;
   if(doc)includeThemes(doc,listThemes());
+  if(doc)prepareRegistration(doc);
   await writeFile(output, doc ? serializeDocument(doc) : serializeGraph(graph), { flag: 'wx' });
+  if(doc)registerFile(output,doc);
 }
 
 if (process.argv[1] && /[\\/]upgrade-copy\.(ts|mjs)$/.test(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href) {

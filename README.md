@@ -20,7 +20,7 @@ Restart your agent after installation and try this prompt.
 
 > Use MindMap to draw a mind map for a weekend trip. Give it three branches for transportation, lodging, and activities. Open it so I can edit it.
 
-The offline installation example uses the `1.0.7` archive. For local builds, check `package.json` for the CLI version and `app/src/model.ts` for the editor version.
+The offline installation example uses the `1.0.8` archive. For local builds, check `package.json` for the CLI version and `app/src/model.ts` for the editor version.
 
 **Upgrading from a preview.** Keep `@latest` in the command so npx fetches the stable release instead of reusing a cached preview. The first download happens before the installer starts. The command sets a ten-second timeout per request and disables retries. Increase the timeout on slower networks. If you cannot reach npm or your mirror is behind, copy a trusted package to the target computer for offline installation.
 
@@ -29,7 +29,7 @@ The offline installation example uses the `1.0.7` archive. For local builds, che
 **Offline installation.** Put the trusted archive in its own directory. Open a terminal in that directory and run the following command.
 
 ```sh
-npx --offline --yes ./magic_mindmap-cli-1.0.7.tgz init
+npx --offline --yes ./magic_mindmap-cli-1.0.8.tgz init
 ```
 
 If you built the archive with `npm run pack:public`, use the actual filename printed by the build under `./dist/public/`. For a downloaded package, match the filename to your version. Some npm versions resolve relative paths from the nearest project root. If PowerShell blocks scripts, use `npx.cmd` and `mindmap-cli.cmd`.
@@ -38,7 +38,7 @@ If you built the archive with `npm run pack:public`, use the actual filename pri
 
 #### What the installer does
 
-The installer puts `mindmap-cli` in npm’s global directory, installs the offline editor and seven themes, and checks that it can create, read, and validate a temporary file. It then registers the `mindmap-open` skill. Installation requires no account or background service. You can remove the archive and npx cache afterward. Restart any agents that were already running so they can discover the skill.
+The installer adds the CLI, editor, themes and skills. Starting with 1.0.8, it starts a per-user file service on loopback and sets it to run at login. Use `--skip-service` to skip that step. You can remove the archive and npx cache afterward. Restart running agents to discover the new skill.
 
 The installer uses the [Vercel Skills agent detection API](https://github.com/vercel-labs/skills/blob/main/docs/api.md) to detect agents on your computer and in the current directory. It writes the skill to `~/.agents/skills` and to each detected agent’s dedicated user directory, if applicable. Codex, Cursor, and Gemini CLI share one copy. If detection finds no agents, the installer writes only to the shared directory. Old configuration directories can affect detection. Add `--dry-run` to check the destinations before installing.
 
@@ -51,7 +51,8 @@ The installer uses the [Vercel Skills agent detection API](https://github.com/ve
 | `--agent shared` | Write only to `~/.agents/skills/mindmap-open`. |
 | `--skills-dir "./my-agent/skills"` | Set the parent directory for the skill. Repeat for more directories. Combine with `--agent auto` to keep automatic detection. |
 | `--agent all` | Create user directories for every supported agent, **including agents you have never installed**. The default `auto` is usually enough. |
-| `--skip-skills` | Install just the CLI and editor resources. |
+| `--skip-skills` | Skip agent skill registration. |
+| `--skip-service` | Skip installing and starting the local file service. |
 | `--prefix <directory>` | Choose a writable npm prefix. Add that directory to `PATH` on Windows, or its `bin` subdirectory on macOS and Linux. |
 | `--dry-run` | Preview the destinations. npx may still create temporary cache files. |
 | `--json` | Print the detection results and selected destinations as a single JSON object. |
@@ -80,9 +81,9 @@ Keep the launch process running while you edit. The editor opens in your default
 
 To upgrade, run the installation command with the new local package. To add skills later, run `mindmap-cli init --select`. To remove skills from known locations, run `mindmap-cli skills remove --agent all` or specify one target. **Removing a shared copy affects every agent that uses it.** For custom directories, pass the same `--skills-dir` to `init`, `skills list`, and `skills remove`. Updates and removals leave a backup one level above the skill’s parent directory. Back up any modified skill yourself and move it aside before resolving a conflict.
 
-To uninstall completely, remove the skills first, then run `npm uninstall -g @magic_mindmap/cli`. If you used a custom prefix, pass the same `--prefix <directory>`. The original `mindmap` command is installed separately and remains in place after an upgrade. Avoid installing a similarly named `mindmap` package from a public registry.
+To uninstall completely, run `mindmap-cli service remove` and remove the skills, then run `npm uninstall -g @magic_mindmap/cli`. If you used a custom prefix, pass the same `--prefix <directory>`. The original `mindmap` command is installed separately and remains in place after an upgrade. Avoid installing a similarly named `mindmap` package from a public registry.
 
-Since `alpha.68`, HTML files created by `mindmap-cli create` reference a specific editor version in your user directory. Keep that directory to continue opening, editing, and saving files offline on the same computer after upgrading or uninstalling the npm package. Chrome and Edge request read and write access through **Link original file**. Firefox uses **Download to save**. Uninstalling removes the CLI and the file binding service.
+Since `alpha.68`, HTML files created by `mindmap-cli create` reference a specific editor version in your user directory. Keep that directory to continue opening, editing, and saving files offline on the same computer after upgrading or uninstalling the npm package.
 
 **Migrating older diagrams.** Files from `alpha.67` and earlier may reference an old installation, build, or test directory. Back up the original HTML and its `runtime/<version>` folder before upgrading. The CLI leaves existing files alone unless you select them. Choose the command that fits your goal below. The first inspects dependencies, the second keeps the original editor version, and the third creates a copy using the current editor. Each output path must be new.
 
@@ -121,7 +122,9 @@ To keep an old diagram and create a multi-view copy, run `npm run upgrade:copy -
 
 After building, run `npm run --silent mindmap -- open "Project plan.html"`. From a standalone package, run `node mindmap.mjs open "Project plan.html"`. Your default browser opens an editor linked to the original file. Keep the process running while you edit. Firefox, Chrome, and Edge can all save repeatedly to that file and detect external changes in this mode.
 
-When you open the HTML directly in Chrome or Edge, you can choose where to write on the first save. In Firefox, click **Download to save** or press Ctrl+S to download the edited HTML. Each save creates a separate download. The page keeps your draft and undo history. Check the browser’s downloads list and keep the original runtime directory. See [browser compatibility and verification](verification/firefox/README.md).
+**Save in place after double-clicking a local HTML file.** With 1.0.8 installed through `init`, open a diagram created by `create`, `standalone` or `upgrade` at its original path. Chrome and Edge switch to a local editor automatically. Click **Save** or press Ctrl+S to update the same file. No browser extension is needed. Make a new copy of a legacy diagram with `mindmap-cli standalone "old.html" "new.html"`. Use `mindmap-cli service status` to check the service.
+
+If the file has moved or the service is unavailable, the new editor asks for access to the original on first save. Drop the file onto the prompt or select it and allow writing. In Firefox, click **Download to save** or press Ctrl+S to download the edited HTML. Each save creates a separate download. The page keeps your draft and undo history. Check the browser’s downloads list and keep the original runtime directory. See [browser compatibility and verification](verification/firefox/README.md).
 
 All hosts use the same [file interface](docs/design/file-interface.md) for creating, reading, patching, saving, validating, watching, and upgrading copies. To open the editor in a sidebar, use the private URL from `open --url`. Keep this URL out of conversations and logs. Run `npm run test:interface` to check the standalone package and older diagrams.
 
